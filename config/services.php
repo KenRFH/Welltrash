@@ -55,6 +55,13 @@ return [
         'credentials' => env('FIREBASE_CREDENTIALS', storage_path('app/private/firebase-service-account.json')),
     ],
 
+    // Clock-in/out must happen within radius_m metres of this point (office / fleet pool). 0 turns the check off.
+    'attendance' => [
+        'lat'      => (float) env('ATTENDANCE_LAT', -8.165437826780188),
+        'lng'      => (float) env('ATTENDANCE_LNG', 113.72784791097219),
+        'radius_m' => (float) env('ATTENDANCE_RADIUS_M', 50),
+    ],
+
     'hris' => [
         'url'     => rtrim(env('HRIS_API_URL', 'http://127.0.0.1:8000'), '/'),
         'api_key' => env('HRIS_API_KEY', ''),

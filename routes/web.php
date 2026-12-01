@@ -322,8 +322,8 @@ Route::prefix('cleanup')->middleware(['auth', 'role:CleanUP'])->group(function (
     // Absensi
     Route::get('/attendance', [AttendanceController::class, 'myAttendance'])->name('cleanup.attendance');
     Route::get('/attendance/status', [AttendanceController::class, 'status'])->name('cleanup.attendance.status');
-    Route::post('/attendance/clock-in', [AttendanceController::class, 'clockIn'])->middleware('not-on-leave')->name('cleanup.attendance.clockIn');
-    Route::post('/attendance/clock-out', [AttendanceController::class, 'clockOut'])->name('cleanup.attendance.clockOut');
+    Route::post('/attendance/clock-in', [AttendanceController::class, 'clockIn'])->middleware(['not-on-leave', 'in-attendance-area'])->name('cleanup.attendance.clockIn');
+    Route::post('/attendance/clock-out', [AttendanceController::class, 'clockOut'])->middleware('in-attendance-area')->name('cleanup.attendance.clockOut');
     Route::post('/attendance/overtime/clock-in', [AttendanceController::class, 'clockInOvertime'])->middleware('not-on-leave')->name('cleanup.attendance.clockInOvertime');
     Route::post('/attendance/overtime/clock-out', [AttendanceController::class, 'clockOutOvertime'])->name('cleanup.attendance.clockOutOvertime');
     Route::post('/attendance/overtime/request', [AttendanceController::class, 'requestOvertime'])->middleware('not-on-leave')->name('cleanup.attendance.requestOvertime');

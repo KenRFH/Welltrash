@@ -56,26 +56,7 @@ class CleanUPController extends Controller
         $user = Auth::user();
         $user->load('vehicle:id,name,license_plate,type,capacity');
 
-        $activeVehicles = Vehicle::where('status', 'active')
-            ->with(['drivers' => function ($q) {
-                $q->select('id', 'name', 'vehicle_id');
-            }])
-            ->select('id', 'name', 'license_plate', 'type', 'capacity')
-            ->orderBy('name', 'asc')
-            ->get()
-            ->map(function ($v) use ($user) {
-                $activeDriver = $v->drivers->first();
-                $isOccupied = $activeDriver !== null && $activeDriver->id !== $user->id;
-                return [
-                    'id'            => $v->id,
-                    'name'          => $v->name,
-                    'license_plate' => $v->license_plate,
-                    'type'          => $v->type,
-                    'capacity'      => $v->capacity,
-                    'is_occupied'   => $isOccupied,
-                    'occupied_by'   => $isOccupied ? $activeDriver->name : null,
-                ];
-            });
+        $activeVehicles = Vehicle::selectionList($user->id);
 
         return Inertia::render('CleanUP/Dashboard', [
             'daysOfWeek'     => $daysOfWeek,
@@ -100,18 +81,11 @@ class CleanUPController extends Controller
         $user = Auth::user();
 
         if ($request->filled('vehicle_id')) {
-            $vehicle = Vehicle::where('id', $request->vehicle_id)->where('status', 'active')->first();
-            if (!$vehicle) {
-                return back()->with('error', 'Armada yang dipilih sedang dalam perbaikan atau tidak aktif.');
+            $vehicle = Vehicle::find($request->vehicle_id);
+            if ($error = $vehicle->assignTo($user)) {
+                return back()->with('error', $error);
             }
 
-            // Validasi 1 truk 1 driver aktif
-            $occupiedBy = User::where('vehicle_id', $vehicle->id)->where('id', '!=', $user->id)->first();
-            if ($occupiedBy) {
-                return back()->with('error', "Armada {$vehicle->license_plate} sedang digunakan oleh driver {$occupiedBy->name}.");
-            }
-
-            $user->update(['vehicle_id' => $vehicle->id]);
             $message = "Armada operasional berhasil dipilih: {$vehicle->name} ({$vehicle->license_plate}).";
         } else {
             $user->update(['vehicle_id' => null]);

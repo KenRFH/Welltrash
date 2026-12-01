@@ -29,6 +29,7 @@ interface Vehicle {
     license_plate: string;
     type: string;
     capacity: string | null;
+    quota: number;
     status: 'active' | 'maintenance' | 'inactive';
     notes: string | null;
     created_at: string;
@@ -62,6 +63,7 @@ export default function Index({ vehicles, stats, filters }: Props) {
         license_plate: '',
         type: 'Truk Boks',
         capacity: '',
+        quota: 1,
         status: 'active' as 'active' | 'maintenance' | 'inactive',
         notes: '',
     });
@@ -75,6 +77,7 @@ export default function Index({ vehicles, stats, filters }: Props) {
             license_plate: '',
             type: 'Truk Boks',
             capacity: '4 m³ / 1.500 kg',
+            quota: 1,
             status: 'active',
             notes: '',
         });
@@ -89,6 +92,7 @@ export default function Index({ vehicles, stats, filters }: Props) {
             license_plate: vehicle.license_plate,
             type: vehicle.type,
             capacity: vehicle.capacity || '',
+            quota: vehicle.quota ?? 1,
             status: vehicle.status,
             notes: vehicle.notes || '',
         });
@@ -220,7 +224,7 @@ export default function Index({ vehicles, stats, filters }: Props) {
                                             <td className="py-3.5 px-4 text-emerald-800 font-bold text-[11px]">
                                                 {v.drivers?.length ? (
                                                     <div className="flex items-center gap-2">
-                                                        <span>{v.drivers.map((d) => d.name).join(', ')}</span>
+                                                        <span>{v.drivers.map((d) => d.name).join(', ')} <span className="text-slate-400 font-normal">({v.drivers.length}/{v.quota})</span></span>
                                                         <button
                                                             type="button"
                                                             onClick={() => handleReleaseDriver(v)}
@@ -232,7 +236,7 @@ export default function Index({ vehicles, stats, filters }: Props) {
                                                         </button>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-slate-400 font-normal italic">Standby</span>
+                                                    <span className="text-slate-400 font-normal italic">Standby (0/{v.quota})</span>
                                                 )}
                                             </td>
                                             <td className="py-3.5 px-4">

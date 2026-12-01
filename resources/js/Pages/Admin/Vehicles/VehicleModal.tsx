@@ -57,6 +57,12 @@ export default function VehicleModal({ isOpen, isEditing, data, setData, errors,
                         </div>
                     </div>
                     <div>
+                        <label htmlFor="vehicle-quota" className="block text-xs font-bold text-slate-700 mb-1">Kuota Kru *</label>
+                        <input id="vehicle-quota" type="number" required min={1} max={10} value={data.quota} onChange={(e) => setData('quota', Number(e.target.value))} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white" />
+                        <p className="text-[10px] text-slate-400 mt-1">Jumlah kru yang bisa memilih armada ini bersamaan di aplikasi.</p>
+                        {errors.quota && <p className="text-[11px] text-rose-500 mt-1">{errors.quota}</p>}
+                    </div>
+                    <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">Catatan / Rute</label>
                         <textarea rows={2} placeholder="Catatan rute atau info armada" value={data.notes} onChange={(e) => setData('notes', e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white" />
                     </div>

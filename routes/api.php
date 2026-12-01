@@ -77,8 +77,8 @@ Route::prefix('operator')->group(function () {
         Route::get('/attendance/status', [OperatorApiController::class, 'attendanceStatus'])->name('api.operator.attendance.status');
         Route::get('/attendance/summary', [OperatorApiController::class, 'attendanceSummary'])->name('api.operator.attendance.summary');
         Route::get('/hr', [OperatorApiController::class, 'hrSelfService'])->name('api.operator.hr');
-        Route::post('/attendance/clock-in', [OperatorApiController::class, 'clockIn'])->middleware('not-on-leave')->name('api.operator.attendance.clockIn');
-        Route::post('/attendance/clock-out', [OperatorApiController::class, 'clockOut'])->name('api.operator.attendance.clockOut');
+        Route::post('/attendance/clock-in', [OperatorApiController::class, 'clockIn'])->middleware(['not-on-leave', 'in-attendance-area'])->name('api.operator.attendance.clockIn');
+        Route::post('/attendance/clock-out', [OperatorApiController::class, 'clockOut'])->middleware('in-attendance-area')->name('api.operator.attendance.clockOut');
 
         // Overtime & Leave Requests
         Route::post('/attendance/overtime/request', [OperatorApiController::class, 'requestOvertime'])->middleware('not-on-leave')->name('api.operator.overtime.request');

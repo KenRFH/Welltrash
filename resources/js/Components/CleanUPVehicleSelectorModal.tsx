@@ -7,6 +7,8 @@ export interface Vehicle {
     license_plate: string;
     type: string;
     capacity: string | null;
+    quota?: number;
+    crew_count?: number;
     is_occupied?: boolean;
     occupied_by?: string | null;
 }
@@ -76,7 +78,7 @@ export default function CleanUPVehicleSelectorModal({
                                             </span>
                                             <span className="text-xs font-bold text-slate-900 truncate">{v.name}</span>
                                         </div>
-                                        <div className="text-[11px] text-slate-500 mt-0.5">{v.type} {v.capacity ? `• ${v.capacity}` : ''}</div>
+                                        <div className="text-[11px] text-slate-500 mt-0.5">{v.type} {v.capacity ? `• ${v.capacity}` : ''} {v.quota ? `• Kru ${v.crew_count ?? 0}/${v.quota}` : ''}</div>
                                     </div>
                                     {isSelected ? (
                                         <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 shrink-0">
@@ -84,7 +86,7 @@ export default function CleanUPVehicleSelectorModal({
                                         </span>
                                     ) : isOccupied ? (
                                         <span className="text-[10px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded-full shrink-0">
-                                            Dipakai {v.occupied_by || 'driver lain'}
+                                            Penuh: {v.occupied_by || 'driver lain'}
                                         </span>
                                     ) : (
                                         <span className="text-xs font-bold text-emerald-700 shrink-0">Pilih &rarr;</span>
