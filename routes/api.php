@@ -9,17 +9,12 @@ use App\Models\User;
 
 Route::get('/mitra', function (Request $request) {
 
-    $requestKey = trim($request->header('X-API-KEY'));
-    $serverKey = trim(config('services.spreadsheet.api_key'));
+    $requestKey = trim((string) $request->header('X-API-KEY'));
+    $serverKey = trim((string) config('services.spreadsheet.api_key'));
 
-    if ($requestKey !== $serverKey) {
-
-        return response()->json([
-            'message' => 'Unauthorized',
-            'request_key' => $requestKey,
-            'server_key' => $serverKey,
-        ], 401);
-
+    // Never echo keys back; an unset server key must not let an empty header through.
+    if ($serverKey === '' || ! hash_equals($serverKey, $requestKey)) {
+        return response()->json(['message' => 'Unauthorized'], 401);
     }
 
     return Company::select(
@@ -59,19 +54,23 @@ Route::prefix('operator')->group(function () {
 
         // Vehicles (Operational Fleet Selection)
         Route::get('/vehicles', [OperatorApiController::class, 'vehicles'])->name('api.operator.vehicles');
-        Route::post('/vehicle/select', [OperatorApiController::class, 'selectVehicle'])->middleware('not-on-leave')->name('api.operator.vehicle.select');
 
         // Pickups
         Route::get('/pickups', [OperatorApiController::class, 'pickups'])->name('api.operator.pickups');
-        Route::put('/pickups/{pickup}/status', [OperatorApiController::class, 'updatePickupStatus'])->middleware('not-on-leave')->name('api.operator.pickups.status');
-        Route::post('/pickups/{pickup}/submit', [OperatorApiController::class, 'submitPickup'])->middleware('not-on-leave')->name('api.operator.pickups.submit');
-        Route::post('/location', [OperatorApiController::class, 'updateLocation'])->name('api.operator.location');
         Route::get('/pickups/history', [OperatorApiController::class, 'history'])->name('api.operator.pickups.history');
 
         // Companies & Activities
         Route::get('/companies', [OperatorApiController::class, 'companies'])->name('api.operator.companies');
         Route::get('/activities', [OperatorApiController::class, 'activities'])->name('api.operator.activities');
-        Route::post('/activities', [OperatorApiController::class, 'storeActivity'])->name('api.operator.activities.store');
+
+        // Field writes: Public Relation (web_admin) is watch-only in the app.
+        Route::middleware('role:' . implode(',', User::FIELD_ROLES))->group(function () {
+            Route::post('/vehicle/select', [OperatorApiController::class, 'selectVehicle'])->middleware('not-on-leave')->name('api.operator.vehicle.select');
+            Route::put('/pickups/{pickup}/status', [OperatorApiController::class, 'updatePickupStatus'])->middleware('not-on-leave')->name('api.operator.pickups.status');
+            Route::post('/pickups/{pickup}/submit', [OperatorApiController::class, 'submitPickup'])->middleware('not-on-leave')->name('api.operator.pickups.submit');
+            Route::post('/location', [OperatorApiController::class, 'updateLocation'])->name('api.operator.location');
+            Route::post('/activities', [OperatorApiController::class, 'storeActivity'])->name('api.operator.activities.store');
+        });
 
         // Attendance & Salary
         Route::get('/attendance/status', [OperatorApiController::class, 'attendanceStatus'])->name('api.operator.attendance.status');
@@ -88,10 +87,15 @@ Route::prefix('operator')->group(function () {
     });
 });
 
+// Read-only monitoring shared by the admin screens and the Public Relation (web_admin) screens
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:' . implode(',', User::MONITOR_ROLES)])->group(function () {
+    Route::get('/cleanups/live-locations', [AdminApiController::class, 'liveLocations'])->name('api.admin.live-locations');
+    Route::get('/companies', [AdminApiController::class, 'companies'])->name('api.admin.companies');
+});
+
 // Admin screens of the operator mobile app (Direktur / Manager / Koordinator accounts)
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:' . implode(',', User::OPS_ROLES)])->group(function () {
     Route::get('/dashboard', [AdminApiController::class, 'dashboard'])->name('api.admin.dashboard');
-    Route::get('/cleanups/live-locations', [AdminApiController::class, 'liveLocations'])->name('api.admin.live-locations');
     Route::get('/approvals', [AdminApiController::class, 'approvals'])->name('api.admin.approvals');
     Route::post('/attendance/overtime/{overtimeRequest}/review', [AdminApiController::class, 'reviewOvertime'])->name('api.admin.overtime.review');
     Route::post('/attendance/leave/{leaveRequest}/review', [AdminApiController::class, 'reviewLeave'])->name('api.admin.leave.review');

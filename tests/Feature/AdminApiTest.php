@@ -103,5 +103,28 @@ class AdminApiTest extends TestCase
         $crew = $this->user('CleanUP', 'crew@welltrash.test');
         $this->as($crew)->getJson('/api/admin/dashboard')->assertForbidden();
         $this->as($crew)->getJson('/api/admin/approvals')->assertForbidden();
+        $this->as($crew)->getJson('/api/admin/companies')->assertForbidden();
+    }
+
+    public function test_public_relation_watches_but_cannot_act(): void
+    {
+        $pr = $this->user('web_admin', 'pr@welltrash.test');
+        $vehicle = Vehicle::create(['name' => 'Truk 02', 'license_plate' => 'P 8492 GA', 'type' => 'Truk', 'capacity' => 1000, 'status' => 'active']);
+        $this->user('CleanUP', 'crew@welltrash.test', ['vehicle_id' => $vehicle->id]);
+        $owner = $this->user('company', 'mitra@welltrash.test');
+        $company = Company::create(['user_id' => $owner->id, 'company_name' => 'PT Mitra', 'pic_name' => 'Budi', 'address' => 'Jl. A', 'phone' => '0812', 'business_category' => 'resto', 'subscription_plan' => 'basic', 'subscription_status' => 'active', 'pickup_schedule' => ['Senin']]);
+        $pickup = Pickup::create(['company_id' => $company->id, 'vehicle_id' => $vehicle->id, 'pickup_date' => Carbon::today(), 'status' => 'scheduled']);
+
+        $this->as($pr)->getJson('/api/admin/companies')->assertOk()->assertJsonPath('data.0.pickup_schedule', ['Senin']);
+        $this->as($pr)->getJson('/api/admin/cleanups/live-locations')->assertOk()->assertJsonPath('data.0.vehicle_plate', 'P 8492 GA');
+        $this->as($pr)->getJson('/api/operator/pickups')->assertOk()->assertJsonPath('pickups.0.vehicle.license_plate', 'P 8492 GA');
+
+        $this->as($pr)->getJson('/api/admin/dashboard')->assertForbidden();
+        $this->as($pr)->getJson('/api/admin/approvals')->assertForbidden();
+        $this->as($pr)->putJson("/api/operator/pickups/{$pickup->id}/status", ['status' => 'on_the_way'])->assertForbidden();
+        $this->as($pr)->postJson("/api/operator/pickups/{$pickup->id}/submit", [])->assertForbidden();
+        $this->as($pr)->postJson('/api/operator/vehicle/select', ['vehicle_id' => $vehicle->id])->assertForbidden();
+        $this->as($pr)->postJson('/api/operator/location', ['lat' => -8.1, 'lng' => 113.7])->assertForbidden();
+        $this->assertSame('scheduled', $pickup->fresh()->status);
     }
 }
