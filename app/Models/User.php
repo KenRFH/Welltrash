@@ -22,7 +22,9 @@ class User extends Authenticatable
     public const OPS_ROLES = ['superadmin', 'director', 'manager', 'coordinator'];      // monitoring, armada, absensi, lembur/izin
     public const COMMERCIAL_ROLES = ['superadmin', 'director', 'manager'];              // + mitra & invoice/piutang
     public const ACCOUNT_ROLES = ['superadmin', 'director'];                            // + kelola akun, target bulanan
-    public const APP_ROLES = ['CleanUP', 'staff', ...self::OPS_ROLES];                // may sign in to the mobile app
+    public const FIELD_ROLES = ['CleanUP', 'staff', ...self::OPS_ROLES];              // may run pickups, fleet & GPS writes in the app
+    public const APP_ROLES = [...self::FIELD_ROLES, 'web_admin'];                      // may sign in to the mobile app (PR: watch-only)
+    public const MONITOR_ROLES = [...self::OPS_ROLES, 'web_admin'];                    // read-only crew GPS + mitra list
     public const INTERNAL_ROLES = [...self::OPS_ROLES, 'staff'];                       // managed in HRIS only (read-only here)
 
     /** HRIS access level → Welltrash role. company (mitra) is local only; superadmin is an HRIS root account. */

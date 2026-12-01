@@ -131,6 +131,7 @@ class AdminApiController extends Controller
 
         $drivers = User::where('role', 'CleanUP')
             ->with([
+                'vehicle:id,name,license_plate',
                 'attendances' => fn ($q) => $q->whereDate('date', $today),
                 'pickups' => fn ($q) => $q->whereDate('pickup_date', $today)
                     ->whereIn('status', ['on_the_way', 'scheduled'])
@@ -151,6 +152,8 @@ class AdminApiController extends Controller
                     'status'               => $task?->status === 'on_the_way' ? 'on_the_way' : (($recent || $working) ? 'standby' : 'offline'),
                     'current_task_company' => $task?->company?->company_name,
                     'current_task_address' => $task?->company?->address,
+                    'vehicle_name'         => $u->vehicle?->name,
+                    'vehicle_plate'        => $u->vehicle?->license_plate,
                     'lat'                  => $u->current_lat ?? $att?->clock_in_lat,
                     'lng'                  => $u->current_lng ?? $att?->clock_in_lng,
                     'last_seen'            => ($u->last_location_at ?? $att?->clock_in_at)?->toIso8601String(),
@@ -158,6 +161,15 @@ class AdminApiController extends Controller
             });
 
         return response()->json(['data' => $drivers]);
+    }
+
+    /** Mitra list for monitoring screens: active and paused contracts, read-only. */
+    public function companies(): JsonResponse
+    {
+        return response()->json(['data' => Company::whereIn('subscription_status', ['active', 'inactive'])
+            ->orderBy('company_name')
+            ->get(['id', 'company_name', 'pic_name', 'phone', 'address', 'latitude', 'longitude', 'business_category',
+                'pickup_schedule', 'subscription_status', 'subscription_end_date'])]);
     }
 
     public function approvals(Request $request): JsonResponse

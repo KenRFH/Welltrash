@@ -286,7 +286,7 @@ class OperatorApiController extends Controller
     {
         $targetDate = $request->query('date', Carbon::today()->toDateString());
 
-        $pickups = Pickup::with(['company:id,company_name,pic_name,phone,address,subscription_plan,business_category', 'cleanup:id,name'])
+        $pickups = Pickup::with(['company:id,company_name,pic_name,phone,address,latitude,longitude,subscription_plan,business_category', 'cleanup:id,name', 'vehicle:id,name,license_plate'])
             ->whereDate('pickup_date', $targetDate)
             ->get();
 
