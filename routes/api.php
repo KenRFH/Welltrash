@@ -9,17 +9,12 @@ use App\Models\User;
 
 Route::get('/mitra', function (Request $request) {
 
-    $requestKey = trim($request->header('X-API-KEY'));
-    $serverKey = trim(config('services.spreadsheet.api_key'));
+    $requestKey = trim((string) $request->header('X-API-KEY'));
+    $serverKey = trim((string) config('services.spreadsheet.api_key'));
 
-    if ($requestKey !== $serverKey) {
-
-        return response()->json([
-            'message' => 'Unauthorized',
-            'request_key' => $requestKey,
-            'server_key' => $serverKey,
-        ], 401);
-
+    // Never echo keys back; an unset server key must not let an empty header through.
+    if ($serverKey === '' || ! hash_equals($serverKey, $requestKey)) {
+        return response()->json(['message' => 'Unauthorized'], 401);
     }
 
     return Company::select(
