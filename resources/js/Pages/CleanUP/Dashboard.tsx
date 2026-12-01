@@ -1,6 +1,7 @@
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import React, { useState } from 'react';
 import axios from 'axios';
+import { PageProps } from '@/types';
 import CleanUPSidebar from '@/Components/CleanUPSidebar';
 import AbsensiFloatingButton from '@/Components/AbsensiFloatingButton';
 import CleanUPOfflineSync from '@/Components/CleanUPOfflineSync';
@@ -100,6 +101,9 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
 
     // ponytail: periodic GPS broadcast while on the way; stops automatically when finished.
     const hasActiveOnTheWay = pickups.some(p => p.status === 'on_the_way');
+    // Also share during the shift (clocked in, not out) so the coordinator sees crew live, not only on a task.
+    const { attendance_today } = usePage<PageProps<{ attendance_today: { clock_in_at: string | null; clock_out_at: string | null } | null }>>().props;
+    const shareGps = hasActiveOnTheWay || (attendance_today?.clock_in_at != null && attendance_today.clock_out_at == null);
 
     const [searchQuery, setSearchQuery] = useState('');
     const q = searchQuery.trim().toLowerCase();
@@ -113,7 +117,7 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
     const [isGpsSharing, setIsGpsSharing] = useState(false);
 
     React.useEffect(() => {
-        if (!hasActiveOnTheWay || !navigator.geolocation) {
+        if (!shareGps || !navigator.geolocation) {
             setIsGpsSharing(false);
             return;
         }
@@ -137,7 +141,7 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
         sendCurrentLocation();
         const timer = setInterval(sendCurrentLocation, 20000);
         return () => clearInterval(timer);
-    }, [hasActiveOnTheWay]);
+    }, [shareGps]);
 
     const MAX_FILE_MB = 10;
     const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
@@ -542,7 +546,7 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
                     )}
 
                     {/* Live GPS Broadcast Indicator */}
-                    {hasActiveOnTheWay && (
+                    {shareGps && (
                         <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between text-xs font-semibold text-emerald-800 shadow-2xs">
                             <div className="flex items-center gap-2.5">
                                 <span className="relative flex h-3 w-3">
@@ -550,7 +554,7 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
                                     <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
                                 </span>
                                 <span>
-                                    <strong>GPS Aktif:</strong> Lokasi armada Anda sedang dibagikan secara real-time ke Mitra & Admin.
+                                    <strong>GPS Aktif:</strong> Lokasi armada Anda sedang dibagikan secara real-time ke Koordinator & Admin{hasActiveOnTheWay ? ' serta Mitra tujuan' : ' selama shift'}.
                                 </span>
                             </div>
                             <span className="hidden sm:inline-block text-[11px] font-bold text-emerald-600 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">

@@ -174,6 +174,36 @@ class OperationalVehicleTest extends TestCase
             ->assertJsonPath('vehicles.0.occupied_by', 'Driver Satu');
     }
 
+    public function test_vehicle_takes_crew_up_to_its_quota(): void
+    {
+        $admin = User::factory()->create(['role' => 'director']);
+        $vehicle = Vehicle::create(['name' => 'Truk 02', 'license_plate' => 'P 3 WT', 'type' => 'Truk Boks', 'status' => 'active']);
+        $this->actingAs($admin)->put(route('admin.vehicles.update', $vehicle), [
+            'name' => 'Truk 02', 'license_plate' => 'P 3 WT', 'type' => 'Truk Boks', 'status' => 'active', 'quota' => 2,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $one = User::factory()->create(['name' => 'Driver Satu', 'role' => 'CleanUP', 'vehicle_id' => $vehicle->id]);
+        $two = User::factory()->create(['name' => 'Kru Dua', 'role' => 'CleanUP']);
+        $three = User::factory()->create(['name' => 'Kru Tiga', 'role' => 'CleanUP']);
+
+        // Second seat is free: joining from the app works.
+        $this->actingAs($two, 'sanctum')->postJson(route('api.operator.vehicle.select'), ['vehicle_id' => $vehicle->id])->assertOk();
+        $this->assertSame($vehicle->id, $two->fresh()->vehicle_id);
+
+        // Full now: third crew is refused on app and web, and sees who fills it.
+        $this->actingAs($three, 'sanctum')->postJson(route('api.operator.vehicle.select'), ['vehicle_id' => $vehicle->id])->assertStatus(422);
+        $this->actingAs($three)->post(route('cleanup.selectVehicle'), ['vehicle_id' => $vehicle->id])->assertSessionHas('error');
+        $this->assertNull($three->fresh()->vehicle_id);
+        $this->actingAs($three, 'sanctum')->getJson(route('api.operator.vehicles'))
+            ->assertJsonPath('vehicles.0.quota', 2)
+            ->assertJsonPath('vehicles.0.crew_count', 2)
+            ->assertJsonPath('vehicles.0.is_occupied', true)
+            ->assertJsonPath('vehicles.0.occupied_by', 'Driver Satu, Kru Dua');
+
+        // Crew already inside never sees it as full.
+        $this->actingAs($one, 'sanctum')->getJson(route('api.operator.vehicles'))->assertJsonPath('vehicles.0.is_occupied', false);
+    }
+
     public function test_clock_out_automatically_releases_vehicle(): void
     {
         $vehicle = Vehicle::create([

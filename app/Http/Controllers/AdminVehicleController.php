@@ -64,6 +64,7 @@ class AdminVehicleController extends Controller
             'license_plate' => 'required|string|max:20|unique:vehicles,license_plate',
             'type'          => 'required|string|max:50',
             'capacity'      => 'nullable|string|max:50',
+            'quota'         => 'sometimes|required|integer|min:1|max:10',
             'status'        => 'required|in:active,maintenance,inactive',
             'notes'         => 'nullable|string|max:500',
         ]);
@@ -85,6 +86,7 @@ class AdminVehicleController extends Controller
             'license_plate' => 'required|string|max:20|unique:vehicles,license_plate,' . $vehicle->id,
             'type'          => 'required|string|max:50',
             'capacity'      => 'nullable|string|max:50',
+            'quota'         => 'sometimes|required|integer|min:1|max:10',
             'status'        => 'required|in:active,maintenance,inactive',
             'notes'         => 'nullable|string|max:500',
         ]);

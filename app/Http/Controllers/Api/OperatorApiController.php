@@ -171,32 +171,9 @@ class OperatorApiController extends Controller
      */
     public function vehicles(Request $request): JsonResponse
     {
-        $currentUserId = $request->user()?->id;
-
-        $vehicles = Vehicle::where('status', 'active')
-            ->with(['drivers' => function ($q) {
-                $q->select('id', 'name', 'vehicle_id');
-            }])
-            ->select('id', 'name', 'license_plate', 'type', 'capacity')
-            ->orderBy('name', 'asc')
-            ->get()
-            ->map(function ($v) use ($currentUserId) {
-                $activeDriver = $v->drivers->first();
-                $isOccupied = $activeDriver !== null && $activeDriver->id !== $currentUserId;
-                return [
-                    'id'            => $v->id,
-                    'name'          => $v->name,
-                    'license_plate' => $v->license_plate,
-                    'type'          => $v->type,
-                    'capacity'      => $v->capacity,
-                    'is_occupied'   => $isOccupied,
-                    'occupied_by'   => $isOccupied ? $activeDriver->name : null,
-                ];
-            });
-
         return response()->json([
             'success'  => true,
-            'vehicles' => $vehicles,
+            'vehicles' => Vehicle::selectionList($request->user()?->id),
         ]);
     }
 
@@ -212,24 +189,11 @@ class OperatorApiController extends Controller
         $user = $request->user();
 
         if ($request->filled('vehicle_id')) {
-            $vehicle = Vehicle::where('id', $request->vehicle_id)->where('status', 'active')->first();
-            if (! $vehicle) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Armada yang dipilih sedang dalam perbaikan atau tidak aktif.',
-                ], 422);
+            $vehicle = Vehicle::find($request->vehicle_id);
+            if ($error = $vehicle->assignTo($user)) {
+                return response()->json(['success' => false, 'message' => $error], 422);
             }
 
-            // Validasi 1 truk 1 driver aktif
-            $occupiedBy = User::where('vehicle_id', $vehicle->id)->where('id', '!=', $user->id)->first();
-            if ($occupiedBy) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Armada {$vehicle->license_plate} sedang digunakan oleh driver {$occupiedBy->name}.",
-                ], 422);
-            }
-
-            $user->update(['vehicle_id' => $vehicle->id]);
             $message = "Armada operasional berhasil dipilih: {$vehicle->name} ({$vehicle->license_plate}).";
         } else {
             $user->update(['vehicle_id' => null]);
