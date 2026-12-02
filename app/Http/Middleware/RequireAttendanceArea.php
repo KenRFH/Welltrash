@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Clock-in and clock-out only count within the configured radius of the attendance point
+ * Clock-in only counts within the configured radius of the attendance point
  * (config services.attendance), in the app API and the web CleanUP portal alike.
- * A clock-in queued offline is checked against the position recorded when it was tapped.
+ * Clock-out is allowed from anywhere; offline clock-in is checked against its tapped position.
  */
 class RequireAttendanceArea
 {

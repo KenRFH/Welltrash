@@ -116,6 +116,29 @@ class OperatorApiTest extends TestCase
                 ],
             ]);
     }
+
+    public function test_operator_login_respects_remember_preference(): void
+    {
+        $operator = $this->createOperator();
+
+        $this->postJson('/api/operator/login', [
+            'email'    => 'operator@welltrash.test',
+            'password' => 'password123',
+            'remember' => true,
+        ])->assertOk()->assertJson(['remember' => true]);
+
+        $persistentToken = $operator->tokens()->latest('id')->first();
+        $this->assertNull($persistentToken->expires_at);
+
+        $this->postJson('/api/operator/login', [
+            'email'    => 'operator@welltrash.test',
+            'password' => 'password123',
+            'remember' => false,
+        ])->assertOk()->assertJson(['remember' => false]);
+
+        $sessionToken = $operator->tokens()->latest('id')->first();
+        $this->assertNotNull($sessionToken->expires_at);
+    }
     public function test_admin_can_login_to_operator_app_and_access_routes(): void
     {
         $admin = User::create([
