@@ -197,6 +197,20 @@ class RoleTierTest extends TestCase
         config(['services.hris.url' => 'https://hris.test', 'services.hris.api_key' => 'k']);
         Http::fake(['hris.test/*' => Http::response('down', 503)]);
         $this->artisan('hris:sync-crew')->assertFailed();
+        Http::assertSentCount(1); // HTTP errors are not retried
+    }
+
+    public function test_scheduled_sync_retries_once_after_a_connection_timeout(): void
+    {
+        config(['services.hris.url' => 'https://hris.test', 'services.hris.api_key' => 'k']);
+        \Illuminate\Support\Sleep::fake();
+        Http::fake(['hris.test/*' => Http::sequence()
+            ->pushFailedConnection('cURL error 28: Operation timed out')
+            ->push(['data' => [['employee_code' => 'WT-70', 'name' => 'BARU', 'email' => 'baru@welltrash.test', 'role' => 'cleanup']]])]);
+
+        $this->artisan('hris:sync-crew')->assertSuccessful();
+
+        $this->assertSame(1, User::where('employee_code', 'WT-70')->count());
     }
 
     public function test_every_approval_path_records_who_decided_and_when(): void

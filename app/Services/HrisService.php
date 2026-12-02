@@ -161,7 +161,10 @@ class HrisService
         $response = Http::withHeaders([
             'X-HRIS-KEY' => $this->apiKey,
             'Accept'     => 'application/json',
-        ])->timeout(10)->get($url, ['include_inactive' => 1]);
+        ])->timeout(10)
+            // Shared hosting occasionally stalls a request for >10s; retry only those network failures, not HTTP errors.
+            ->retry(2, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException, throw: false)
+            ->get($url, ['include_inactive' => 1]);
 
         if (!$response->successful()) {
             throw new \RuntimeException("HRIS API mengembalikan status {$response->status()}: " . $response->body());
