@@ -49,6 +49,12 @@
         <tr><td class="k">Petugas CleanUP</td><td>{{ $p->cleanup?->name ?: '—' }}</td></tr>
         <tr><td class="k">Armada</td><td>{{ $p->vehicle ? $p->vehicle->name . ' (' . $p->vehicle->license_plate . ')' : '—' }}</td></tr>
         <tr><td class="k">Jumlah trashbag</td><td><strong>{{ $p->trash_bag_count ? $p->trash_bag_count . ' kantong' : 'Tidak ada' }}</strong></td></tr>
+        @if($p->parent_pickup_id)
+            <tr><td class="k">Jenis penjemputan</td><td>Backup / Lanjutan (dari No. PU-{{ str_pad($p->parent_pickup_id, 6, '0', STR_PAD_LEFT) }})</td></tr>
+        @endif
+        @if($p->has_remaining_trash)
+            <tr><td class="k">Sisa sampah</td><td>Masih ada sisa di lokasi — dijadwalkan backup{{ $p->remaining_trash_note ? ' (' . $p->remaining_trash_note . ')' : '' }}</td></tr>
+        @endif
     </table>
 
     <table class="w">

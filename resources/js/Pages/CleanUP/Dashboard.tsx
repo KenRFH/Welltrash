@@ -15,6 +15,9 @@ const GalleryIcon = () => <svg className="w-5 h-5" fill="none" stroke="currentCo
 
 interface Pickup {
     id: number;
+    parent_pickup_id?: number | null;
+    has_remaining_trash?: boolean;
+    remaining_trash_note?: string | null;
     status: 'scheduled' | 'on_the_way' | 'completed' | 'failed' | 'missed';
     organic_weight: number | null;
     anorganic_weight?: number | null;
@@ -22,6 +25,10 @@ interface Pickup {
     trash_bag_count?: number | null;
     evidence_pickup_path?: string | null;
     pickup_date: string;
+    parent_pickup?: {
+        id: number;
+        cleanup?: { id: number; name: string } | null;
+    } | null;
     company: {
         id: number;
         company_name: string;
@@ -180,6 +187,8 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
         organic_weight: '',
         anorganic_weight: '',
         residue_weight: '',
+        has_remaining_trash: false,
+        remaining_trash_note: '',
         evidence_pickup_path: null as File | null,
     });
 
@@ -257,6 +266,8 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
             organic_weight: inputMode === 'trashbag_only' ? '0' : (data.organic_weight || '0'),
             anorganic_weight: inputMode === 'trashbag_only' ? '0' : (data.anorganic_weight || '0'),
             residue_weight: inputMode === 'trashbag_only' ? '0' : (data.residue_weight || '0'),
+            has_remaining_trash: data.has_remaining_trash,
+            remaining_trash_note: data.has_remaining_trash ? data.remaining_trash_note.trim() : '',
             evidence_blob: data.evidence_pickup_path,
             evidence_filename: data.evidence_pickup_path.name || `evidence_${numericPickupId}.jpg`,
             offline_recorded_at: new Date().toISOString(),
@@ -599,6 +610,24 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
                                         <div className="flex justify-between items-start mb-4">
                                             <div className="pr-2">
                                                 <h3 className="text-[17px] font-bold text-gray-900 leading-tight mb-1.5">{pickup.company.company_name}</h3>
+                                                {pickup.parent_pickup_id && (
+                                                    <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                                        <span>Backup Sisa Sampah</span>
+                                                        {pickup.parent_pickup?.cleanup?.name && (
+                                                            <span className="font-semibold text-amber-700">• dari {pickup.parent_pickup.cleanup.name}</span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {pickup.parent_pickup_id && pickup.remaining_trash_note && (
+                                                    <p className="mb-1.5 text-xs font-medium text-amber-800 bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1">
+                                                        Catatan sisa: {pickup.remaining_trash_note}
+                                                    </p>
+                                                )}
+                                                {status === 'completed' && pickup.has_remaining_trash && (
+                                                    <div className="mb-1.5 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                                                        <span>Ada sisa → Tugas backup dibuat</span>
+                                                    </div>
+                                                )}
                                                 <div className="text-sm text-gray-500 leading-snug">
                                                     <span className="line-clamp-2">{pickup.company.address}</span>
                                                 </div>
@@ -891,6 +920,34 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
                                             </div>
                                         )}
                                         {errors.evidence_pickup_path && <p className="text-red-500 text-xs mt-2">{errors.evidence_pickup_path}</p>}
+                                    </div>
+
+                                    {/* Backup / Remaining Trash Toggle */}
+                                    <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 shadow-xs mt-3">
+                                        <label className="flex items-start gap-3 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={data.has_remaining_trash}
+                                                onChange={(e) => setData('has_remaining_trash', e.target.checked)}
+                                                className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                                            />
+                                            <div className="flex-1">
+                                                <span className="block text-xs font-extrabold text-amber-950">Masih ada sisa sampah di lokasi</span>
+                                                <span className="block text-[11px] text-amber-800 mt-0.5">Otomatis buat jadwal tugas backup hari ini agar bisa diangkut armada lain.</span>
+                                            </div>
+                                        </label>
+                                        {data.has_remaining_trash && (
+                                            <div className="mt-3">
+                                                <input
+                                                    type="text"
+                                                    maxLength={500}
+                                                    placeholder="Catatan sisa sampah (misal: sisa 5 trashbag residu, bak truk penuh)"
+                                                    value={data.remaining_trash_note}
+                                                    onChange={(e) => setData('remaining_trash_note', e.target.value)}
+                                                    className="w-full px-3 py-2 text-xs bg-white border border-amber-200 rounded-xl focus:ring-amber-500 focus:border-amber-500"
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 </form>
                             </div>

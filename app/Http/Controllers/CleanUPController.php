@@ -49,7 +49,14 @@ class CleanUPController extends Controller
         $isToday = ($diff === 0);
 
         // Fetch pre-generated pickups for that specific date
-        $pickups = Pickup::with(['company', 'cleanup', 'vehicle'])
+        $pickups = Pickup::with([
+                'company',
+                'cleanup',
+                'vehicle',
+                'parentPickup:id,cleanup_id',
+                'parentPickup.cleanup:id,name',
+                'backupPickups:id,parent_pickup_id,status',
+            ])
             ->whereDate('pickup_date', $targetDate)
             ->get();
 
@@ -219,6 +226,8 @@ class CleanUPController extends Controller
             'residue_weight' => 'nullable|numeric|min:0',
             'evidence_pickup_path' => 'required|image|max:5120',
             'offline_recorded_at' => 'nullable|string',
+            'has_remaining_trash' => 'nullable|boolean',
+            'remaining_trash_note' => 'nullable|string|max:500',
         ]);
 
         $trashBagCount = $request->filled('trash_bag_count') ? (int) $request->trash_bag_count : null;
@@ -243,27 +252,32 @@ class CleanUPController extends Controller
         $cleanup = Auth::user();
 
         $evidencePickupPath = $request->file('evidence_pickup_path')->store('pickups/evidence', 'public');
+        $hasRemainingTrash = $request->boolean('has_remaining_trash');
 
-        $pickup->update([
+        $backup = $pickup->completeWithPayload([
             'cleanup_id'           => $cleanup->id,
             'vehicle_id'           => $pickup->vehicle_id ?? $cleanup->vehicle_id,
-            'status'               => 'completed',
             'organic_weight'       => $organicWeight,
             'anorganic_weight'     => $anorganicWeight,
             'residue_weight'       => $residueWeight,
             'trash_bag_count'      => $trashBagCount,
             'evidence_pickup_path' => $evidencePickupPath,
-        ]);
+        ], $hasRemainingTrash, $request->input('remaining_trash_note'));
+
+        $successMessage = $backup
+            ? 'Data direkam & tugas backup untuk sisa sampah berhasil dibuat!'
+            : 'Berhasil merekam pengambilan sampah!';
 
         if ($request->expectsJson() || $request->header('X-Background-Sync') === 'true') {
             return response()->json([
                 'success' => true,
-                'message' => 'Berhasil merekam pengambilan sampah!',
+                'message' => $successMessage,
                 'pickup_id' => $pickup->id,
+                'backup_pickup_id' => $backup?->id,
             ]);
         }
 
-        return back()->with('success', 'Berhasil merekam pengambilan sampah!');
+        return back()->with('success', $successMessage);
     }
 
     /**

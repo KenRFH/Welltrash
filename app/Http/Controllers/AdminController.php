@@ -30,7 +30,11 @@ class AdminController extends Controller
             'user',
             'pickups' => function ($q) {
                 // History only: generated future schedules (a month ahead) would otherwise fill all 20 rows.
-                $q->with('cleanup:id,name')->whereDate('pickup_date', '<=', Carbon::today())->orderByDesc('pickup_date')->take(20);
+                $q->with(['cleanup:id,name', 'backupPickups:id,parent_pickup_id,status'])
+                    ->whereDate('pickup_date', '<=', Carbon::today())
+                    ->orderByDesc('pickup_date')
+                    ->orderByDesc('id')
+                    ->take(20);
             }
         ]);
         
@@ -62,6 +66,8 @@ class AdminController extends Controller
             'anorganic_weight'     => 'nullable|numeric|min:0',
             'residue_weight'       => 'nullable|numeric|min:0',
             'evidence_pickup_path' => 'nullable|image|max:5120',
+            'has_remaining_trash'  => 'nullable|boolean',
+            'remaining_trash_note' => 'nullable|string|max:500',
         ]);
 
         $bags = $request->filled('trash_bag_count') ? (int) $validated['trash_bag_count'] : null;
@@ -70,9 +76,8 @@ class AdminController extends Controller
             return back()->withErrors(['organic_weight' => 'Isi jumlah trash bag atau minimal satu berat sampah.']);
         }
 
-        $pickup->update([
+        $backup = $pickup->completeWithPayload([
             'cleanup_id'           => (int) $validated['cleanup_id'],
-            'status'               => 'completed',
             'organic_weight'       => (float) $request->input('organic_weight', 0),
             'anorganic_weight'     => (float) $request->input('anorganic_weight', 0),
             'residue_weight'       => (float) $request->input('residue_weight', 0),
@@ -80,9 +85,36 @@ class AdminController extends Controller
             'evidence_pickup_path' => $request->hasFile('evidence_pickup_path')
                 ? $request->file('evidence_pickup_path')->store('pickups/evidence', 'public')
                 : $pickup->evidence_pickup_path,
+        ], $request->boolean('has_remaining_trash'), $validated['remaining_trash_note'] ?? null);
+
+        return back()->with('success', $backup
+            ? 'Penjemputan diselesaikan & tugas backup dibuat. Laporan dikirim ke email mitra.'
+            : 'Penjemputan diselesaikan. Laporan dikirim ke email mitra.');
+    }
+
+    /**
+     * Manually spawn a same-day backup pickup when a completed trip still left remaining trash at the partner.
+     */
+    public function createBackupPickup(Request $request, Pickup $pickup)
+    {
+        if ($pickup->status !== 'completed') {
+            return back()->with('error', 'Tugas backup hanya dapat dibuat dari penjemputan yang sudah selesai.');
+        }
+        if ($pickup->backupPickups()->whereIn('status', ['scheduled', 'on_the_way'])->exists()) {
+            return back()->with('error', 'Tugas backup aktif untuk penjemputan ini sudah tersedia.');
+        }
+
+        $validated = $request->validate([
+            'cleanup_id'           => ['nullable', \Illuminate\Validation\Rule::exists('users', 'id')->where('role', 'CleanUP')],
+            'remaining_trash_note' => 'nullable|string|max:500',
         ]);
 
-        return back()->with('success', 'Penjemputan diselesaikan. Laporan dikirim ke email mitra.');
+        $pickup->createBackup(
+            $validated['remaining_trash_note'] ?? null,
+            ! empty($validated['cleanup_id']) ? (int) $validated['cleanup_id'] : null
+        );
+
+        return back()->with('success', 'Tugas backup penjemputan berhasil dibuat.');
     }
 
     public function resendPickupReport(Pickup $pickup)

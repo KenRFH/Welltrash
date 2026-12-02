@@ -17,6 +17,9 @@ import {
 
 interface Pickup {
     id: number;
+    parent_pickup_id?: number | null;
+    has_remaining_trash?: boolean;
+    remaining_trash_note?: string | null;
     pickup_date: string;
     status: 'scheduled' | 'on_the_way' | 'completed' | 'failed' | 'missed';
     organic_weight: number | null;
@@ -267,7 +270,14 @@ export default function Schedule({ company, pickups }: Props) {
                                     return (
                                         <tr key={pickup.id} className="hover:bg-slate-50/50 transition-colors">
                                             <td className="py-3.5 px-5 font-semibold text-slate-800">
-                                                {formatDateIndo(pickup.pickup_date)}
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <span>{formatDateIndo(pickup.pickup_date)}</span>
+                                                    {pickup.parent_pickup_id && (
+                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                                            Backup
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="py-3.5 px-5">
                                                 {isCompleted ? (
@@ -325,16 +335,25 @@ export default function Schedule({ company, pickups }: Props) {
                                                         {pickup.cancellation_reason}
                                                     </span>
                                                 ) : isCompleted ? (
-                                                    <span className="text-emerald-700 font-medium flex items-center gap-1.5">
+                                                    <span className="text-emerald-700 font-medium flex flex-wrap items-center gap-1.5">
                                                         <span>Selesai</span>
                                                         {pickup.trash_bag_count && Number(pickup.trash_bag_count) > 0 && (
                                                             <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-bold">
                                                                 {pickup.trash_bag_count} TB
                                                             </span>
                                                         )}
+                                                        {pickup.has_remaining_trash && (
+                                                            <span className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-bold">
+                                                                Ada sisa (backup dijadwalkan)
+                                                            </span>
+                                                        )}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-slate-400">Menunggu jadwal</span>
+                                                    <span className="text-slate-400">
+                                                        {pickup.parent_pickup_id && pickup.remaining_trash_note
+                                                            ? `Backup: ${pickup.remaining_trash_note}`
+                                                            : 'Menunggu jadwal'}
+                                                    </span>
                                                 )}
                                             </td>
                                         </tr>

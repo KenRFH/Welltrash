@@ -12,6 +12,8 @@ export interface OfflinePickupRecord {
     organic_weight?: string | number | null;
     anorganic_weight?: string | number | null;
     residue_weight?: string | number | null;
+    has_remaining_trash?: boolean;
+    remaining_trash_note?: string | null;
     evidence_blob: Blob;
     evidence_filename: string;
     offline_recorded_at: string; // ISO string
@@ -337,6 +339,12 @@ export async function syncSinglePickup(
         }
         if (record.residue_weight !== undefined && record.residue_weight !== null && String(record.residue_weight).trim() !== '') {
             formData.append('residue_weight', String(record.residue_weight));
+        }
+        if (record.has_remaining_trash) {
+            formData.append('has_remaining_trash', '1');
+            if (record.remaining_trash_note && record.remaining_trash_note.trim() !== '') {
+                formData.append('remaining_trash_note', record.remaining_trash_note.trim());
+            }
         }
         formData.append('offline_recorded_at', record.offline_recorded_at);
         formData.append(
