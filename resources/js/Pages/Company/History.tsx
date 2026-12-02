@@ -18,6 +18,9 @@ import {
 
 interface Pickup {
     id: number;
+    parent_pickup_id?: number | null;
+    has_remaining_trash?: boolean;
+    remaining_trash_note?: string | null;
     status: 'scheduled' | 'on_the_way' | 'completed' | 'failed' | 'missed';
     organic_weight: number | null;
     anorganic_weight: number | null;
@@ -207,6 +210,16 @@ export default function History({ auth, company, pickups }: Props) {
                                                 <h4 className="text-sm font-extrabold text-slate-900">
                                                     {formatDateIndo(pickup.pickup_date)}
                                                 </h4>
+                                                {pickup.parent_pickup_id && (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                                        Backup Sisa
+                                                    </span>
+                                                )}
+                                                {pickup.has_remaining_trash && (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                                                        Ada Sisa Sampah
+                                                    </span>
+                                                )}
                                                 {isCompleted ? (
                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />

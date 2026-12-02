@@ -286,7 +286,14 @@ class OperatorApiController extends Controller
     {
         $targetDate = $request->query('date', Carbon::today()->toDateString());
 
-        $pickups = Pickup::with(['company:id,company_name,pic_name,phone,address,latitude,longitude,subscription_plan,business_category', 'cleanup:id,name', 'vehicle:id,name,license_plate'])
+        $pickups = Pickup::with([
+                'company:id,company_name,pic_name,phone,address,latitude,longitude,subscription_plan,business_category',
+                'cleanup:id,name',
+                'vehicle:id,name,license_plate',
+                'parentPickup:id,cleanup_id',
+                'parentPickup.cleanup:id,name',
+                'backupPickups:id,parent_pickup_id,status,cleanup_id',
+            ])
             ->whereDate('pickup_date', $targetDate)
             ->get();
 
@@ -406,6 +413,8 @@ class OperatorApiController extends Controller
             'residue_weight'       => 'nullable|numeric|min:0',
             'evidence_pickup_path' => 'required|image|max:5120',
             'offline_recorded_at'  => 'nullable|string',
+            'has_remaining_trash'  => 'nullable|boolean',
+            'remaining_trash_note' => 'nullable|string|max:500',
         ]);
 
         $trashBagCount = $request->filled('trash_bag_count') ? (int) $request->trash_bag_count : null;
@@ -420,23 +429,26 @@ class OperatorApiController extends Controller
         }
 
         $evidencePickupPath = $request->file('evidence_pickup_path')->store('pickups/evidence', 'public');
+        $hasRemainingTrash = $request->boolean('has_remaining_trash');
 
-        $pickup->update([
+        $backup = $pickup->completeWithPayload([
             'cleanup_id'           => $request->user()->id,
             'vehicle_id'           => $pickup->vehicle_id ?? $request->user()->vehicle_id,
-            'status'               => 'completed',
             'organic_weight'       => (float) $request->input('organic_weight', 0),
             'anorganic_weight'     => (float) $request->input('anorganic_weight', 0),
             'residue_weight'       => (float) $request->input('residue_weight', 0),
             'trash_bag_count'      => $trashBagCount,
             'evidence_pickup_path' => $evidencePickupPath,
-        ]);
+        ], $hasRemainingTrash, $request->input('remaining_trash_note'));
 
         return response()->json([
-            'success'   => true,
-            'message'   => 'Berhasil merekam pengambilan sampah!',
-            'pickup_id' => $pickup->id,
-            'pickup'    => $pickup->fresh(['company']),
+            'success'       => true,
+            'message'       => $backup
+                ? 'Pengambilan sampah direkam & tugas backup untuk sisa sampah telah dibuat.'
+                : 'Berhasil merekam pengambilan sampah!',
+            'pickup_id'     => $pickup->id,
+            'pickup'        => $pickup->fresh(['company']),
+            'backup_pickup' => $backup?->load('company'),
         ]);
     }
 

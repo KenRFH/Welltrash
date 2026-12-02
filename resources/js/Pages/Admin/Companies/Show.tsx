@@ -8,6 +8,10 @@ import { compressImage } from '@/utils/compressImage';
 
 interface PickupItem {
     id: number;
+    parent_pickup_id?: number | null;
+    has_remaining_trash?: boolean;
+    remaining_trash_note?: string | null;
+    backup_pickups?: { id: number; status: string }[];
     pickup_date: string;
     status: 'scheduled' | 'on_the_way' | 'completed' | 'failed' | 'missed';
     organic_weight?: number;
@@ -58,10 +62,13 @@ const fmtDateTime = (iso: string) =>
 function CompletePickupModal({ pickup, operators, onClose }: { pickup: PickupItem; operators: Props['operators']; onClose: () => void }) {
     const { data, setData, post, processing, errors } = useForm<{
         cleanup_id: string; trash_bag_count: string; organic_weight: string; anorganic_weight: string; residue_weight: string;
+        has_remaining_trash: boolean; remaining_trash_note: string;
         evidence_pickup_path: File | null;
     }>({
         cleanup_id: pickup.cleanup ? String(pickup.cleanup.id) : '',
-        trash_bag_count: '', organic_weight: '', anorganic_weight: '', residue_weight: '', evidence_pickup_path: null,
+        trash_bag_count: '', organic_weight: '', anorganic_weight: '', residue_weight: '',
+        has_remaining_trash: false, remaining_trash_note: '',
+        evidence_pickup_path: null,
     });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -107,6 +114,27 @@ function CompletePickupModal({ pickup, operators, onClose }: { pickup: PickupIte
                         onChange={async (e) => setData('evidence_pickup_path', e.target.files?.[0] ? await compressImage(e.target.files[0], 1600, 1600, 0.8) : null)} />
                     {errors.evidence_pickup_path && <p className="text-xs text-rose-600 mt-1">{errors.evidence_pickup_path}</p>}
                 </div>
+                <div className="rounded-md bg-amber-50 border border-amber-200 p-3 space-y-2">
+                    <label className="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={data.has_remaining_trash}
+                            onChange={(e) => setData('has_remaining_trash', e.target.checked)}
+                            className="rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                        />
+                        Masih ada sisa sampah (buat tugas backup)
+                    </label>
+                    {data.has_remaining_trash && (
+                        <input
+                            type="text"
+                            maxLength={500}
+                            placeholder="Catatan sisa sampah (opsional)"
+                            value={data.remaining_trash_note}
+                            onChange={(e) => setData('remaining_trash_note', e.target.value)}
+                            className="w-full rounded-md border border-amber-200 px-3 py-1.5 text-xs focus:border-amber-500 focus:ring-amber-500"
+                        />
+                    )}
+                </div>
                 <div className="flex justify-end gap-2 pt-2">
                     <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-bold text-gray-600 rounded-md hover:bg-gray-100">Batal</button>
                     <button type="submit" disabled={processing} className="px-4 py-2 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md disabled:opacity-60">
@@ -118,9 +146,57 @@ function CompletePickupModal({ pickup, operators, onClose }: { pickup: PickupIte
     );
 }
 
+function CreateBackupModal({ pickup, operators, onClose }: { pickup: PickupItem; operators: Props['operators']; onClose: () => void }) {
+    const { data, setData, post, processing, errors } = useForm({
+        cleanup_id: '',
+        remaining_trash_note: pickup.remaining_trash_note || '',
+    });
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post(`/admin/pickups/${pickup.id}/backup`, { preserveScroll: true, onSuccess: onClose });
+    };
+
+    return (
+        <Modal show onClose={onClose} maxWidth="md">
+            <form onSubmit={submit} className="p-6 space-y-4">
+                <div>
+                    <h3 className="text-base font-black text-gray-900">Buat Tugas Backup Sisa Sampah</h3>
+                    <p className="text-xs text-gray-500 mt-1">
+                        Jadwal backup dibuat untuk tanggal {new Date(pickup.pickup_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.
+                    </p>
+                </div>
+                <div>
+                    <label htmlFor="backup_cleanup_id" className="block text-xs font-bold text-gray-600">Tugaskan Operator (Opsional)</label>
+                    <select id="backup_cleanup_id" value={data.cleanup_id} onChange={(e) => setData('cleanup_id', e.target.value)}
+                        className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-amber-500 focus:ring-amber-500">
+                        <option value="">Terbuka untuk kru CleanUP manapun</option>
+                        {operators.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                    </select>
+                    {errors.cleanup_id && <p className="text-xs text-rose-600 mt-1">{errors.cleanup_id}</p>}
+                </div>
+                <div>
+                    <label htmlFor="backup_note" className="block text-xs font-bold text-gray-600">Catatan Sisa Sampah</label>
+                    <textarea id="backup_note" rows={2} maxLength={500}
+                        placeholder="Misal: Masih tersisa 4 trashbag residu di area loading dock"
+                        value={data.remaining_trash_note} onChange={(e) => setData('remaining_trash_note', e.target.value)}
+                        className="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-amber-500 focus:ring-amber-500" />
+                    {errors.remaining_trash_note && <p className="text-xs text-rose-600 mt-1">{errors.remaining_trash_note}</p>}
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-bold text-gray-600 rounded-md hover:bg-gray-100">Batal</button>
+                    <button type="submit" disabled={processing} className="px-4 py-2 text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-md disabled:opacity-60">
+                        {processing ? 'Membuat...' : 'Buat Tugas Backup'}
+                    </button>
+                </div>
+            </form>
+        </Modal>
+    );
+}
+
 export default function Show({ company, operators }: Props) {
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [completing, setCompleting] = useState<PickupItem | null>(null);
+    const [backingUp, setBackingUp] = useState<PickupItem | null>(null);
     const [resendingId, setResendingId] = useState<number | null>(null);
     const resend = (p: PickupItem) => {
         setResendingId(p.id);
@@ -286,7 +362,7 @@ export default function Show({ company, operators }: Props) {
                                         return (
                                             <div key={p.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 first:pt-0 last:pb-0">
                                                 <div>
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex flex-wrap items-center gap-2">
                                                         <span className="text-sm font-black text-gray-900">
                                                             {new Date(p.pickup_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
                                                         </span>
@@ -298,7 +374,22 @@ export default function Show({ company, operators }: Props) {
                                                         }`}>
                                                             {isCompleted ? 'Selesai' : isOtw ? 'OTW' : isFailed ? 'Gagal' : isMissed ? 'Tidak Terambil' : 'Terjadwal'}
                                                         </span>
+                                                        {p.parent_pickup_id && (
+                                                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                                                                Backup
+                                                            </span>
+                                                        )}
+                                                        {p.has_remaining_trash && (
+                                                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+                                                                Ada Sisa
+                                                            </span>
+                                                        )}
                                                     </div>
+                                                    {p.remaining_trash_note && (
+                                                        <p className="text-[11px] text-amber-800 mt-1 font-medium">
+                                                            Catatan sisa: {p.remaining_trash_note}
+                                                        </p>
+                                                    )}
                                                     <p className="text-xs text-gray-500 mt-1 font-medium">
                                                         Driver: <strong className="text-gray-800">{p.cleanup?.name || 'Belum ditugaskan'}</strong>
                                                         {isCompleted && Number(totalWeight) > 0 && (
@@ -330,14 +421,25 @@ export default function Show({ company, operators }: Props) {
                                                         </a>
                                                     )}
                                                     {isCompleted && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => resend(p)}
-                                                            disabled={resendingId === p.id}
-                                                            className="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors disabled:opacity-60"
-                                                        >
-                                                            {resendingId === p.id ? 'Mengirim...' : 'Kirim Ulang Laporan'}
-                                                        </button>
+                                                        <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => resend(p)}
+                                                                disabled={resendingId === p.id}
+                                                                className="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors disabled:opacity-60"
+                                                            >
+                                                                {resendingId === p.id ? 'Mengirim...' : 'Kirim Ulang Laporan'}
+                                                            </button>
+                                                            {!(p.backup_pickups || []).some((b) => b.status === 'scheduled' || b.status === 'on_the_way') && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setBackingUp(p)}
+                                                                    className="px-3 py-1.5 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-xl transition-colors"
+                                                                >
+                                                                    Buat Backup
+                                                                </button>
+                                                            )}
+                                                        </>
                                                     )}
                                                     {(p.status === 'scheduled' || isOtw || isMissed) && p.pickup_date.slice(0, 10) <= todayIso && (
                                                         <button
@@ -424,6 +526,7 @@ export default function Show({ company, operators }: Props) {
                 }}
             />
             {completing && <CompletePickupModal pickup={completing} operators={operators} onClose={() => setCompleting(null)} />}
+            {backingUp && <CreateBackupModal pickup={backingUp} operators={operators} onClose={() => setBackingUp(null)} />}
 
         </AdminLayout>
     );

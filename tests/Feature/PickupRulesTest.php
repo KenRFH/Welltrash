@@ -104,4 +104,86 @@ class PickupRulesTest extends TestCase
         $this->actingAs($budi)->post(route('cleanup.leave.store'), ['date' => Carbon::today()->addDays(2)->toDateString(), 'type' => 'izin', 'reason' => 'x']);
         $this->assertSame(2, LeaveRequest::count());
     }
+
+    public function test_submitting_pickup_with_remaining_trash_creates_backup_for_second_crew(): void
+    {
+        Storage::fake('public');
+        [$budi, $andi] = [$this->crew('Budi'), $this->crew('Andi')];
+        $this->clockIn($budi);
+        $this->clockIn($andi);
+        $p = $this->pickup();
+
+        $res = $this->api($budi)->post("/api/operator/pickups/{$p->id}/submit", [
+            'organic_weight'       => 12,
+            'has_remaining_trash'  => true,
+            'remaining_trash_note' => 'Sisa 5 trashbag residu',
+            'evidence_pickup_path' => UploadedFile::fake()->image('bukti1.jpg'),
+        ], ['Accept' => 'application/json']);
+
+        $res->assertOk()->assertJsonPath('backup_pickup.parent_pickup_id', $p->id);
+        $p->refresh();
+        $this->assertTrue($p->has_remaining_trash);
+        $this->assertSame('Sisa 5 trashbag residu', $p->remaining_trash_note);
+
+        $backup = Pickup::where('parent_pickup_id', $p->id)->sole();
+        $this->assertSame('scheduled', $backup->status);
+        $this->assertNull($backup->cleanup_id);
+        $this->assertSame('Sisa 5 trashbag residu', $backup->remaining_trash_note);
+        $this->assertSame(Carbon::parse($p->pickup_date)->toDateString(), Carbon::parse($backup->pickup_date)->toDateString());
+
+        // Idempotent: calling createBackup again while an open backup exists reuses the same row.
+        $this->assertSame($backup->id, $p->createBackup('duplikat')->id);
+        $this->assertSame(1, Pickup::where('parent_pickup_id', $p->id)->count());
+
+        // Crew Andi was notified, Budi (submitter) was not.
+        $this->assertSame(1, $andi->notifications()->count());
+        $this->assertSame(0, $budi->notifications()->count());
+
+        // Second crew picks up and completes the backup task.
+        $this->api($andi)->putJson("/api/operator/pickups/{$backup->id}/status", ['status' => 'on_the_way'])->assertOk();
+        $this->api($andi)->post("/api/operator/pickups/{$backup->id}/submit", [
+            'residue_weight'       => 8,
+            'trash_bag_count'      => 5,
+            'evidence_pickup_path' => UploadedFile::fake()->image('bukti2.jpg'),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $backup->refresh();
+        $this->assertSame('completed', $backup->status);
+        $this->assertSame($andi->id, $backup->cleanup_id);
+        $this->assertEquals(8, $backup->residue_weight);
+    }
+
+    public function test_admin_can_create_backup_and_schedule_change_preserves_backup(): void
+    {
+        Storage::fake('public');
+        $budi = $this->crew('Budi');
+        $andi = $this->crew('Andi');
+        $admin = User::create(['name' => 'Mgr', 'email' => 'mgr@welltrash.test', 'password' => Hash::make('x'), 'role' => 'manager']);
+        $this->clockIn($budi);
+
+        $p = $this->pickup(['status' => 'completed', 'cleanup_id' => $budi->id, 'organic_weight' => 10]);
+
+        // Admin cannot create backup for a non-completed pickup.
+        $scheduled = Pickup::create(['company_id' => $p->company_id, 'pickup_date' => Carbon::tomorrow(), 'status' => 'scheduled']);
+        $this->actingAs($admin)->post(route('admin.pickups.backup', $scheduled))->assertSessionHas('error');
+
+        // Admin creates backup on completed pickup with assigned operator.
+        $this->actingAs($admin)->post(route('admin.pickups.backup', $p), [
+            'cleanup_id'           => $andi->id,
+            'remaining_trash_note' => 'Truk penuh, ambil sisa',
+        ])->assertSessionHas('success');
+
+        $backup = Pickup::where('parent_pickup_id', $p->id)->sole();
+        $this->assertSame($andi->id, $backup->cleanup_id);
+        $this->assertSame('scheduled', $backup->status);
+
+        // Duplicate open backup is rejected cleanly.
+        $this->actingAs($admin)->post(route('admin.pickups.backup', $p))->assertSessionHas('error');
+
+        // Partner updating schedule keeps the active backup task intact.
+        $owner = $p->company->user;
+        $p->company->update(['subscription_plan' => 'Reguler', 'pickup_schedule' => ['Senin', 'Rabu']]);
+        $this->actingAs($owner)->post(route('company.schedule.update'), ['pickup_schedule' => ['Selasa', 'Kamis']])->assertSessionHas('success');
+        $this->assertNotNull($backup->fresh());
+    }
 }

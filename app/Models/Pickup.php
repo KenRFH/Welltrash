@@ -2,18 +2,23 @@
 
 namespace App\Models;
 
+use App\Services\FcmService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Pickup extends Model
 {
     protected $fillable = [
         'company_id',
+        'parent_pickup_id',
         'cleanup_id',
         'vehicle_id',
         'pickup_date',
         'status',
         'cancellation_reason',
+        'has_remaining_trash',
+        'remaining_trash_note',
         'organic_weight',
         'anorganic_weight',
         'residue_weight',
@@ -22,11 +27,12 @@ class Pickup extends Model
     ];
 
     protected $casts = [
-        'trash_bag_count' => 'integer',
-        'report_emailed_at' => 'datetime',
-        'organic_weight' => 'float',
-        'anorganic_weight' => 'float',
-        'residue_weight' => 'float',
+        'trash_bag_count'     => 'integer',
+        'has_remaining_trash' => 'boolean',
+        'report_emailed_at'   => 'datetime',
+        'organic_weight'      => 'float',
+        'anorganic_weight'    => 'float',
+        'residue_weight'      => 'float',
     ];
 
     /**
@@ -89,6 +95,117 @@ class Pickup extends Model
             ->whereNotNull('clock_in_at')->exists();
 
         return $clockedIn ? null : 'Lakukan presensi masuk terlebih dahulu sebelum menjalankan tugas penjemputan.';
+    }
+
+    /**
+     * Mark this pickup completed and, when remaining trash is reported, idempotently spawn a same-day backup pickup.
+     */
+    public function completeWithPayload(array $attributes, bool $hasRemainingTrash = false, ?string $remainingNote = null): ?self
+    {
+        $cleanNote = $remainingNote !== null && trim($remainingNote) !== '' ? trim($remainingNote) : null;
+
+        $backup = DB::transaction(function () use ($attributes, $hasRemainingTrash, $cleanNote) {
+            $this->update($attributes + [
+                'status'               => 'completed',
+                'has_remaining_trash'  => $hasRemainingTrash,
+                'remaining_trash_note' => $cleanNote ?? $this->remaining_trash_note,
+            ]);
+
+            if (! $hasRemainingTrash) {
+                return null;
+            }
+
+            return $this->createBackupRecord($cleanNote);
+        });
+
+        if ($backup && $backup->wasRecentlyCreated) {
+            $this->notifyBackupCreated($backup);
+        }
+
+        return $backup;
+    }
+
+    /**
+     * Spawn a same-day backup pickup for remaining trash (idempotent if an open backup already exists).
+     */
+    public function createBackup(?string $note = null, ?int $cleanupId = null): self
+    {
+        $cleanNote = $note !== null && trim($note) !== '' ? trim($note) : null;
+
+        $backup = DB::transaction(fn () => $this->createBackupRecord($cleanNote, $cleanupId));
+
+        if ($backup->wasRecentlyCreated) {
+            $this->notifyBackupCreated($backup);
+        }
+
+        return $backup;
+    }
+
+    private function createBackupRecord(?string $cleanNote = null, ?int $cleanupId = null): self
+    {
+        $existing = $this->backupPickups()
+            ->whereIn('status', ['scheduled', 'on_the_way'])
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        if (! $this->has_remaining_trash || ($cleanNote !== null && $cleanNote !== $this->remaining_trash_note)) {
+            $this->update([
+                'has_remaining_trash'  => true,
+                'remaining_trash_note' => $cleanNote ?? $this->remaining_trash_note,
+            ]);
+        }
+
+        return self::create([
+            'company_id'           => $this->company_id,
+            'parent_pickup_id'     => $this->id,
+            'cleanup_id'           => $cleanupId,
+            'pickup_date'          => Carbon::parse($this->pickup_date)->toDateString(),
+            'status'               => 'scheduled',
+            'remaining_trash_note' => $cleanNote ?? $this->remaining_trash_note,
+        ]);
+    }
+
+    private function notifyBackupCreated(self $backup): void
+    {
+        $this->loadMissing('company');
+        $companyName = $this->company?->company_name ?? 'Mitra';
+        $title = "Backup Pickup: {$companyName}";
+        $body = $backup->remaining_trash_note
+            ? "Masih ada sisa sampah: {$backup->remaining_trash_note}"
+            : 'Masih ada sisa sampah di lokasi. Tugas backup telah dibuat.';
+        $data = [
+            'type'             => 'pickup_backup',
+            'pickup_id'        => (string) $backup->id,
+            'parent_pickup_id' => (string) $this->id,
+        ];
+
+        $recipientIds = User::where(fn ($q) => $q->where('is_active', true)->orWhereNull('is_active'))
+            ->where(function ($q) use ($backup) {
+                $q->whereIn('role', User::OPS_ROLES);
+                if ($backup->cleanup_id) {
+                    $q->orWhere('id', $backup->cleanup_id);
+                } else {
+                    $q->orWhereIn('role', ['CleanUP', 'staff']);
+                }
+            })
+            ->when(! $backup->cleanup_id && $this->cleanup_id, fn ($q) => $q->whereKeyNot($this->cleanup_id))
+            ->pluck('id')
+            ->all();
+
+        app(FcmService::class)->toUsers($recipientIds, $title, $body, $data);
+    }
+
+    public function parentPickup()
+    {
+        return $this->belongsTo(self::class, 'parent_pickup_id');
+    }
+
+    public function backupPickups()
+    {
+        return $this->hasMany(self::class, 'parent_pickup_id');
     }
 
     public function company()

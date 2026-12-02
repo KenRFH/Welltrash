@@ -350,10 +350,11 @@ class CompanyController extends Controller
             'pickup_schedule' => $request->pickup_schedule
         ]);
 
-        // 2. Clear out future UNCOMPLETED pickups (scheduled)
+        // 2. Clear out future UNCOMPLETED regular pickups (preserve active backup dispatches)
         $company->pickups()
             ->whereDate('pickup_date', '>=', \Carbon\Carbon::today()->toDateString())
             ->where('status', 'scheduled')
+            ->whereNull('parent_pickup_id')
             ->delete();
 
         // 3. Regenerate future scheduled pickups based on new schedule
