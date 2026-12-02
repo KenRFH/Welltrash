@@ -9,34 +9,51 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 /** Pickup manifest sent to the partner's account email when an operator completes a pickup. */
 class PickupReportMail extends Mailable
 {
+    public Collection $previousPickups;
+    public ?array $combinedTotals;
+
     public function __construct(public Pickup $pickup)
     {
         $this->pickup->loadMissing(['company', 'cleanup', 'vehicle']);
+        $this->previousPickups = $this->pickup->previousCompletedPickups();
+        $this->combinedTotals = $this->previousPickups->isNotEmpty()
+            ? $this->pickup->combinedTotalsWithPrevious($this->previousPickups)
+            : null;
     }
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Laporan Penjemputan Sampah ' . $this->dateLabel() . ' · ' . $this->pickup->company->company_name);
+        $suffix = $this->previousPickups->isNotEmpty() ? ' (Backup & Total Gabungan)' : '';
+
+        return new Envelope(subject: 'Laporan Penjemputan Sampah ' . $this->dateLabel() . $suffix . ' · ' . $this->pickup->company->company_name);
     }
 
     public function content(): Content
     {
-        return new Content(view: 'emails.laporan-pickup', with: ['pickup' => $this->pickup, 'dateLabel' => $this->dateLabel()]);
+        return new Content(view: 'emails.laporan-pickup', with: [
+            'pickup'          => $this->pickup,
+            'dateLabel'       => $this->dateLabel(),
+            'previousPickups' => $this->previousPickups,
+            'combinedTotals'  => $this->combinedTotals,
+        ]);
     }
 
     public function attachments(): array
     {
         File::ensureDirectoryExists(storage_path('fonts')); // dompdf font cache (needed on hosting)
         $pdf = Pdf::loadView('pdf.laporan-pickup', [
-            'pickup' => $this->pickup,
-            'dateLabel' => $this->dateLabel(),
-            'photo' => self::compressedPhoto($this->pickup->evidence_pickup_path),
+            'pickup'          => $this->pickup,
+            'dateLabel'       => $this->dateLabel(),
+            'photo'           => self::compressedPhoto($this->pickup->evidence_pickup_path),
+            'previousPickups' => $this->previousPickups,
+            'combinedTotals'  => $this->combinedTotals,
         ])->setPaper('a4')->setOption('defaultFont', 'DejaVu Sans')->setOption('enable_remote', false);
 
         $name = 'Laporan-Pickup-' . Carbon::parse($this->pickup->pickup_date)->format('Y-m-d') . '-' . $this->pickup->id . '.pdf';

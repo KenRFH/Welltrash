@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\FcmService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class Pickup extends Model
@@ -196,6 +197,46 @@ class Pickup extends Model
             ->all();
 
         app(FcmService::class)->toUsers($recipientIds, $title, $body, $data);
+    }
+
+    /**
+     * Ancestor completed pickups in this backup chain, ordered chronologically (oldest first).
+     */
+    public function previousCompletedPickups(): Collection
+    {
+        $ancestors = collect();
+        $seen = [$this->id => true];
+        $cursor = $this->parentPickup()->with(['cleanup:id,name', 'vehicle:id,name,license_plate'])->first();
+
+        while ($cursor && ! isset($seen[$cursor->id])) {
+            $seen[$cursor->id] = true;
+            if ($cursor->status === 'completed') {
+                $ancestors->prepend($cursor);
+            }
+            $cursor = $cursor->parentPickup()->with(['cleanup:id,name', 'vehicle:id,name,license_plate'])->first();
+        }
+
+        return $ancestors;
+    }
+
+    /**
+     * Combined totals across completed previous pickups in the chain plus this pickup.
+     */
+    public function combinedTotalsWithPrevious(?Collection $previous = null): array
+    {
+        $chain = ($previous ?? $this->previousCompletedPickups())->push($this);
+        $org = round((float) $chain->sum('organic_weight'), 2);
+        $anorg = round((float) $chain->sum('anorganic_weight'), 2);
+        $res = round((float) $chain->sum('residue_weight'), 2);
+
+        return [
+            'organic'    => $org,
+            'anorganic'  => $anorg,
+            'residue'    => $res,
+            'total_kg'   => round($org + $anorg + $res, 2),
+            'trash_bags' => (int) $chain->sum('trash_bag_count'),
+            'trip_count' => $chain->count(),
+        ];
     }
 
     public function parentPickup()

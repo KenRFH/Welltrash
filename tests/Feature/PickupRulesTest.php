@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\PickupReportMail;
 use App\Models\Company;
 use App\Models\LeaveRequest;
 use App\Models\Pickup;
@@ -10,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -185,5 +187,58 @@ class PickupRulesTest extends TestCase
         $p->company->update(['subscription_plan' => 'Reguler', 'pickup_schedule' => ['Senin', 'Rabu']]);
         $this->actingAs($owner)->post(route('company.schedule.update'), ['pickup_schedule' => ['Selasa', 'Kamis']])->assertSessionHas('success');
         $this->assertNotNull($backup->fresh());
+    }
+
+    public function test_same_crew_can_complete_backup_and_new_report_includes_combined_total_with_previous(): void
+    {
+        Storage::fake('public');
+        Mail::fake();
+
+        $budi = $this->crew('Budi');
+        $this->clockIn($budi);
+        $first = $this->pickup();
+
+        // First trip leaves remaining trash.
+        $this->api($budi)->post("/api/operator/pickups/{$first->id}/submit", [
+            'organic_weight'       => 12,
+            'trash_bag_count'      => 3,
+            'has_remaining_trash'  => true,
+            'remaining_trash_note' => 'Sisa 5 trashbag residu',
+            'evidence_pickup_path' => UploadedFile::fake()->image('trip1.jpg'),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $backup = Pickup::where('parent_pickup_id', $first->id)->sole();
+
+        // Same crew (Budi) can pick up and complete the backup task too.
+        $this->api($budi)->putJson("/api/operator/pickups/{$backup->id}/status", ['status' => 'on_the_way'])->assertOk();
+        $this->api($budi)->post("/api/operator/pickups/{$backup->id}/submit", [
+            'residue_weight'       => 8,
+            'trash_bag_count'      => 5,
+            'evidence_pickup_path' => UploadedFile::fake()->image('trip2.jpg'),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $backup->refresh();
+        $mail = new PickupReportMail($backup);
+        $this->assertSame(2, $mail->combinedTotals['trip_count']);
+        $this->assertEquals(12.0, $mail->combinedTotals['organic']);
+        $this->assertEquals(8.0, $mail->combinedTotals['residue']);
+        $this->assertEquals(20.0, $mail->combinedTotals['total_kg']);
+        $this->assertSame(8, $mail->combinedTotals['trash_bags']);
+
+        $mail->assertSeeInHtml('20,00 kg');
+        $mail->assertSeeInHtml('8 trashbag');
+
+        $pdfHtml = view('pdf.laporan-pickup', [
+            'pickup'          => $backup->load(['company', 'cleanup', 'vehicle']),
+            'dateLabel'       => Carbon::parse($backup->pickup_date)->locale('id')->translatedFormat('d F Y'),
+            'photo'           => null,
+            'previousPickups' => $mail->previousPickups,
+            'combinedTotals'  => $mail->combinedTotals,
+        ])->render();
+
+        $this->assertStringContainsString('Rincian Penjemputan Sebelumnya', $pdfHtml);
+        $this->assertStringContainsString('Total Gabungan (2 Penjemputan)', $pdfHtml);
+        $this->assertStringContainsString('20,00 kg', $pdfHtml);
+        $this->assertStringContainsString('8 kantong', $pdfHtml);
     }
 }
