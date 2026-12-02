@@ -34,6 +34,7 @@ class OperatorApiController extends Controller
             'email'       => 'required|string',
             'password'    => 'required|string',
             'device_name' => 'nullable|string|max:100',
+            'remember'    => 'nullable|boolean',
         ]);
 
         $identifier = trim($request->input('email') ?? $request->input('username') ?? '');
@@ -113,13 +114,16 @@ class OperatorApiController extends Controller
             ], 403);
         }
 
-        $token = $user->createToken($request->device_name ?: 'android-operator')->plainTextToken;
+        $remember = $request->has('remember') ? $request->boolean('remember') : true;
+        $expiresAt = $remember ? null : now()->addHours(12);
+        $token = $user->createToken($request->device_name ?: 'android-operator', ['*'], $expiresAt)->plainTextToken;
         $user->load('vehicle:id,name,license_plate,type,capacity');
 
         return response()->json([
-            'success' => true,
-            'message' => 'Login berhasil.',
-            'token'   => $token,
+            'success'  => true,
+            'message'  => 'Login berhasil.',
+            'remember' => $remember,
+            'token'    => $token,
             'user'    => [
                 'id'            => $user->id,
                 'name'          => $user->name,

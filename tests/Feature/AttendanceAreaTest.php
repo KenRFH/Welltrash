@@ -31,7 +31,7 @@ class AttendanceAreaTest extends TestCase
         $this->assertEqualsWithDelta(44.5, RequireAttendanceArea::meters(self::LAT + 0.0004, self::LNG, self::LAT, self::LNG), 0.5);
     }
 
-    public function test_app_clock_in_and_out_only_within_the_radius(): void
+    public function test_app_clock_in_requires_radius_and_clock_out_works_anywhere(): void
     {
         $crew = User::factory()->create(['role' => 'CleanUP']);
         $api = fn () => $this->withToken($crew->createToken('t')->plainTextToken);
@@ -45,9 +45,7 @@ class AttendanceAreaTest extends TestCase
         $this->assertSame(0, Attendance::count());
 
         $api()->postJson('/api/operator/attendance/clock-in', $near)->assertOk();
-        $api()->postJson('/api/operator/attendance/clock-out', $far)->assertStatus(422);
-        $this->assertNull(Attendance::first()->clock_out_at);
-        $api()->postJson('/api/operator/attendance/clock-out', $near)->assertOk();
+        $api()->postJson('/api/operator/attendance/clock-out', $far)->assertOk();
         $this->assertNotNull(Attendance::first()->clock_out_at);
     }
 
@@ -65,11 +63,15 @@ class AttendanceAreaTest extends TestCase
     public function test_web_portal_follows_the_same_radius(): void
     {
         $crew = User::factory()->create(['role' => 'CleanUP']);
-        $this->actingAs($crew)->post(route('cleanup.attendance.clockIn'), ['lat' => self::LAT + 0.0006, 'lng' => self::LNG])
+        $far = ['lat' => self::LAT + 0.0006, 'lng' => self::LNG];
+        $this->actingAs($crew)->post(route('cleanup.attendance.clockIn'), $far)
             ->assertSessionHas('error');
         $this->assertSame(0, Attendance::count());
         $this->actingAs($crew)->post(route('cleanup.attendance.clockIn'), ['lat' => self::LAT, 'lng' => self::LNG])
             ->assertSessionMissing('error');
         $this->assertSame(1, Attendance::count());
+        $this->actingAs($crew)->post(route('cleanup.attendance.clockOut'), $far)
+            ->assertSessionMissing('error');
+        $this->assertNotNull(Attendance::first()->clock_out_at);
     }
 }

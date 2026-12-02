@@ -17,7 +17,7 @@ export default function AdminLogin({ status, isDemo = false }: { status?: string
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
-        remember: false,
+        remember: true,
     });
 
     const submit: FormEventHandler = (e) => {
@@ -163,7 +163,7 @@ export default function AdminLogin({ status, isDemo = false }: { status?: string
                                     onChange={(e) => setData('remember', e.target.checked)}
                                     className="w-4 h-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 focus:ring-offset-0 transition-colors"
                                 />
-                                <span>Ingat saya</span>
+                                <span>Ingat saya di perangkat ini</span>
                             </label>
                         </div>
 
