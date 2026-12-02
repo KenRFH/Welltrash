@@ -1,11 +1,11 @@
 {
-  "version_name": "1.5.8",
-  "version_code": 18,
-  "title": "Pembaruan Welltrash v1.5.8 Tersedia",
-  "changelog": "• Akun Public Relation (PR) kini bisa masuk aplikasi\n• Beranda PR: progres penjemputan semua mitra per hari\n• Mitra: status kontrak (aktif, akan habis, nonaktif) dan jadwal jemput\n• Lokasi Kru: peta posisi kru dan mitra secara langsung",
+  "version_name": "1.5.9",
+  "version_code": 19,
+  "title": "Pembaruan Welltrash v1.5.9 Tersedia",
+  "changelog": "• Lapor sisa sampah saat menyelesaikan penjemputan, otomatis dibuat tugas backup\n• Tugas backup tampil dengan label dan catatan sisa sampah\n• Tampilan baru untuk akun Public Relation\n• Riwayat penjemputan lebih akurat setelah sinkron dengan server",
   "apk_url": "https://welltrash.com/downloads/welltrash-cleanup-operator.apk",
   "force_update": false,
-  "release_date": "2026-12-01",
-  "size_bytes": 19352298,
-  "sha256": "314b07d56a58485c99e4b32b1ee893b00fdb467fdb76354e6a50f278b7bb8d51"
+  "release_date": "2026-12-02",
+  "size_bytes": 19399926,
+  "sha256": "04b73f962d2ed96f388dc42da3188be3ce358f0a45ccd9ea36954c0283ab503b"
 }

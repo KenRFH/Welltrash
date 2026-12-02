@@ -58,14 +58,59 @@
     </table>
 
     <table class="w">
-        <thead><tr><th>Kategori</th><th class="n">Berat</th></tr></thead>
+        <thead><tr><th>Kategori{{ ($previousPickups ?? collect())->isNotEmpty() ? ' (Penjemputan Ini)' : '' }}</th><th class="n">Berat</th></tr></thead>
         <tbody>
             <tr><td>Organik</td><td class="n">{{ $kg($p->organic_weight) }}</td></tr>
             <tr><td>Anorganik</td><td class="n">{{ $kg($p->anorganic_weight) }}</td></tr>
             <tr><td>Residu</td><td class="n">{{ $kg($p->residue_weight) }}</td></tr>
-            <tr class="t"><td>Total</td><td class="n">{{ $total > 0 ? $kg($total) : 'Tidak ditimbang' }}</td></tr>
+            <tr class="t"><td>Total{{ ($previousPickups ?? collect())->isNotEmpty() ? ' Penjemputan Ini' : '' }}</td><td class="n">{{ $total > 0 ? $kg($total) : 'Tidak ditimbang' }}</td></tr>
         </tbody>
     </table>
+
+    @if(($previousPickups ?? collect())->isNotEmpty() && !empty($combinedTotals))
+        <div class="muted" style="margin-bottom:6px; font-weight:bold; color:#0C3325;">Rincian Penjemputan Sebelumnya</div>
+        <table class="w" style="margin-bottom:14px;">
+            <thead>
+                <tr>
+                    <th>No. Laporan</th>
+                    <th>Petugas</th>
+                    <th class="n">Organik</th>
+                    <th class="n">Anorganik</th>
+                    <th class="n">Residu</th>
+                    <th class="n">Trashbag</th>
+                    <th class="n">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($previousPickups as $prev)
+                    @php
+                        $prevTotal = ($prev->organic_weight ?? 0) + ($prev->anorganic_weight ?? 0) + ($prev->residue_weight ?? 0);
+                    @endphp
+                    <tr>
+                        <td>PU-{{ str_pad($prev->id, 6, '0', STR_PAD_LEFT) }}</td>
+                        <td>{{ $prev->cleanup?->name ?: '—' }}</td>
+                        <td class="n">{{ $kg($prev->organic_weight) }}</td>
+                        <td class="n">{{ $kg($prev->anorganic_weight) }}</td>
+                        <td class="n">{{ $kg($prev->residue_weight) }}</td>
+                        <td class="n">{{ $prev->trash_bag_count ? $prev->trash_bag_count . ' ktg' : '—' }}</td>
+                        <td class="n">{{ $prevTotal > 0 ? $kg($prevTotal) : '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        <div class="muted" style="margin-bottom:6px; font-weight:bold; color:#0C3325;">Total Gabungan ({{ $combinedTotals['trip_count'] }} Penjemputan)</div>
+        <table class="w">
+            <thead><tr><th>Kategori Gabungan</th><th class="n">Total</th></tr></thead>
+            <tbody>
+                <tr><td>Total Organik</td><td class="n">{{ $kg($combinedTotals['organic']) }}</td></tr>
+                <tr><td>Total Anorganik</td><td class="n">{{ $kg($combinedTotals['anorganic']) }}</td></tr>
+                <tr><td>Total Residu</td><td class="n">{{ $kg($combinedTotals['residue']) }}</td></tr>
+                <tr><td>Total Trashbag</td><td class="n">{{ $combinedTotals['trash_bags'] > 0 ? $combinedTotals['trash_bags'] . ' kantong' : 'Tidak ada' }}</td></tr>
+                <tr class="t"><td>Grand Total Berat</td><td class="n">{{ $combinedTotals['total_kg'] > 0 ? $kg($combinedTotals['total_kg']) : 'Tidak ditimbang' }}</td></tr>
+            </tbody>
+        </table>
+    @endif
 
     <div class="muted" style="margin-bottom:6px">Foto bukti penjemputan</div>
     <div class="photo">

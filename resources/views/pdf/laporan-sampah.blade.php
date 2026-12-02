@@ -401,7 +401,12 @@
             @endphp
             <tr>
                 <td class="center">{{ $loop->iteration }}</td>
-                <td>{{ \Carbon\Carbon::parse($pickup->pickup_date)->isoFormat('D MMM YYYY') }}</td>
+                <td>
+                    {{ \Carbon\Carbon::parse($pickup->pickup_date)->isoFormat('D MMM YYYY') }}
+                    @if($pickup->parent_pickup_id)
+                        <div style="font-size:8px; color:#b45309; font-weight:700;">Backup Sisa</div>
+                    @endif
+                </td>
                 <td class="center organic-val">{{ number_format($pickup->organic_weight ?? 0, 1) }}</td>
                 <td class="center anorganic-val">{{ number_format($pickup->anorganic_weight ?? 0, 1) }}</td>
                 <td class="center residue-val">{{ number_format($pickup->residue_weight ?? 0, 1) }}</td>
