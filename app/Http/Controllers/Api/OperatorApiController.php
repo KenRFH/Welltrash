@@ -461,7 +461,11 @@ class OperatorApiController extends Controller
      */
     public function history(Request $request): JsonResponse
     {
-        $pickups = Pickup::with('company:id,company_name,pic_name,address')
+        $pickups = Pickup::with([
+                'company:id,company_name,pic_name,address',
+                'cleanup:id,name',
+                'vehicle:id,name,license_plate',
+            ])
             ->where('cleanup_id', $request->user()->id)
             ->whereIn('status', ['completed', 'failed'])
             ->orderBy('pickup_date', 'desc')
@@ -480,15 +484,13 @@ class OperatorApiController extends Controller
     {
         $companies = Company::where('subscription_status', 'active')
             ->select('id', 'company_name', 'address', 'pic_name', 'phone')
-            // Trash bags collected from each mitra this month, shown on the management app's mitra cards.
-            ->withSum(['pickups as month_trash_bags' => fn ($q) => $q->where('status', 'completed')
-                ->whereDate('pickup_date', '>=', Carbon::today()->startOfMonth()->toDateString())], 'trash_bag_count')
+            ->withPickupTotals()
             ->orderBy('company_name')
             ->get();
 
         return response()->json([
             'success'   => true,
-            'companies' => $companies,
+            'companies' => Company::normalizePickupTotals($companies),
         ]);
     }
 

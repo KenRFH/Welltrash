@@ -132,7 +132,7 @@ class AdminApiController extends Controller
         $drivers = User::where('role', 'CleanUP')
             ->with([
                 'vehicle:id,name,license_plate',
-                'attendances' => fn ($q) => $q->whereDate('date', $today),
+                'attendances' => fn ($q) => $q->whereDate('date', $today)->latest('id'),
                 'pickups' => fn ($q) => $q->whereDate('pickup_date', $today)
                     ->whereIn('status', ['on_the_way', 'scheduled'])
                     ->with('company:id,company_name,address'),
@@ -142,14 +142,14 @@ class AdminApiController extends Controller
             ->map(function (User $u) {
                 $att = $u->attendances->first();
                 $task = $u->pickups->firstWhere('status', 'on_the_way') ?? $u->pickups->firstWhere('status', 'scheduled');
-                $recent = $u->last_location_at && $u->last_location_at->gt(Carbon::now()->subMinutes(30));
-                $working = $att && !$att->clock_out_at;
+                // Operators stay offline until they clock in for today's shift, and return offline after clock-out.
+                $working = $att && $att->clock_in_at && !$att->clock_out_at;
 
                 return [
                     'id'                   => $u->id,
                     'name'                 => $u->name,
                     'phone'                => '',
-                    'status'               => $task?->status === 'on_the_way' ? 'on_the_way' : (($recent || $working) ? 'standby' : 'offline'),
+                    'status'               => $task?->status === 'on_the_way' ? 'on_the_way' : ($working ? 'standby' : 'offline'),
                     'current_task_company' => $task?->company?->company_name,
                     'current_task_address' => $task?->company?->address,
                     'vehicle_name'         => $u->vehicle?->name,
@@ -166,10 +166,16 @@ class AdminApiController extends Controller
     /** Mitra list for monitoring screens: active and paused contracts, read-only. */
     public function companies(): JsonResponse
     {
-        return response()->json(['data' => Company::whereIn('subscription_status', ['active', 'inactive'])
+        $companies = Company::whereIn('subscription_status', ['active', 'inactive'])
+            ->select([
+                'id', 'company_name', 'pic_name', 'phone', 'address', 'latitude', 'longitude',
+                'business_category', 'pickup_schedule', 'subscription_status', 'subscription_end_date',
+            ])
+            ->withPickupTotals()
             ->orderBy('company_name')
-            ->get(['id', 'company_name', 'pic_name', 'phone', 'address', 'latitude', 'longitude', 'business_category',
-                'pickup_schedule', 'subscription_status', 'subscription_end_date'])]);
+            ->get();
+
+        return response()->json(['data' => Company::normalizePickupTotals($companies)]);
     }
 
     public function approvals(Request $request): JsonResponse

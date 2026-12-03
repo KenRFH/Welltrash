@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attendance;
 use App\Models\Company;
 use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
@@ -113,9 +114,16 @@ class AdminApiTest extends TestCase
         $this->user('CleanUP', 'crew@welltrash.test', ['vehicle_id' => $vehicle->id]);
         $owner = $this->user('company', 'mitra@welltrash.test');
         $company = Company::create(['user_id' => $owner->id, 'company_name' => 'PT Mitra', 'pic_name' => 'Budi', 'address' => 'Jl. A', 'phone' => '0812', 'business_category' => 'resto', 'subscription_plan' => 'basic', 'subscription_status' => 'active', 'pickup_schedule' => ['Senin']]);
-        $pickup = Pickup::create(['company_id' => $company->id, 'vehicle_id' => $vehicle->id, 'pickup_date' => Carbon::today(), 'status' => 'scheduled']);
+        $pickup = Pickup::create(['company_id' => $company->id, 'vehicle_id' => $vehicle->id, 'pickup_date' => Carbon::today(), 'status' => 'scheduled', 'trash_bag_count' => 9, 'organic_weight' => 99]);
+        Pickup::create(['company_id' => $company->id, 'vehicle_id' => $vehicle->id, 'pickup_date' => Carbon::today(), 'status' => 'completed', 'trash_bag_count' => 4, 'organic_weight' => 10, 'anorganic_weight' => 2.5]);
+        Pickup::create(['company_id' => $company->id, 'vehicle_id' => $vehicle->id, 'pickup_date' => Carbon::today()->subMonthNoOverflow()->startOfMonth(), 'status' => 'completed', 'trash_bag_count' => 6, 'residue_weight' => 15]);
 
-        $this->as($pr)->getJson('/api/admin/companies')->assertOk()->assertJsonPath('data.0.pickup_schedule', ['Senin']);
+        $this->as($pr)->getJson('/api/admin/companies')->assertOk()
+            ->assertJsonPath('data.0.pickup_schedule', ['Senin'])
+            ->assertJsonPath('data.0.month_trash_bags', 4)
+            ->assertJsonPath('data.0.month_weight_kg', 12.5)
+            ->assertJsonPath('data.0.total_trash_bags', 10)
+            ->assertJsonPath('data.0.total_weight_kg', 27.5);
         $this->as($pr)->getJson('/api/admin/cleanups/live-locations')->assertOk()->assertJsonPath('data.0.vehicle_plate', 'P 8492 GA');
         $this->as($pr)->getJson('/api/operator/pickups')->assertOk()->assertJsonPath('pickups.0.vehicle.license_plate', 'P 8492 GA');
 
@@ -126,5 +134,25 @@ class AdminApiTest extends TestCase
         $this->as($pr)->postJson('/api/operator/vehicle/select', ['vehicle_id' => $vehicle->id])->assertForbidden();
         $this->as($pr)->postJson('/api/operator/location', ['lat' => -8.1, 'lng' => 113.7])->assertForbidden();
         $this->assertSame('scheduled', $pickup->fresh()->status);
+    }
+
+    public function test_live_locations_status_follows_today_attendance(): void
+    {
+        $admin = $this->user('director', 'admin@welltrash.test');
+        $today = Carbon::today();
+
+        // 1. Recent GPS ping without today's clock-in stays offline
+        $notClockedIn = $this->user('CleanUP', 'c1@welltrash.test', ['name' => 'A NotClockedIn', 'last_location_at' => now()]);
+        // 2. Clocked in without clock-out is standby
+        $working = $this->user('CleanUP', 'c2@welltrash.test', ['name' => 'B ClockedIn']);
+        Attendance::create(['user_id' => $working->id, 'date' => $today, 'clock_in_at' => now()->subHour(), 'status' => 'incomplete']);
+        // 3. Clocked out today returns to offline
+        $clockedOut = $this->user('CleanUP', 'c3@welltrash.test', ['name' => 'C ClockedOut', 'last_location_at' => now()]);
+        Attendance::create(['user_id' => $clockedOut->id, 'date' => $today, 'clock_in_at' => now()->subHours(8), 'clock_out_at' => now()->subMinutes(5), 'status' => 'present']);
+
+        $this->as($admin)->getJson('/api/admin/cleanups/live-locations')->assertOk()
+            ->assertJsonPath('data.0.status', 'offline')
+            ->assertJsonPath('data.1.status', 'standby')
+            ->assertJsonPath('data.2.status', 'offline');
     }
 }
