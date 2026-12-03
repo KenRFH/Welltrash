@@ -83,6 +83,22 @@ class OperationalVehicleTest extends TestCase
         $this->actingAs($driver)->patch(route('admin.vehicles.releaseDriver', $vehicle))->assertForbidden();
     }
 
+    public function test_admin_can_release_some_crew_and_keep_the_rest_on_the_vehicle(): void
+    {
+        $admin = User::factory()->create(['role' => 'director']);
+        $vehicle = Vehicle::create(['name' => 'L-300', 'license_plate' => 'P 1 WT', 'type' => 'Pick Up', 'status' => 'active', 'quota' => 4]);
+        $elsewhere = Vehicle::create(['name' => 'Dyna', 'license_plate' => 'P 2 WT', 'type' => 'Truk', 'status' => 'active']);
+        [$a, $b, $c] = User::factory()->count(3)->create(['role' => 'CleanUP', 'vehicle_id' => $vehicle->id]);
+        $onOther = User::factory()->create(['role' => 'CleanUP', 'vehicle_id' => $elsewhere->id]);
+
+        // $onOther's id is ignored: only crew on this vehicle can be released from it.
+        $this->actingAs($admin)->patch(route('admin.vehicles.releaseDriver', $vehicle), ['user_ids' => [$a->id, $b->id, $onOther->id]])
+            ->assertSessionHas('success', '2 personel dilepas dari L-300.');
+
+        $this->assertSame([null, null, $vehicle->id], [$a->fresh()->vehicle_id, $b->fresh()->vehicle_id, $c->fresh()->vehicle_id]);
+        $this->assertSame($elsewhere->id, $onOther->fresh()->vehicle_id);
+    }
+
     public function test_operator_can_select_active_vehicle(): void
     {
         $operator = User::factory()->create(['role' => 'CleanUP']);
