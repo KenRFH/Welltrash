@@ -59,7 +59,7 @@ return [
     'attendance' => [
         'lat'      => (float) env('ATTENDANCE_LAT', -8.165437826780188),
         'lng'      => (float) env('ATTENDANCE_LNG', 113.72784791097219),
-        'radius_m' => (float) env('ATTENDANCE_RADIUS_M', 50),
+        'radius_m' => (float) env('ATTENDANCE_RADIUS_M', 5000), // CleanUP crew only; management has no radius
     ],
 
     'hris' => [

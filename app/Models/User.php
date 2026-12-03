@@ -26,6 +26,7 @@ class User extends Authenticatable
     public const APP_ROLES = [...self::FIELD_ROLES, 'web_admin'];                      // may sign in to the mobile app (PR: watch-only)
     public const MONITOR_ROLES = [...self::OPS_ROLES, 'web_admin'];                    // read-only crew GPS + mitra list
     public const INTERNAL_ROLES = [...self::OPS_ROLES, 'staff'];                       // managed in HRIS only (read-only here)
+    public const MANAGEMENT_ROLES = [...self::OPS_ROLES, 'web_admin'];                 // HRIS "Manajemen" (incl. coordinator): clock in from anywhere
 
     /** HRIS access level → Welltrash role. company (mitra) is local only; superadmin is an HRIS root account. */
     public const HRIS_ROLE_MAP = [

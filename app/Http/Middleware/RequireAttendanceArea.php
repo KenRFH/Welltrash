@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,6 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Clock-in only counts within the configured radius of the attendance point
  * (config services.attendance), in the app API and the web CleanUP portal alike.
  * Clock-out is allowed from anywhere; offline clock-in is checked against its tapped position.
+ * Management (incl. the CleanUP coordinator) has no radius: they work away from the attendance point.
  */
 class RequireAttendanceArea
 {
@@ -17,7 +19,7 @@ class RequireAttendanceArea
     {
         $cfg = config('services.attendance');
         $radius = (float) $cfg['radius_m'];
-        if ($radius <= 0) {
+        if ($radius <= 0 || in_array($request->user()?->role, User::MANAGEMENT_ROLES, true)) {
             return $next($request);
         }
 
