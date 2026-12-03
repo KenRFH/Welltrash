@@ -123,14 +123,18 @@ class AdminVehicleController extends Controller
 
     /**
      * Free the vehicle for another driver (e.g. the driver forgot to release it or did not clock out).
+     * With user_ids, only those crew members leave it; without, everyone does.
      */
-    public function releaseDriver(Vehicle $vehicle)
+    public function releaseDriver(Request $request, Vehicle $vehicle)
     {
-        $released = User::where('vehicle_id', $vehicle->id)->update(['vehicle_id' => null]);
+        $ids = $request->validate(['user_ids' => 'nullable|array', 'user_ids.*' => 'integer'])['user_ids'] ?? null;
+        $released = User::where('vehicle_id', $vehicle->id)
+            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
+            ->update(['vehicle_id' => null]);
 
         return back()->with('success', $released
-            ? "Driver dilepas dari {$vehicle->name}. Armada siap dipakai driver lain."
-            : 'Armada ini sudah tidak dipakai driver.');
+            ? "{$released} personel dilepas dari {$vehicle->name}."
+            : 'Personel tersebut sudah tidak memakai armada ini.');
     }
 
     /**

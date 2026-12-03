@@ -121,10 +121,11 @@ export default function Index({ vehicles, stats, filters }: Props) {
         }
     };
 
-    const handleReleaseDriver = (vehicle: Vehicle) => {
-        const names = vehicle.drivers?.map((d) => d.name).join(', ');
-        if (confirm(`Lepas ${names} dari "${vehicle.name}"? Armada akan tersedia untuk driver lain.`)) {
-            router.patch(route('admin.vehicles.releaseDriver', vehicle.id), {}, { preserveScroll: true });
+    // Release one crew member (driver given) or everyone on the vehicle.
+    const handleReleaseDriver = (vehicle: Vehicle, driver?: Driver) => {
+        const names = driver ? driver.name : vehicle.drivers?.map((d) => d.name).join(', ');
+        if (confirm(`Lepas ${names} dari "${vehicle.name}"?`)) {
+            router.patch(route('admin.vehicles.releaseDriver', vehicle.id), driver ? { user_ids: [driver.id] } : {}, { preserveScroll: true });
         }
     };
 
@@ -223,17 +224,33 @@ export default function Index({ vehicles, stats, filters }: Props) {
                                             <td className="py-3.5 px-4">{v.capacity || '-'}</td>
                                             <td className="py-3.5 px-4 text-emerald-800 font-bold text-[11px]">
                                                 {v.drivers?.length ? (
-                                                    <div className="flex items-center gap-2">
-                                                        <span>{v.drivers.map((d) => d.name).join(', ')} <span className="text-slate-400 font-normal">({v.drivers.length}/{v.quota})</span></span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleReleaseDriver(v)}
-                                                            title="Lepas driver agar armada tersedia kembali"
-                                                            aria-label={`Lepas driver dari ${v.name}`}
-                                                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors"
-                                                        >
-                                                            <X className="w-3 h-3" /> Lepas
-                                                        </button>
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        {v.drivers.map((d) => (
+                                                            <span key={d.id} className="inline-flex items-center gap-1 rounded-md bg-emerald-50 pl-2 pr-1 py-0.5">
+                                                                {d.name}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleReleaseDriver(v, d)}
+                                                                    title={`Lepas ${d.name}`}
+                                                                    aria-label={`Lepas ${d.name} dari ${v.name}`}
+                                                                    className="rounded p-0.5 text-rose-600 hover:bg-rose-100 transition-colors"
+                                                                >
+                                                                    <X className="w-3 h-3" />
+                                                                </button>
+                                                            </span>
+                                                        ))}
+                                                        <span className="text-slate-400 font-normal">({v.drivers.length}/{v.quota})</span>
+                                                        {v.drivers.length > 1 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleReleaseDriver(v)}
+                                                                title="Lepas semua personel agar armada tersedia kembali"
+                                                                aria-label={`Lepas semua personel dari ${v.name}`}
+                                                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors"
+                                                            >
+                                                                <X className="w-3 h-3" /> Lepas semua
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 ) : (
                                                     <span className="text-slate-400 font-normal italic">Standby (0/{v.quota})</span>
