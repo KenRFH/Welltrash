@@ -49,6 +49,17 @@ class AttendanceAreaTest extends TestCase
         $this->assertNotNull(Attendance::first()->clock_out_at);
     }
 
+    public function test_management_including_coordinator_clocks_in_from_anywhere(): void
+    {
+        $far = ['lat' => self::LAT + 1, 'lng' => self::LNG]; // ~111 km away
+        foreach (['coordinator', 'manager', 'director', 'web_admin'] as $role) {
+            $u = User::factory()->create(['role' => $role]);
+            $this->app['auth']->forgetGuards(); // each request authenticates its own token
+            $this->withToken($u->createToken('t')->plainTextToken)->postJson('/api/operator/attendance/clock-in', $far)->assertOk();
+        }
+        $this->assertSame(4, Attendance::count());
+    }
+
     public function test_offline_clock_in_is_checked_against_where_it_was_tapped(): void
     {
         $crew = User::factory()->create(['role' => 'CleanUP']);
