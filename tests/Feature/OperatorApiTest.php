@@ -480,6 +480,14 @@ class OperatorApiTest extends TestCase
             ->assertJson(['success' => true])
             ->assertJsonCount(1, 'companies');
 
+        // Month trash bags per mitra: completed pickups of this month only.
+        $lastMonth = Carbon::today()->subMonthNoOverflow()->startOfMonth();
+        foreach ([[Carbon::today(), 'completed', 5], [Carbon::today(), 'completed', 3], [Carbon::today(), 'scheduled', 9], [$lastMonth, 'completed', 7]] as [$date, $status, $bags]) {
+            Pickup::create(['company_id' => $company->id, 'pickup_date' => $date, 'status' => $status, 'trash_bag_count' => $bags]);
+        }
+        $this->withHeader('Authorization', 'Bearer ' . $token)->getJson('/api/operator/companies')
+            ->assertJsonPath('companies.0.month_trash_bags', 8);
+
         // Store activity
         $fakeImage = UploadedFile::fake()->image('activity.jpg');
         $storeResponse = $this->withHeader('Authorization', 'Bearer ' . $token)

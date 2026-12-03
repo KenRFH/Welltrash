@@ -73,7 +73,7 @@ class AdminApiTest extends TestCase
         $this->user('CleanUP', 'crew2@welltrash.test');
         $owner = $this->user('company', 'mitra@welltrash.test');
         $company = Company::create(['user_id' => $owner->id, 'company_name' => 'PT Mitra', 'pic_name' => 'Budi', 'address' => 'Jl. A', 'phone' => '0812', 'business_category' => 'resto', 'subscription_plan' => 'basic', 'subscription_status' => 'approved']);
-        $pick = fn ($date, $kg, $status = 'completed') => Pickup::create(['company_id' => $company->id, 'cleanup_id' => $crew->id, 'pickup_date' => $date, 'status' => $status, 'organic_weight' => $kg]);
+        $pick = fn ($date, $kg, $status = 'completed') => Pickup::create(['company_id' => $company->id, 'cleanup_id' => $crew->id, 'pickup_date' => $date, 'status' => $status, 'organic_weight' => $kg, 'trash_bag_count' => 2]);
         $pick('2026-11-16', 10);
         $pick('2026-11-14', 5);
         $pick('2026-11-02', 7);
@@ -87,7 +87,7 @@ class AdminApiTest extends TestCase
         \App\Models\Invoice::create(['company_id' => $company->id, 'invoice_number' => 'INV-3', 'period_start' => '2026-09-01', 'period_end' => '2026-09-30', 'due_date' => '2026-10-10', 'amount' => 70000, 'status' => 'paid']);
 
         $res = $this->as($admin)->getJson('/api/admin/dashboard')->assertOk()->assertJson(['executive' => [
-            'month' => ['pickups' => 3, 'kg' => 22], 'prev_month' => ['pickups' => 1, 'kg' => 4],
+            'month' => ['pickups' => 3, 'kg' => 22, 'trash_bags' => 6], 'prev_month' => ['pickups' => 1, 'kg' => 4, 'trash_bags' => 2],
             'crew_total' => 2, 'crew_present' => 1, 'crew_on_leave' => 0,
             'unpaid_count' => 2, 'unpaid_amount' => 200000, 'overdue_count' => 1,
         ]]);
