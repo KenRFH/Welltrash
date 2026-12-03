@@ -293,6 +293,10 @@ class HrisService
                 'clock_out_lat'   => $attendance->clock_out_lat,
                 'clock_out_lng'   => $attendance->clock_out_lng,
                 'overtime_hours'  => (float) $attendance->overtime_hours,
+                // For the Director's review of hours above 8. shortcut: counts pickups this user completed,
+                // not their vehicle partner's (the vehicle is released at clock-out); add crew-per-day tracking if that matters.
+                'pickups_completed' => \App\Models\Pickup::where('cleanup_id', $attendance->user_id)
+                    ->whereDate('pickup_date', $attendance->date)->where('status', 'completed')->count(),
             ]);
 
             if (!$response->successful()) {
