@@ -480,6 +480,9 @@ class OperatorApiController extends Controller
     {
         $companies = Company::where('subscription_status', 'active')
             ->select('id', 'company_name', 'address', 'pic_name', 'phone')
+            // Trash bags collected from each mitra this month, shown on the management app's mitra cards.
+            ->withSum(['pickups as month_trash_bags' => fn ($q) => $q->where('status', 'completed')
+                ->whereDate('pickup_date', '>=', Carbon::today()->startOfMonth()->toDateString())], 'trash_bag_count')
             ->orderBy('company_name')
             ->get();
 

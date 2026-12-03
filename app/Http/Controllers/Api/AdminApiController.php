@@ -90,8 +90,8 @@ class AdminApiController extends Controller
             $row = Pickup::where('status', 'completed')
                 ->whereDate('pickup_date', '>=', $from->toDateString())
                 ->whereDate('pickup_date', '<=', $to->toDateString())
-                ->selectRaw("COUNT(*) c, SUM($kgSql) kg")->first();
-            return ['pickups' => (int) $row->c, 'kg' => round((float) $row->kg, 2)];
+                ->selectRaw("COUNT(*) c, SUM($kgSql) kg, SUM(COALESCE(trash_bag_count,0)) bags")->first();
+            return ['pickups' => (int) $row->c, 'kg' => round((float) $row->kg, 2), 'trash_bags' => (int) $row->bags];
         };
 
         $prevStart = $today->copy()->startOfMonth()->subMonthNoOverflow();
