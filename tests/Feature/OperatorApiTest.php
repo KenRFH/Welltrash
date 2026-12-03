@@ -315,6 +315,15 @@ class OperatorApiTest extends TestCase
         $this->assertSame(Carbon::today()->toDateString(), $clockInReq['date']);
         $this->assertNull($clockInReq['clock_out_at']);
         $this->assertNotNull($clockOutReq['clock_out_at']);
+        $this->assertSame(0, $clockOutReq['pickups_completed']);
+
+        // The day's completed pickups go along, for the Director's review of hours above 8.
+        $company = Company::create(['user_id' => $this->createOperator(['email' => 'mitra@welltrash.test', 'role' => 'company'])->id, 'company_name' => 'PT A', 'pic_name' => 'B', 'address' => 'Jl', 'phone' => '0812', 'business_category' => 'resto', 'subscription_plan' => 'basic', 'subscription_status' => 'active']);
+        foreach (['completed', 'completed', 'scheduled'] as $status) {
+            \App\Models\Pickup::create(['company_id' => $company->id, 'cleanup_id' => $operator->id, 'pickup_date' => Carbon::today(), 'status' => $status]);
+        }
+        app(\App\Services\HrisService::class)->pushAttendance(\App\Models\Attendance::where('user_id', $operator->id)->first());
+        $this->assertSame(2, \Illuminate\Support\Facades\Http::recorded()->last()[0]['pickups_completed']);
 
         // Operator without HRIS employee code is not pushed
         \Illuminate\Support\Facades\Http::fake();
