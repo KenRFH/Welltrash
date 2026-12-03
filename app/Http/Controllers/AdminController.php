@@ -363,7 +363,7 @@ class AdminController extends Controller
             ->with([
                 'vehicle:id,name,license_plate,type,capacity',
                 'attendances' => function ($q) use ($today) {
-                    $q->whereDate('date', $today);
+                    $q->whereDate('date', $today)->latest('id');
                 },
                 'pickups' => function ($q) use ($today) {
                     $q->whereDate('pickup_date', $today)
@@ -380,15 +380,14 @@ class AdminController extends Controller
                 $activeTask = $cleanup->pickups->firstWhere('status', 'on_the_way')
                     ?? $cleanup->pickups->firstWhere('status', 'scheduled');
 
-                $isOnline = ($cleanup->last_location_at && $cleanup->last_location_at->gt(Carbon::now()->subMinutes(30)))
-                    || ($todayAttendance !== null);
+                $isOnline = (bool) ($todayAttendance && $todayAttendance->clock_in_at && !$todayAttendance->clock_out_at);
 
                 return [
                     'id'               => $cleanup->id,
                     'name'             => $cleanup->name,
                     'current_lat'      => $lat,
                     'current_lng'      => $lng,
-                    'last_location_at' => $cleanup->last_location_at?->diffForHumans() ?? ($todayAttendance ? 'Hadir hari ini' : 'Belum aktif'),
+                    'last_location_at' => $cleanup->last_location_at?->diffForHumans() ?? ($isOnline ? 'Hadir hari ini' : 'Belum aktif'),
                     'is_online'        => (bool) $isOnline,
                     'vehicle'          => $cleanup->vehicle ? [
                         'id'            => $cleanup->vehicle->id,
