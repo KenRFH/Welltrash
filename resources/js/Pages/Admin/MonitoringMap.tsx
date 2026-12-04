@@ -59,8 +59,9 @@ interface PickupRow {
     address: string | null;
     status: 'completed' | 'on_the_way' | 'scheduled' | 'failed' | 'missed';
     is_backup: boolean;
-    driver_name: string | null;
+    crew: string[];
     vehicle_plate: string | null;
+    evidence_url: string | null;
     total_weight: number;
     note: string | null;
     updated_time: string | null;
@@ -442,9 +443,10 @@ export default function MonitoringMap() {
                                     <tr className="bg-slate-50/75 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                                         <th className="px-5 py-3">Mitra</th>
                                         <th className="px-5 py-3">Status</th>
-                                        <th className="px-5 py-3">Petugas</th>
+                                        <th className="px-5 py-3">Tim</th>
                                         <th className="px-5 py-3 text-right">Berat</th>
                                         <th className="px-5 py-3">Jam</th>
+                                        <th className="px-5 py-3">Bukti</th>
                                         <th className="px-5 py-3 text-right"><span className="sr-only">Tindakan</span></th>
                                     </tr>
                                 </thead>
@@ -465,14 +467,23 @@ export default function MonitoringMap() {
                                                     <span className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${st.cls}`}>{st.label}</span>
                                                     {p.note && <div className="text-[11px] text-slate-500 mt-1 max-w-[200px]">{p.note}</div>}
                                                 </td>
-                                                <td className="px-5 py-3 whitespace-nowrap">
-                                                    <div className="font-semibold text-slate-800">{p.driver_name ?? '-'}</div>
+                                                <td className="px-5 py-3 min-w-[160px]">
+                                                    <div className="font-semibold text-slate-800">{p.crew.length ? p.crew.join(', ') : '-'}</div>
                                                     {p.vehicle_plate && <div className="text-[11px] font-mono text-slate-500">{p.vehicle_plate}</div>}
                                                 </td>
                                                 <td className="px-5 py-3 text-right whitespace-nowrap font-semibold text-slate-800">
                                                     {p.status === 'completed' ? `${p.total_weight} kg` : '-'}
                                                 </td>
                                                 <td className="px-5 py-3 whitespace-nowrap text-slate-600">{p.updated_time ?? '-'}</td>
+                                                <td className="px-5 py-3">
+                                                    {p.evidence_url ? (
+                                                        <a href={p.evidence_url} target="_blank" rel="noopener noreferrer" className="block w-11 h-11 rounded-md overflow-hidden border border-slate-200 hover:ring-2 hover:ring-emerald-500/40" aria-label={`Foto bukti penjemputan ${p.company_name ?? ''}`}>
+                                                            <img src={p.evidence_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                                                        </a>
+                                                    ) : (
+                                                        <span className="text-slate-300">-</span>
+                                                    )}
+                                                </td>
                                                 <td className="px-5 py-3 text-right whitespace-nowrap">
                                                     {company && (
                                                         <button

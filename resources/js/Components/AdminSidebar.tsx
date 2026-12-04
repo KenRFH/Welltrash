@@ -8,7 +8,6 @@ import {
     Users,
     Clock,
     Ban,
-    Truck,
     CalendarCheck2,
     Receipt,
     LogOut,
@@ -19,7 +18,7 @@ import {
     Globe,
 } from 'lucide-react';
 
-export type AdminActiveTab = 'dashboard' | 'companies' | 'pending' | 'cancellations' | 'cleanups' | 'accounts' | 'attendance' | 'invoices' | 'map' | 'vehicles' | 'website';
+export type AdminActiveTab = 'dashboard' | 'companies' | 'pending' | 'cancellations' | 'accounts' | 'attendance' | 'invoices' | 'map' | 'vehicles' | 'website';
 
 interface Props {
     active: AdminActiveTab;
@@ -126,7 +125,6 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                             </div>
                             <div className="space-y-1">
                                 {navItem('map', route('admin.monitoring.map'), 'Monitor Operasional', MapPin)}
-                                {navItem('cleanups', route('admin.cleanups'), 'Monitor CleanUP', Truck)}
                                 {navItem('vehicles', route('admin.vehicles.index'), 'Inventaris Armada', CarFront)}
                                 {navItem('attendance', route('admin.attendance.index'), 'Absensi CleanUP', CalendarCheck2)}
                             </div>
