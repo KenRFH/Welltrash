@@ -459,12 +459,12 @@ class OperatorApiTest extends TestCase
         $ask = fn () => $this->withHeader('Authorization', 'Bearer ' . $user->createToken('t')->plainTextToken)
             ->postJson('/api/operator/hr/cash-advance', ['amount' => 300000, 'tenor' => 3, 'note' => 'Servis motor']);
 
-        $ask()->assertCreated()->assertJsonPath('message', 'Pengajuan kasbon terkirim. Menunggu persetujuan Direktur.');
+        $ask()->assertCreated()->assertJsonPath('message', 'Pengajuan cicilan terkirim. Menunggu persetujuan Direktur.');
         $ask()->assertStatus(422)->assertJsonPath('message', 'Melebihi batas kasbon. Sisa batas Anda Rp0');
         \Illuminate\Support\Facades\Http::assertSent(fn ($req) => $req['employee_code'] === 'WT-009' && $req['tenor'] === 3 && $req->hasHeader('X-HRIS-KEY', 'test-key'));
 
         $this->withHeader('Authorization', 'Bearer ' . $user->createToken('t')->plainTextToken)
-            ->postJson('/api/operator/hr/cash-advance', ['amount' => 300000, 'tenor' => 6, 'note' => 'x'])->assertStatus(422);
+            ->postJson('/api/operator/hr/cash-advance', ['amount' => 300000, 'tenor' => 7, 'note' => 'x'])->assertStatus(422);
     }
 
     public function test_operator_can_update_pickup_status_and_logout(): void

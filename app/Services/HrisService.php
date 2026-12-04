@@ -377,7 +377,7 @@ class HrisService
     }
 
     /**
-     * Forward an employee's kasbon request to HRIS, where the Director approves it.
+     * Forward an employee's kasbon (tenor 1) or cicilan (tenor 2–6) request to HRIS, where the Director approves it.
      * Returns HRIS's status and JSON so its validation message (e.g. over the limit) reaches the app.
      */
     public function requestCashAdvance(string $employeeCode, float $amount, int $tenor, string $note): array
