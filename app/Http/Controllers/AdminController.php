@@ -273,14 +273,14 @@ class AdminController extends Controller
     public function cleanups()
     {
         $cleanups = User::where('role', 'CleanUP')
-            ->withCount(['pickups as total_pickups', 'pickups as completed_pickups' => function ($q) {
+            // Counted per vehicle crew: one crew member uploads, everyone on the vehicle did the pickup.
+            ->withCount(['crewPickups as total_pickups', 'crewPickups as completed_pickups' => function ($q) {
                 $q->where('status', 'completed');
-            }, 'pickups as failed_pickups' => function ($q) {
+            }, 'crewPickups as failed_pickups' => function ($q) {
                 $q->where('status', 'failed');
             }])
-            ->with(['vehicle', 'pickups' => function ($q) {
-                $q->latest('pickup_date')->take(1);
-            }])
+            ->withMax('crewPickups as last_activity', 'pickup_date')
+            ->with('vehicle')
             ->get()
             ->map(function ($d) {
                 return [
@@ -290,7 +290,7 @@ class AdminController extends Controller
                     'total_pickups'    => $d->total_pickups,
                     'completed_pickups'=> $d->completed_pickups,
                     'failed_pickups'   => $d->failed_pickups,
-                    'last_activity'    => $d->pickups->first()?->pickup_date,
+                    'last_activity'    => $d->last_activity,
                     'vehicle'          => $d->vehicle ? [
                         'id'            => $d->vehicle->id,
                         'name'          => $d->vehicle->name,
@@ -308,8 +308,8 @@ class AdminController extends Controller
     public function cleanupDetail(User $user)
     {
         $user->load('vehicle');
-        $pickups = Pickup::where('cleanup_id', $user->id)
-            ->with(['company', 'vehicle'])
+        $pickups = Pickup::whereRelation('crew', 'users.id', $user->id)
+            ->with(['company', 'vehicle', 'cleanup:id,name', 'crew:id,name'])
             ->orderByDesc('pickup_date')
             ->get()
             ->map(function ($p) {
@@ -323,6 +323,8 @@ class AdminController extends Controller
                     'trash_bag_count'     => $p->trash_bag_count !== null ? (int) $p->trash_bag_count : null,
                     'evidence_pickup_path'=> $p->evidence_pickup_path,
                     'cancellation_reason' => $p->cancellation_reason,
+                    'uploaded_by'         => $p->cleanup?->name,
+                    'crew'                => $p->crew->pluck('name')->sort()->values(),
                     'vehicle'             => $p->vehicle ? [
                         'name'          => $p->vehicle->name,
                         'license_plate' => $p->vehicle->license_plate,

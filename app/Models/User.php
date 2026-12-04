@@ -142,6 +142,12 @@ class User extends Authenticatable
         return $this->hasMany(Pickup::class, 'cleanup_id');
     }
 
+    /** Pickups this person worked on as part of the vehicle crew, whoever uploaded them. */
+    public function crewPickups()
+    {
+        return $this->belongsToMany(Pickup::class, 'pickup_crew');
+    }
+
     public function attendances()
     {
         return $this->hasMany(Attendance::class);

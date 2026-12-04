@@ -43,6 +43,13 @@ class Pickup extends Model
      */
     protected static function booted(): void
     {
+        // The uploader is always crew, whichever path set them (app, web, admin manual entry).
+        static::saved(function (Pickup $pickup) {
+            if ($pickup->cleanup_id && ($pickup->wasRecentlyCreated || $pickup->wasChanged('cleanup_id'))) {
+                $pickup->crew()->syncWithoutDetaching([$pickup->cleanup_id]);
+            }
+        });
+
         static::updated(function (Pickup $pickup) {
             if (! $pickup->wasChanged('status') || $pickup->status !== 'completed') {
                 return;
@@ -88,7 +95,8 @@ class Pickup extends Model
         if (in_array($this->status, ['completed', 'failed'], true)) {
             return 'Penjemputan ini sudah ' . ($this->status === 'completed' ? 'diselesaikan' : 'dibatalkan') . ' dan tidak dapat diubah lagi.';
         }
-        if ($this->cleanup_id && $this->cleanup_id !== $user->id) {
+        // Crew on the same vehicle share the job: anyone of them may continue what a teammate started.
+        if ($this->cleanup_id && $this->cleanup_id !== $user->id && ! ($this->vehicle_id && $this->vehicle_id === $user->vehicle_id)) {
             return 'Penjemputan ini sedang dikerjakan oleh ' . ($this->cleanup?->name ?? 'kru lain') . '.';
         }
         $clockedIn = Attendance::where('user_id', $user->id)
@@ -257,6 +265,23 @@ class Pickup extends Model
     public function cleanup()
     {
         return $this->belongsTo(User::class, 'cleanup_id');
+    }
+
+    /** Everyone on the vehicle when the pickup was handled; cleanup_id is only the one who uploaded. */
+    public function crew()
+    {
+        return $this->belongsToMany(User::class, 'pickup_crew');
+    }
+
+    /**
+     * Add everyone now on the pickup's vehicle to its crew. Called on OTW, failed and completion and
+     * only ever adds, so a crew seen at OTW stays even if the upload syncs after they clocked out.
+     */
+    public function recordCrew(): void
+    {
+        if ($this->vehicle_id) {
+            $this->crew()->syncWithoutDetaching(User::where('vehicle_id', $this->vehicle_id)->pluck('id')->all());
+        }
     }
 
     public function vehicle()

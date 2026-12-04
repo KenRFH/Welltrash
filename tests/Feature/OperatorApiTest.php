@@ -289,6 +289,40 @@ class OperatorApiTest extends TestCase
             ]);
     }
 
+    public function test_one_upload_counts_for_the_whole_vehicle_crew(): void
+    {
+        Storage::fake('public');
+        $truck = \App\Models\Vehicle::create(['name' => 'Truk 1', 'license_plate' => 'P 1 WT', 'type' => 'Truk', 'status' => 'active', 'quota' => 3]);
+        $other = \App\Models\Vehicle::create(['name' => 'Truk 2', 'license_plate' => 'P 2 WT', 'type' => 'Truk', 'status' => 'active', 'quota' => 3]);
+        [$a, $b, $c] = collect(['a', 'b', 'c'])->map(fn ($n) => $this->createOperator(['email' => "$n@welltrash.test", 'name' => strtoupper($n)]))->all();
+        $a->update(['vehicle_id' => $truck->id]);
+        $b->update(['vehicle_id' => $truck->id]);
+        $c->update(['vehicle_id' => $other->id]);
+        foreach ([$a, $b, $c] as $u) $this->clockIn($u);
+
+        $company = Company::create(['user_id' => User::create(['name' => 'PT X', 'email' => 'x@co.test', 'password' => 'x', 'role' => 'client'])->id,
+            'company_name' => 'PT X', 'pic_name' => 'X', 'phone' => '0812', 'address' => 'Jl. X', 'subscription_status' => 'active']);
+        $pickup = Pickup::create(['company_id' => $company->id, 'pickup_date' => Carbon::today()->toDateString(), 'status' => 'scheduled']);
+        $as = function (User $u) {
+            $this->app['auth']->forgetGuards(); // the test app keeps the last Sanctum user between requests
+            return $this->withHeader('Authorization', 'Bearer ' . $u->createToken('t')->plainTextToken);
+        };
+
+        // A starts it, B on the same truck finishes it (used to be refused as "dikerjakan oleh A").
+        $as($a)->putJson("/api/operator/pickups/{$pickup->id}/status", ['status' => 'on_the_way'])->assertOk();
+        $as($c)->putJson("/api/operator/pickups/{$pickup->id}/status", ['status' => 'on_the_way'])->assertStatus(422);
+        $as($b)->postJson("/api/operator/pickups/{$pickup->id}/submit", ['trash_bag_count' => 2, 'evidence_pickup_path' => UploadedFile::fake()->image('e.jpg')])->assertOk();
+
+        $pickup->refresh();
+        $this->assertSame($b->id, $pickup->cleanup_id);
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $pickup->crew()->pluck('users.id')->all());
+
+        // A's history and the admin per-person count include it even though B uploaded.
+        $as($a)->getJson('/api/operator/pickups/history')->assertOk()->assertJsonPath('pickups.data.0.id', $pickup->id);
+        $as($c)->getJson('/api/operator/pickups/history')->assertOk()->assertJsonCount(0, 'pickups.data');
+        $this->assertSame(1, $a->crewPickups()->where('status', 'completed')->count());
+    }
+
     public function test_night_shift_clocks_out_after_midnight_on_the_same_row(): void
     {
         $operator = $this->createOperator();

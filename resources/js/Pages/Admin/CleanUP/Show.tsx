@@ -12,6 +12,8 @@ interface Pickup {
     trash_bag_count?: number | null;
     evidence_pickup_path?: string | null;
     cancellation_reason: string | null;
+    uploaded_by?: string | null;
+    crew?: string[];
     company: {
         id: number;
         company_name: string;
@@ -147,6 +149,12 @@ export default function CleanUPShow({ cleanup, pickups = [] }: Props) {
                                             <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                             <span className="text-xs font-medium text-gray-400 truncate">{pickup.company?.address || '-'}</span>
                                         </div>
+                                        {pickup.crew && pickup.crew.length > 0 && (
+                                            <p className="mt-2 text-xs text-gray-500">
+                                                <span className="font-bold text-gray-700">Kru:</span> {pickup.crew.join(', ')}
+                                                {pickup.uploaded_by && <span className="text-gray-400"> · diunggah {pickup.uploaded_by}</span>}
+                                            </p>
+                                        )}
                                     </div>
 
                                     {isCompleted ? (
