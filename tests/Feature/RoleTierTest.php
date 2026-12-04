@@ -33,7 +33,7 @@ class RoleTierTest extends TestCase
             'director'    => [200, 200, 200, 403],
             'manager'     => [403, 200, 200, 403],
             'coordinator' => [403, 403, 200, 403],
-            'web_admin'   => [403, 403, 403, 200],
+            'web_admin'   => [403, 200, 403, 200], // PR: mitra & invoice, no operations
             'staff'       => [403, 403, 403, 403],
             'CleanUP'     => [403, 403, 403, 403],
         ];
@@ -50,7 +50,7 @@ class RoleTierTest extends TestCase
 
     public function test_login_redirects_each_role_to_its_home(): void
     {
-        foreach (['superadmin' => 'admin.dashboard', 'manager' => 'admin.dashboard', 'coordinator' => 'admin.dashboard', 'web_admin' => 'webadmin.dashboard', 'staff' => 'app.download'] as $role => $route) {
+        foreach (['superadmin' => 'admin.dashboard', 'manager' => 'admin.dashboard', 'coordinator' => 'admin.dashboard', 'web_admin' => 'admin.companies.index', 'staff' => 'app.download'] as $role => $route) {
             $this->actingAs($this->user($role))->get('/dashboard')->assertRedirect(route($route));
         }
     }

@@ -46,6 +46,15 @@ class AdminController extends Controller
         ]);
     }
 
+    /** Waste pickup report PDF for one mitra; month (Y-m) optional, empty = all history. */
+    public function companyReport(Request $request, Company $company)
+    {
+        $month = $request->validate(['month' => 'nullable|date_format:Y-m'])['month'] ?? null;
+        $name = \Illuminate\Support\Str::slug($company->company_name) . '-' . ($month ?? 'semua');
+
+        return $company->wasteReportPdf($month)->download("laporan-sampah-{$name}.pdf");
+    }
+
     /**
      * Admin fallback when the operator app cannot submit (offline data past the 48h window, lost queue):
      * record the pickup by hand. Completing it fires the partner report email like any other path.

@@ -154,12 +154,12 @@ use App\Http\Controllers\InvoiceController;
 */
 
 // Tiers follow HRIS levels (see User::OPS_ROLES / COMMERCIAL_ROLES / ACCOUNT_ROLES).
-Route::middleware(['auth', 'role:' . implode(',', User::OPS_ROLES)])
+Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admin'])])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
 
-        Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/dashboard', [AdminController::class, 'dashboard'])->middleware('role:' . implode(',', User::OPS_ROLES))->name('dashboard');
 
       // Kelola Akun: Superadmin & Direktur
       Route::middleware('role:' . implode(',', User::ACCOUNT_ROLES))->group(function () {
@@ -172,8 +172,14 @@ Route::middleware(['auth', 'role:' . implode(',', User::OPS_ROLES)])
         Route::delete('/accounts/{user}', [AdminAccountController::class, 'destroy'])->name('accounts.destroy');
       });
 
-      // Mitra, gaji & invoice: Superadmin, Direktur, Manager
+      // Gaji & laporan direksi: Superadmin, Direktur, Manager
       Route::middleware('role:' . implode(',', User::COMMERCIAL_ROLES))->group(function () {
+        Route::patch('/attendance/salary/{user}', [AdminAttendanceController::class, 'updateSalary'])->name('attendance.updateSalary');
+        Route::get('/reports/monthly', \App\Http\Controllers\Admin\MonthlyReportController::class)->name('reports.monthly');
+      });
+
+      // Mitra, invoice & laporan per mitra: + Public Relation
+      Route::middleware('role:' . implode(',', User::MITRA_ROLES))->group(function () {
 
 
         Route::get('/companies', [AdminController::class, 'indexCompanies'])->name('companies.index');
@@ -191,8 +197,7 @@ Route::middleware(['auth', 'role:' . implode(',', User::OPS_ROLES)])
         Route::post('/pickups/{pickup}/complete', [AdminController::class, 'completePickup'])->name('pickups.complete');
         Route::post('/pickups/{pickup}/backup', [AdminController::class, 'createBackupPickup'])->name('pickups.backup');
         Route::post('/pickups/{pickup}/resend-report', [AdminController::class, 'resendPickupReport'])->name('pickups.resendReport');
-        Route::patch('/attendance/salary/{user}', [AdminAttendanceController::class, 'updateSalary'])->name('attendance.updateSalary');
-        Route::get('/reports/monthly', \App\Http\Controllers\Admin\MonthlyReportController::class)->name('reports.monthly');
+        Route::get('/companies/{company}/report', [AdminController::class, 'companyReport'])->name('companies.report');
 
         // Invoice
         Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
@@ -205,13 +210,15 @@ Route::middleware(['auth', 'role:' . implode(',', User::OPS_ROLES)])
         Route::get('/invoices/{invoice}/whatsapp', [InvoiceController::class, 'sendWhatsApp'])->name('invoices.whatsapp');
       });
 
-      // Operasional: semua tingkat admin termasuk Koordinator
-
-        // Monitoring Peta Mitra & Armada
+      // Monitoring Peta Mitra & Armada: admin + Public Relation (lihat saja)
+      Route::middleware('role:' . implode(',', User::MONITOR_ROLES))->group(function () {
         Route::get('/monitoring-map', [AdminController::class, 'monitoringMap'])->name('monitoring.map');
-
         Route::get('/cleanups/live-locations', [AdminController::class, 'liveLocations'])->name('cleanups.liveLocations');
         Route::get('/monitoring-map/evidence', [AdminController::class, 'downloadEvidence'])->name('monitoring.evidence');
+      });
+
+      // Operasional: semua tingkat admin termasuk Koordinator
+      Route::middleware('role:' . implode(',', User::OPS_ROLES))->group(function () {
 
         // Inventaris Kendaraan Operasional
         Route::resource('vehicles', AdminVehicleController::class)->except(['create', 'show', 'edit']);
@@ -222,6 +229,7 @@ Route::middleware(['auth', 'role:' . implode(',', User::OPS_ROLES)])
         Route::get('/attendance', [AdminAttendanceController::class, 'index'])->name('attendance.index');
         Route::patch('/attendance/leave/{leaveRequest}/review', [AdminAttendanceController::class, 'reviewLeave'])->name('attendance.leave.review');
         Route::patch('/attendance/overtime/{overtimeRequest}/review', [AdminAttendanceController::class, 'reviewOvertime'])->name('attendance.overtime.review');
+      });
 
     });
 

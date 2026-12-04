@@ -75,6 +75,35 @@ class Company extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Waste pickup report PDF (same layout the mitra downloads), optionally limited to one month (Y-m).
+     */
+    public function wasteReportPdf(?string $month = null)
+    {
+        $pickups = $this->pickups()
+            ->with('cleanup')
+            ->where(fn ($q) => $q->whereDate('pickup_date', '<', Carbon::today()->toDateString())
+                ->orWhereIn('status', ['completed', 'failed']))
+            ->when($month, fn ($q) => $q->whereBetween('pickup_date', [
+                Carbon::parse("{$month}-01")->toDateString(),
+                Carbon::parse("{$month}-01")->endOfMonth()->toDateString(),
+            ]))
+            ->orderBy('pickup_date', 'desc')
+            ->get();
+
+        \Illuminate\Support\Facades\File::ensureDirectoryExists(storage_path('fonts')); // dompdf font cache (needed on hosting)
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.laporan-sampah', [
+            'company' => $this,
+            'pickups' => $pickups,
+            'period'  => $month ? Carbon::parse("{$month}-01")->isoFormat('MMMM YYYY') : null,
+        ])
+            ->setPaper('A4', 'portrait')
+            ->setOption('defaultFont', 'DejaVu Sans')
+            ->setOption('enable_html5_parser', true)
+            ->setOption('enable_remote', false);
+    }
+
     public function pickups()
     {
         return $this->hasMany(Pickup::class);
