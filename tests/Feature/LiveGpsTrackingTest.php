@@ -423,13 +423,18 @@ class LiveGpsTrackingTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'director']);
         $company = $this->makeCompany();
-        Pickup::create(['company_id' => $company->id, 'pickup_date' => '2026-12-03', 'status' => 'completed', 'organic_weight' => 2, 'anorganic_weight' => 1.5]);
+        $andik = User::factory()->create(['role' => 'CleanUP', 'name' => 'Andik']);
+        $adit = User::factory()->create(['role' => 'CleanUP', 'name' => 'Adit']);
+        $done = Pickup::create(['company_id' => $company->id, 'cleanup_id' => $andik->id, 'pickup_date' => '2026-12-03', 'status' => 'completed', 'organic_weight' => 2, 'anorganic_weight' => 1.5, 'evidence_pickup_path' => 'pickups/evidence/a.jpg']);
+        $done->crew()->syncWithoutDetaching([$adit->id]);
         Pickup::create(['company_id' => $company->id, 'pickup_date' => Carbon::today()->toDateString(), 'status' => 'scheduled']);
 
         $res = $this->actingAs($admin)->getJson(route('admin.cleanups.liveLocations', ['date' => '2026-12-03']))->assertOk();
         $res->assertJsonPath('date', '2026-12-03')
             ->assertJsonCount(1, 'pickups')
             ->assertJsonPath('pickups.0.status', 'completed')
+            ->assertJsonPath('pickups.0.crew', ['Adit', 'Andik'])
+            ->assertJsonPath('pickups.0.evidence_url', asset('storage/pickups/evidence/a.jpg'))
             ->assertJsonPath('pickups.0.total_weight', 3.5);
         $this->assertSame('completed', collect($res->json('companies'))->firstWhere('id', $company->id)['status']);
 

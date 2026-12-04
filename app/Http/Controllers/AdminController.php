@@ -270,89 +270,6 @@ class AdminController extends Controller
         ]);
     }
 
-    public function cleanups()
-    {
-        $cleanups = User::where('role', 'CleanUP')
-            // Counted per vehicle crew: one crew member uploads, everyone on the vehicle did the pickup.
-            ->withCount(['crewPickups as total_pickups', 'crewPickups as completed_pickups' => function ($q) {
-                $q->where('status', 'completed');
-            }, 'crewPickups as failed_pickups' => function ($q) {
-                $q->where('status', 'failed');
-            }])
-            ->withMax('crewPickups as last_activity', 'pickup_date')
-            ->with('vehicle')
-            ->get()
-            ->map(function ($d) {
-                return [
-                    'id'               => $d->id,
-                    'name'             => $d->name,
-                    'email'            => $d->email,
-                    'total_pickups'    => $d->total_pickups,
-                    'completed_pickups'=> $d->completed_pickups,
-                    'failed_pickups'   => $d->failed_pickups,
-                    'last_activity'    => $d->last_activity,
-                    'vehicle'          => $d->vehicle ? [
-                        'id'            => $d->vehicle->id,
-                        'name'          => $d->vehicle->name,
-                        'license_plate' => $d->vehicle->license_plate,
-                        'type'          => $d->vehicle->type,
-                    ] : null,
-                ];
-            });
-
-        return Inertia::render('Admin/CleanUP/Index', [
-            'cleanups' => $cleanups,
-        ]);
-    }
-
-    public function cleanupDetail(User $user)
-    {
-        $user->load('vehicle');
-        $pickups = Pickup::whereRelation('crew', 'users.id', $user->id)
-            ->with(['company', 'vehicle', 'cleanup:id,name', 'crew:id,name'])
-            ->orderByDesc('pickup_date')
-            ->get()
-            ->map(function ($p) {
-                return [
-                    'id'                  => $p->id,
-                    'pickup_date'         => $p->pickup_date,
-                    'status'              => $p->status,
-                    'organic_weight'      => (float) $p->organic_weight,
-                    'anorganic_weight'    => (float) $p->anorganic_weight,
-                    'residue_weight'      => (float) $p->residue_weight,
-                    'trash_bag_count'     => $p->trash_bag_count !== null ? (int) $p->trash_bag_count : null,
-                    'evidence_pickup_path'=> $p->evidence_pickup_path,
-                    'cancellation_reason' => $p->cancellation_reason,
-                    'uploaded_by'         => $p->cleanup?->name,
-                    'crew'                => $p->crew->pluck('name')->sort()->values(),
-                    'vehicle'             => $p->vehicle ? [
-                        'name'          => $p->vehicle->name,
-                        'license_plate' => $p->vehicle->license_plate,
-                    ] : null,
-                    'company'             => $p->company ? [
-                        'id'           => $p->company->id,
-                        'company_name' => $p->company->company_name,
-                        'address'      => $p->company->address,
-                    ] : null,
-                ];
-            });
-
-        return Inertia::render('Admin/CleanUP/Show', [
-            'cleanup'  => [
-                'id'      => $user->id,
-                'name'    => $user->name,
-                'email'   => $user->email,
-                'vehicle' => $user->vehicle ? [
-                    'id'            => $user->vehicle->id,
-                    'name'          => $user->vehicle->name,
-                    'license_plate' => $user->vehicle->license_plate,
-                    'type'          => $user->vehicle->type,
-                ] : null,
-            ],
-            'pickups' => $pickups,
-        ]);
-    }
-
     /**
      * Get real-time coordinates of all active operators.
      */
@@ -461,7 +378,7 @@ class AdminController extends Controller
 
         $order = ['on_the_way' => 0, 'scheduled' => 1, 'completed' => 2, 'failed' => 3, 'missed' => 4];
         $pickups = Pickup::whereDate('pickup_date', $date)
-            ->with(['company:id,company_name,address,latitude,longitude', 'cleanup:id,name,vehicle_id', 'cleanup.vehicle:id,license_plate', 'vehicle:id,license_plate'])
+            ->with(['company:id,company_name,address,latitude,longitude', 'cleanup:id,name,vehicle_id', 'cleanup.vehicle:id,license_plate', 'vehicle:id,license_plate', 'crew:id,name'])
             ->get()
             ->sortBy(fn ($p) => [$order[$p->status] ?? 9, $p->company?->company_name])
             ->values()
@@ -472,8 +389,9 @@ class AdminController extends Controller
                 'address'       => $p->company?->address,
                 'status'        => $p->status,
                 'is_backup'     => (bool) $p->parent_pickup_id,
-                'driver_name'   => $p->cleanup?->name,
+                'crew'          => $p->crew->pluck('name')->sort()->values(),
                 'vehicle_plate' => ($p->vehicle ?? $p->cleanup?->vehicle)?->license_plate,
+                'evidence_url'  => $p->evidence_pickup_path ? asset('storage/' . $p->evidence_pickup_path) : null,
                 'total_weight'  => (float) (($p->organic_weight ?? 0) + ($p->anorganic_weight ?? 0) + ($p->residue_weight ?? 0)),
                 'note'          => $p->cancellation_reason,
                 'updated_time'  => in_array($p->status, ['scheduled', 'missed'], true) ? null : $p->updated_at?->format('H:i'),

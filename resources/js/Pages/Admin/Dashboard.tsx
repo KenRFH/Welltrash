@@ -738,13 +738,13 @@ export default function Dashboard({ trashStats, totals }: Props) {
                             href: "/admin/companies/cancellations/requests",
                         },
                         {
-                            label: "Monitor Armada",
-                            sub: "Status CleanUP & rute",
+                            label: "Monitor Operasional",
+                            sub: "Peta kru, mitra & penjemputan",
                             icon: Truck,
                             color: "text-teal-700",
                             bg: "bg-teal-50",
                             border: "border-teal-200/80",
-                            href: "/admin/cleanups",
+                            href: "/admin/monitoring-map",
                         },
                         {
                             label: "Invoice Mitra",

@@ -210,9 +210,7 @@ Route::middleware(['auth', 'role:' . implode(',', User::OPS_ROLES)])
         // Monitoring Peta Mitra & Armada
         Route::get('/monitoring-map', [AdminController::class, 'monitoringMap'])->name('monitoring.map');
 
-        Route::get('/cleanups', [AdminController::class, 'cleanups'])->name('cleanups');
         Route::get('/cleanups/live-locations', [AdminController::class, 'liveLocations'])->name('cleanups.liveLocations');
-        Route::get('/cleanups/{user}', [AdminController::class, 'cleanupDetail'])->name('cleanups.show');
 
         // Inventaris Kendaraan Operasional
         Route::resource('vehicles', AdminVehicleController::class)->except(['create', 'show', 'edit']);
