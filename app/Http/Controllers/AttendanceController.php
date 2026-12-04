@@ -91,9 +91,7 @@ class AttendanceController extends Controller
         $user  = Auth::user();
         $today = Carbon::today()->toDateString();
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $today)
-            ->first();
+        $attendance = Attendance::currentFor($user->id);
 
         // Cek apakah ada izin lembur yang disetujui untuk hari ini
         $todayApprovedOvertime = OvertimeRequest::where('user_id', $user->id)
@@ -127,6 +125,10 @@ class AttendanceController extends Controller
 
         if ($existing) {
             return back()->with('error', 'Anda sudah melakukan absen masuk hari ini.');
+        }
+
+        if (($open = Attendance::currentFor($user->id)) && ! $open->clock_out_at) {
+            return back()->with('error', 'Anda belum absen pulang untuk shift ' . $open->date->format('d/m/Y') . '. Lakukan absen pulang terlebih dahulu.');
         }
 
         $photoPath = $request->hasFile('photo')
@@ -165,12 +167,9 @@ class AttendanceController extends Controller
             'lng'   => 'nullable|numeric',
         ]);
 
-        $user  = Auth::user();
-        $today = Carbon::today()->toDateString();
+        $user = Auth::user();
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $today)
-            ->first();
+        $attendance = Attendance::currentFor($user->id);
 
         if (!$attendance) {
             return back()->with('error', 'Anda belum melakukan absen masuk hari ini.');
@@ -296,12 +295,9 @@ class AttendanceController extends Controller
             'lng'   => 'nullable|numeric',
         ]);
 
-        $user  = Auth::user();
-        $today = Carbon::today()->toDateString();
+        $user = Auth::user();
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $today)
-            ->first();
+        $attendance = Attendance::currentFor($user->id);
 
         if (!$attendance || !$attendance->overtime_clock_in_at) {
             return back()->with('error', 'Anda belum melakukan absen masuk lembur hari ini.');

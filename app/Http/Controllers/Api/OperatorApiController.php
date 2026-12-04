@@ -562,9 +562,7 @@ class OperatorApiController extends Controller
         $user  = $request->user();
         $today = Carbon::today()->toDateString();
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $today)
-            ->first();
+        $attendance = Attendance::currentFor($user->id);
 
         $todayApprovedOvertime = OvertimeRequest::where('user_id', $user->id)
             ->where('date', $today)
@@ -703,6 +701,13 @@ class OperatorApiController extends Controller
             ], 422);
         }
 
+        if (($open = Attendance::currentFor($user->id)) && ! $open->clock_out_at) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda belum absen pulang untuk shift ' . $open->date->format('d/m/Y') . '. Lakukan absen pulang terlebih dahulu.',
+            ], 422);
+        }
+
         $photoPath = $request->hasFile('photo')
             ? $request->file('photo')->store('attendance/clock_in', 'public')
             : null;
@@ -745,12 +750,9 @@ class OperatorApiController extends Controller
             'lng'   => 'nullable|numeric',
         ]);
 
-        $user  = $request->user();
-        $today = Carbon::today()->toDateString();
+        $user = $request->user();
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $today)
-            ->first();
+        $attendance = Attendance::currentFor($user->id);
 
         if (! $attendance) {
             return response()->json([
@@ -905,12 +907,9 @@ class OperatorApiController extends Controller
             'lng'   => 'nullable|numeric',
         ]);
 
-        $user  = $request->user();
-        $today = Carbon::today()->toDateString();
+        $user = $request->user();
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $today)
-            ->first();
+        $attendance = Attendance::currentFor($user->id);
 
         if (! $attendance || ! $attendance->overtime_clock_in_at) {
             return response()->json([
