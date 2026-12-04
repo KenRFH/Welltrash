@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Invoice;
+use App\Models\Pickup;
+use App\Models\User;
+use App\Support\Terbilang;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class InvoicePackageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_terbilang(): void
+    {
+        $this->assertSame('enam juta', Terbilang::make(6_000_000));
+        $this->assertSame('tiga puluh satu', Terbilang::make(31));
+        $this->assertSame('dua ribu dua puluh enam', Terbilang::make(2026));
+        $this->assertSame('seratus sebelas ribu seratus sebelas', Terbilang::make(111_111));
+        $this->assertSame('satu juta lima ratus ribu', Terbilang::make(1_500_000));
+    }
+
+    public function test_invoice_number_continues_pr_running_number(): void
+    {
+        $c = $this->company();
+        $this->assertSame('1', Invoice::generateInvoiceNumber());
+        Invoice::create(['company_id' => $c->id, 'invoice_number' => 'INV/2026/11/007', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'due_date' => '2026-12-14', 'amount' => 1, 'status' => 'unpaid']);
+        Invoice::create(['company_id' => $c->id, 'invoice_number' => '201', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'due_date' => '2026-12-14', 'amount' => 1, 'status' => 'unpaid']);
+        $this->assertSame('202', Invoice::generateInvoiceNumber());
+    }
+
+    public function test_pr_creates_full_invoice_package(): void
+    {
+        Storage::fake('public');
+        $img = imagecreatetruecolor(800, 1200);
+        ob_start(); imagejpeg($img); Storage::disk('public')->put('pickups/evidence/a.jpg', ob_get_clean());
+
+        $pr = User::factory()->create(['role' => 'web_admin']);
+        $c = $this->company();
+        Pickup::create(['company_id' => $c->id, 'pickup_date' => '2026-11-01', 'status' => 'completed', 'organic_weight' => 300, 'residue_weight' => 155, 'evidence_pickup_path' => 'pickups/evidence/a.jpg']);
+        Pickup::create(['company_id' => $c->id, 'pickup_date' => '2026-11-02', 'status' => 'completed', 'organic_weight' => 440]);
+
+        $this->actingAs($pr)->post(route('admin.invoices.store'), [
+            'company_id' => $c->id, 'invoice_number' => '202',
+            'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'due_date' => '2026-12-14', 'amount' => 6000000,
+            'legal_name' => 'PT. Wahana Citra Gemilang', 'representative_name' => 'Arie Daruansya', 'representative_title' => 'Operational Manager',
+            'waste' => ['organic' => ['total' => 740, 'recycled' => 740], 'residue' => ['total' => 155, 'recycled' => ''], 'plastic' => ['total' => '', 'recycled' => '']],
+        ])->assertRedirect(route('admin.invoices.index'))->assertSessionHasNoErrors();
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame('202', $invoice->invoice_number);
+        $this->assertEquals(['organic' => ['total' => 740, 'recycled' => 740], 'residue' => ['total' => 155, 'recycled' => 0]], $invoice->waste_categories);
+        $this->assertSame('Arie Daruansya', $c->fresh()->representative_name);
+        Storage::disk('public')->assertExists($invoice->pdf_path);
+        $this->assertStringStartsWith('%PDF', Storage::disk('public')->get($invoice->pdf_path));
+
+        // Same number twice, or recycled above total, is refused.
+        $this->actingAs($pr)->post(route('admin.invoices.store'), [
+            'company_id' => $c->id, 'invoice_number' => '202', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'due_date' => '2026-12-14', 'amount' => 1,
+        ])->assertSessionHasErrors('invoice_number');
+        $this->actingAs($pr)->post(route('admin.invoices.store'), [
+            'company_id' => $c->id, 'invoice_number' => '203', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'due_date' => '2026-12-14', 'amount' => 1,
+            'waste' => ['plastic' => ['total' => 5, 'recycled' => 9]],
+        ])->assertSessionHasErrors('waste.plastic.recycled');
+        $this->assertSame(1, Invoice::count());
+    }
+
+    private function company(): Company
+    {
+        return Company::create([
+            'user_id' => User::factory()->create(['role' => 'company'])->id,
+            'company_name' => 'Lippo Plaza Jember', 'pic_name' => 'X', 'phone' => '08', 'address' => 'Jl. Gajah Mada No.175', 'subscription_plan' => 'Reguler', 'subscription_status' => 'active',
+        ]);
+    }
+}
