@@ -1,6 +1,6 @@
 import { Head, useForm, Link } from '@inertiajs/react';
 import React, { useState } from 'react';
-import { MapPin, Navigation, Search, CheckCircle2 } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, Download, Info, MapPin, Menu, Navigation, Search } from 'lucide-react';
 import CompanySidebar from '@/Components/CompanySidebar';
 
 const DAYS_OF_WEEK = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -182,13 +182,11 @@ export default function Register({ auth }: any) {
                             onClick={() => setIsSidebarOpen(true)}
                             className="p-2 -ml-2 text-gray-500 hover:text-teal-600 md:hidden focus:outline-none"
                         >
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                            <Menu className="w-6 h-6" />
                         </button>
                         <div className="relative hidden sm:block w-full">
                             <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-300">
-                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
+                                <Search className="h-5 w-5" />
                             </span>
                             <input
                                 type="text"
@@ -405,9 +403,7 @@ export default function Register({ auth }: any) {
                                                 <ul className={`space-y-3 text-sm mb-8 flex-1 ${pkg.isPopular ? 'text-gray-300' : 'text-gray-600'}`}>
                                                     {pkg.features.map((feature, i) => (
                                                         <li key={i} className="flex items-start">
-                                                            <svg className={`w-5 h-5 mr-3 shrink-0 ${pkg.isPopular ? 'text-teal-400' : 'text-teal-500'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                                                            </svg>
+                                                            <Check className={`w-5 h-5 mr-3 shrink-0 ${pkg.isPopular ? 'text-teal-400' : 'text-teal-500'}`} />
                                                             {feature}
                                                         </li>
                                                     ))}
@@ -490,9 +486,7 @@ export default function Register({ auth }: any) {
                                             <option value="Lainnya">Lainnya (Isi Sendiri)</option>
                                         </select>
                                         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400">
-                                            <svg className="h-5 w-5 fill-current" viewBox="0 0 20 20">
-                                                <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-                                            </svg>
+                                            <ChevronDown className="h-5 w-5" />
                                         </div>
                                     </div>
                                     
@@ -525,7 +519,7 @@ export default function Register({ auth }: any) {
                                     target="_blank" 
                                     className="shrink-0 bg-white border border-orange-200 text-orange-600 hover:bg-orange-100 hover:border-orange-300 font-bold py-2 px-4 rounded-lg text-sm flex items-center transition-colors shadow-sm"
                                 >
-                                    <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                    <Download className="w-4 h-4 mr-2" />
                                     Unduh Template
                                 </a>
                             </div>
@@ -533,9 +527,7 @@ export default function Register({ auth }: any) {
                             {/* Registration Flow Information */}
                             <div className="bg-teal-50 border border-teal-100 rounded-xl p-5 mb-6">
                                 <div className="flex items-start">
-                                    <svg className="w-5 h-5 text-teal-600 mt-0.5 mr-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
+                                    <Info className="w-5 h-5 text-teal-600 mt-0.5 mr-3 shrink-0" />
                                     <div>
                                         <h4 className="font-bold text-teal-800 mb-2">Informasi Alur Pendaftaran</h4>
                                         <p className="text-sm text-teal-700">
@@ -548,9 +540,7 @@ export default function Register({ auth }: any) {
                             {/* Partnership Period Info */}
                             <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-6">
                                 <div className="flex items-start">
-                                    <svg className="w-5 h-5 text-blue-600 mt-0.5 mr-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
+                                    <Info className="w-5 h-5 text-blue-600 mt-0.5 mr-3 shrink-0" />
                                     <div>
                                         <h4 className="font-bold text-blue-800 mb-1">Informasi Aktivasi Kemitraan</h4>
                                         <p className="text-sm text-blue-700">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { router } from '@inertiajs/react';
+import { Check, X } from 'lucide-react';
 
 export default function GlobalToast({ initialFlash }: { initialFlash?: { success?: string, error?: string } }) {
     const [toast, setToast] = useState<{ type: 'success' | 'error', message: string, id: number } | null>(null);
@@ -53,16 +54,16 @@ export default function GlobalToast({ initialFlash }: { initialFlash?: { success
             <div className={`px-6 py-4 rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.1)] flex items-center gap-3 border ${toast.type === 'success' ? 'bg-white border-green-200' : 'bg-white border-red-200'}`}>
                 {toast.type === 'success' ? (
                     <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-                        <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" /></svg>
+                        <Check className="w-5 h-5 text-green-600" aria-hidden="true" />
                     </div>
                 ) : (
                     <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center shrink-0">
-                        <svg className="w-5 h-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        <X className="w-5 h-5 text-red-600" aria-hidden="true" />
                     </div>
                 )}
                 <p className="text-gray-800 font-bold text-sm tracking-tight">{toast.message}</p>
-                <button onClick={() => setToast(null)} className="ml-4 text-gray-400 hover:text-gray-600 transition-colors">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                <button type="button" onClick={() => setToast(null)} aria-label="Tutup notifikasi" className="ml-4 text-gray-400 hover:text-gray-600 transition-colors">
+                    <X className="w-5 h-5" aria-hidden="true" />
                 </button>
             </div>
             <style dangerouslySetInnerHTML={{__html: `

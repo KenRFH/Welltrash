@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import React, { useState } from 'react';
+import { AlertTriangle, Clock, Image, Info, Leaf, MapPin, Menu, Package, Recycle, Trash2 } from 'lucide-react';
 import CleanUPSidebar from '@/Components/CleanUPSidebar';
 import AbsensiFloatingButton from '@/Components/AbsensiFloatingButton';
 
@@ -55,7 +56,7 @@ export default function History({ pickups, auth }: Props) {
                             className="p-2 -ml-1.5 text-gray-600 hover:text-green-600 md:hidden focus:outline-none rounded-xl hover:bg-gray-100/70 transition-colors"
                             aria-label="Buka Menu"
                         >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                            <Menu className="w-5 h-5" />
                         </button>
                         <div className="min-w-0">
                             <h2 className="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight truncate">Riwayat Pengambilan</h2>
@@ -87,7 +88,7 @@ export default function History({ pickups, auth }: Props) {
                     {pickups.length === 0 ? (
                         <div className="bg-white rounded-3xl p-10 mt-6 text-center border border-dashed border-gray-300 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
                             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <Clock className="w-8 h-8 text-gray-400" />
                             </div>
                             <h3 className="text-lg font-bold text-gray-900">Belum Ada Riwayat</h3>
                             <p className="text-gray-500 text-sm mt-1">Anda belum menyelesaikan atau membatalkan jadwal apapun.</p>
@@ -107,7 +108,7 @@ export default function History({ pickups, auth }: Props) {
                                                 <span className="text-xs font-bold text-gray-400 block mb-1">{dateStr}</span>
                                                 <h3 className="text-xl font-extrabold text-gray-900 leading-tight mb-2 group-hover:text-green-700 transition-colors">{pickup.company.company_name}</h3>
                                                 <div className="flex items-start text-xs text-gray-500 font-medium">
-                                                    <svg className="w-4 h-4 mr-1 text-gray-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                                    <MapPin className="w-4 h-4 mr-1 text-gray-400 mt-0.5 flex-shrink-0" />
                                                     <span className="line-clamp-2 leading-relaxed">{pickup.company.address}</span>
                                                 </div>
                                             </div>
@@ -125,7 +126,7 @@ export default function History({ pickups, auth }: Props) {
                                                 {/* Trashbag indicator if recorded */}
                                                 {pickup.trash_bag_count && Number(pickup.trash_bag_count) > 0 && (
                                                     <div className="mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold shadow-2xs">
-                                                        <span>📦</span>
+                                                        <Package className="w-4 h-4 text-blue-600" />
                                                         <span>Total Trashbag: <strong className="font-black text-blue-900">{pickup.trash_bag_count} Kantong</strong></span>
                                                     </div>
                                                 )}
@@ -137,7 +138,7 @@ export default function History({ pickups, auth }: Props) {
                                                             <div className="absolute top-0 right-0 w-20 h-20 bg-amber-100/50 rounded-full blur-xl -mr-10 -mt-10"></div>
                                                             <div className="relative z-10 w-full">
                                                                 <div className="flex flex-col sm:flex-row items-center sm:items-baseline gap-2 mb-2 justify-center sm:justify-start">
-                                                                    <span className="text-xl">🍞</span>
+                                                                    <Leaf className="w-5 h-5 text-amber-600" />
                                                                     <span className="text-sm font-bold text-amber-800">Organik</span>
                                                                 </div>
                                                                 <div className="text-3xl font-black text-gray-900 mb-3">{pickup.organic_weight || 0} <span className="text-base font-bold text-amber-500">Kg</span></div>
@@ -148,7 +149,7 @@ export default function History({ pickups, auth }: Props) {
                                                             <div className="absolute top-0 right-0 w-20 h-20 bg-teal-100/50 rounded-full blur-xl -mr-10 -mt-10"></div>
                                                             <div className="relative z-10 w-full">
                                                                 <div className="flex flex-col sm:flex-row items-center sm:items-baseline gap-2 mb-2 justify-center sm:justify-start">
-                                                                    <span className="text-xl">🛍️</span>
+                                                                    <Recycle className="w-5 h-5 text-teal-600" />
                                                                     <span className="text-sm font-bold text-teal-800">Anorganik</span>
                                                                 </div>
                                                                 <div className="text-3xl font-black text-gray-900 mb-3">{pickup.anorganic_weight || 0} <span className="text-base font-bold text-teal-500">Kg</span></div>
@@ -159,7 +160,7 @@ export default function History({ pickups, auth }: Props) {
                                                             <div className="absolute top-0 right-0 w-20 h-20 bg-gray-100 rounded-full blur-xl -mr-10 -mt-10"></div>
                                                             <div className="relative z-10 w-full">
                                                                 <div className="flex flex-col sm:flex-row items-center sm:items-baseline gap-2 mb-2 justify-center sm:justify-start">
-                                                                    <span className="text-xl">🗑️</span>
+                                                                    <Trash2 className="w-5 h-5 text-gray-500" />
                                                                     <span className="text-sm font-bold text-gray-600">Residu</span>
                                                                 </div>
                                                                 <div className="text-3xl font-black text-gray-900 mb-3">{pickup.residue_weight || 0} <span className="text-base font-bold text-gray-400">Kg</span></div>
@@ -167,15 +168,16 @@ export default function History({ pickups, auth }: Props) {
                                                         </div>
                                                     </div>
                                                 ) : (
-                                                    <div className="bg-blue-50/40 rounded-2xl p-4 border border-blue-100 text-xs text-blue-700 font-medium">
-                                                        ℹ️ Pengambilan ini diselesaikan dengan metode penghitungan kantong trashbag (tanpa penimbangan berat).
+                                                    <div className="bg-blue-50/40 rounded-2xl p-4 border border-blue-100 text-xs text-blue-700 font-medium flex items-center gap-2">
+                                                        <Info className="w-4 h-4 shrink-0 text-blue-600" />
+                                                        <span>Pengambilan ini diselesaikan dengan metode penghitungan kantong trashbag (tanpa penimbangan berat).</span>
                                                     </div>
                                                 )}
                                                 
                                                 {pickup.evidence_pickup_path && (
                                                     <div className="mt-4 flex justify-end">
                                                         <a href={`/storage/${pickup.evidence_pickup_path}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-xl hover:bg-blue-100 transition-colors shadow-sm">
-                                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                                            <Image className="w-5 h-5" />
                                                             Lihat Bukti Pengambilan
                                                         </a>
                                                     </div>
@@ -184,7 +186,7 @@ export default function History({ pickups, auth }: Props) {
                                         ) : (
                                             <div className="bg-red-50 p-5 rounded-2xl border border-red-100 flex items-start gap-4">
                                                 <div className="bg-red-100 p-2 rounded-lg text-red-600">
-                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                                    <AlertTriangle className="w-6 h-6" />
                                                 </div>
                                                 <div>
                                                     <p className="text-sm font-bold text-red-800 mb-1">Alasan Pembatalan:</p>

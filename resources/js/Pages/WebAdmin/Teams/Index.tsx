@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
 import WebAdminSidebar from '@/Components/WebAdminSidebar';
 import { compressImage } from '@/utils/compressImage';
+import { CheckCircle2, Menu, User, X } from 'lucide-react';
 
 interface TeamMember {
     id: number;
@@ -112,7 +113,7 @@ export default function Index({ teams, auth, flash }: Props) {
                             onClick={() => setIsSidebarOpen(true)}
                             className="p-2 -ml-2 text-gray-500 hover:text-green-600 md:hidden focus:outline-none"
                         >
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                            <Menu className="w-6 h-6" aria-hidden="true" />
                         </button>
                         <h1 className="text-xl font-bold text-gray-800">Kelola Tim Kopasus</h1>
                     </div>
@@ -133,7 +134,7 @@ export default function Index({ teams, auth, flash }: Props) {
                     {/* Toast Success */}
                     {flash?.success && (
                         <div className="mb-6 p-4 bg-green-50 text-green-800 border border-green-100 rounded-2xl flex items-center gap-3 text-sm font-medium">
-                            <svg className="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" aria-hidden="true" />
                             {flash.success}
                         </div>
                     )}
@@ -175,7 +176,7 @@ export default function Index({ teams, auth, flash }: Props) {
                                                             <img src={`/storage/${member.image_path}`} alt={member.name} className="w-full h-full object-cover" />
                                                         ) : (
                                                             <div className="w-full h-full flex items-center justify-center text-gray-300">
-                                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                                                                <User className="w-5 h-5" aria-hidden="true" />
                                                             </div>
                                                         )}
                                                     </div>
@@ -235,7 +236,7 @@ export default function Index({ teams, auth, flash }: Props) {
                                 {isEditing ? 'Edit Anggota Kopasus' : 'Tambah Anggota Kopasus'}
                             </h3>
                             <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 focus:outline-none">
-                                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                <X className="w-6 h-6" aria-hidden="true" />
                             </button>
                         </div>
 

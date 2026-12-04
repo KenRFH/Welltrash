@@ -27,6 +27,7 @@ import {
     Briefcase,
     Navigation,
     MapPin,
+    Map as MapIcon,
     UserCheck,
     UserX,
     RefreshCw,
@@ -509,8 +510,9 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
                                                                         <MapPin className="w-2.5 h-2.5" /> GPS: {user.company.latitude.toFixed(4)}, {user.company.longitude.toFixed(4)}
                                                                     </div>
                                                                 ) : (
-                                                                    <div className="text-[10px] text-amber-600 font-medium">
-                                                                        📍 Belum ada koordinat GPS
+                                                                    <div className="inline-flex items-center gap-1 text-[10px] text-amber-600 font-medium">
+                                                                        <MapPin className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                                                                        <span>Belum ada koordinat GPS</span>
                                                                     </div>
                                                                 )}
                                                             </div>
@@ -793,17 +795,19 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
                                                     <button
                                                         type="button"
                                                         onClick={() => setIsMapPickerOpen(true)}
-                                                        className="px-2 py-1 text-[11px] font-bold rounded bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded bg-emerald-600 text-white hover:bg-emerald-700 transition"
                                                     >
-                                                        🗺️ Pilih di Peta
+                                                        <MapIcon className="w-3 h-3" aria-hidden="true" />
+                                                        <span>Pilih di Peta</span>
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={handleGetGeolocation}
                                                         disabled={isLocating}
-                                                        className="px-2 py-1 text-[11px] font-semibold rounded bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 disabled:opacity-50"
+                                                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 disabled:opacity-50"
                                                     >
-                                                        {isLocating ? 'GPS...' : '📍 GPS Saya'}
+                                                        <Navigation className="w-3 h-3" aria-hidden="true" />
+                                                        <span>{isLocating ? 'GPS...' : 'GPS Saya'}</span>
                                                     </button>
                                                 </div>
                                             </div>

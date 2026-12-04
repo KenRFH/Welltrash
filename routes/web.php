@@ -202,6 +202,8 @@ Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admi
         // Invoice
         Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
+        Route::get('/invoices/pickup-summary', [InvoiceController::class, 'pickupSummary'])->name('invoices.pickupSummary');
+        Route::post('/invoices/preview', [InvoiceController::class, 'preview'])->name('invoices.preview');
         Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
         Route::get('/invoices/{invoice}/show', [InvoiceController::class, 'show'])->name('invoices.show');
         Route::patch('/invoices/{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])->name('invoices.markPaid');

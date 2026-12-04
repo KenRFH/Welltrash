@@ -31,19 +31,33 @@ export default function MonitoringCompanyDetailModal({ company, onClose, onFocus
 
                 <div className="py-3 space-y-2.5 text-xs text-slate-700">
                     <div className="p-2.5 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-between">
-                        <span className="font-bold flex items-center gap-1.5">
-                            {company.status === 'completed' ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : company.status === 'on_the_way' ? <Radio className="w-4 h-4 text-amber-600 animate-pulse" /> : <Clock className="w-4 h-4 text-blue-600" />}
-                            <span>{company.status === 'completed' ? 'Sudah Diambil' : company.status === 'on_the_way' ? 'Armada OTW' : company.status === 'scheduled' ? 'Terjadwal' : 'Tanpa Jadwal'}</span>
+                        <span className="font-semibold flex items-center gap-1.5">
+                            {company.status === 'completed' ? (
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                            ) : company.status === 'on_the_way' ? (
+                                <Radio className="w-4 h-4 text-amber-600" aria-hidden="true" />
+                            ) : (
+                                <Clock className="w-4 h-4 text-sky-600" aria-hidden="true" />
+                            )}
+                            <span>
+                                {company.status === 'completed'
+                                    ? 'Sudah Diambil'
+                                    : company.status === 'on_the_way'
+                                    ? 'Armada OTW'
+                                    : company.status === 'scheduled'
+                                    ? 'Terjadwal'
+                                    : 'Tanpa Jadwal'}
+                            </span>
                         </span>
-                        {company.pickup_time && <span className="font-mono font-bold text-[11px]">{company.pickup_time} WIB</span>}
+                        {company.pickup_time && <span className="font-semibold text-xs tabular-nums">{company.pickup_time} WIB</span>}
                     </div>
 
                     <div className="p-2.5 rounded-md bg-slate-50 border border-slate-200">
-                        <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Armada & Driver</div>
+                        <div className="text-xs font-medium text-slate-500 mb-1">Armada &amp; Driver</div>
                         <div className="flex items-center justify-between">
                             <span>Driver: <strong>{company.driver_name || '-'}</strong></span>
                             {company.vehicle_plate ? (
-                                <span className="px-2 py-0.5 bg-slate-900 text-white font-mono font-bold rounded text-[10px]">
+                                <span className="px-2 py-0.5 bg-green-deep text-lime font-semibold tabular-nums rounded text-xs">
                                     {company.vehicle_plate} {company.vehicle_name ? `(${company.vehicle_name})` : ''}
                                 </span>
                             ) : <span className="text-slate-400 italic">Belum ada armada</span>}

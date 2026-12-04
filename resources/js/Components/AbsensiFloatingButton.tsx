@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import { compressImage } from '@/utils/compressImage';
+import { Camera, Check, Clock, Loader2, MapPin, Plus, ShieldCheck, X } from 'lucide-react';
 
 import { PageProps } from '@/types';
 
@@ -123,9 +124,7 @@ export default function AbsensiFloatingButton() {
                             className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-red-500 to-rose-500 shadow-[0_8px_24px_rgba(244,63,94,0.4)] flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
                             title="Lembur Pulang"
                         >
-                            <svg className="w-6 h-6 md:w-7 md:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
+                            <Clock className="w-6 h-6 md:w-7 md:h-7 text-white" aria-hidden="true" />
                         </button>
                         <span className="text-[9px] md:text-[10px] font-black tracking-wider text-rose-600 uppercase mr-1">Selesai Lembur</span>
                     </div>
@@ -143,9 +142,7 @@ export default function AbsensiFloatingButton() {
                         className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 shadow-[0_8px_24px_rgba(79,70,229,0.4)] flex items-center justify-center hover:scale-105 active:scale-95 transition-all animate-pulse-slow mt-1"
                         title="Lembur Masuk"
                     >
-                        <svg className="w-6 h-6 md:w-7 md:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
+                        <Plus className="w-6 h-6 md:w-7 md:h-7 text-white" aria-hidden="true" />
                     </button>
                     <span className="text-[9px] md:text-[10px] font-black tracking-wider text-indigo-600 uppercase mr-1">Mulai Lembur</span>
                 </div>
@@ -163,13 +160,7 @@ export default function AbsensiFloatingButton() {
                         className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-[0_8px_24px_rgba(249,115,22,0.4)] flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
                         title="Absen Pulang"
                     >
-                        {/* Moon/End icon */}
-                        <svg className="w-6 h-6 md:w-7 md:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
+                        <MapPin className="w-6 h-6 md:w-7 md:h-7 text-white" aria-hidden="true" />
                     </button>
                     <span className="text-[9px] md:text-[10px] font-black tracking-wider text-orange-600 uppercase mr-1">Absen Pulang</span>
                 </div>
@@ -183,11 +174,7 @@ export default function AbsensiFloatingButton() {
                     className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 shadow-[0_8px_24px_rgba(22,163,74,0.4)] flex items-center justify-center hover:scale-105 active:scale-95 transition-all animate-pulse-slow"
                     title="Absen Masuk"
                 >
-                    {/* Fingerprint / check-in icon */}
-                    <svg className="w-6 h-6 md:w-7 md:h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                    </svg>
+                    <ShieldCheck className="w-6 h-6 md:w-7 md:h-7 text-white" aria-hidden="true" />
                 </button>
                 <span className="text-[9px] md:text-[10px] font-black tracking-wider text-green-600 uppercase mr-1">Absen Masuk</span>
             </div>
@@ -212,25 +199,25 @@ export default function AbsensiFloatingButton() {
                                 <h3 className="text-lg font-extrabold text-gray-900 flex items-center gap-2">
                                     {mode === 'clock-in' && (
                                         <>
-                                            <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                                            <ShieldCheck className="w-6 h-6 text-green-500" aria-hidden="true" />
                                             Absen Masuk
                                         </>
                                     )}
                                     {mode === 'clock-out' && (
                                         <>
-                                            <svg className="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                            <MapPin className="w-6 h-6 text-orange-500" aria-hidden="true" />
                                             Absen Pulang
                                         </>
                                     )}
                                     {mode === 'overtime-in' && (
                                         <>
-                                            <svg className="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+                                            <Plus className="w-6 h-6 text-blue-500" aria-hidden="true" />
                                             Lembur Masuk
                                         </>
                                     )}
                                     {mode === 'overtime-out' && (
                                         <>
-                                            <svg className="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                            <Clock className="w-6 h-6 text-red-500" aria-hidden="true" />
                                             Lembur Pulang
                                         </>
                                     )}
@@ -245,9 +232,7 @@ export default function AbsensiFloatingButton() {
                                 onClick={() => setShowModal(false)}
                                 className="p-2 text-gray-400 hover:text-gray-700 bg-white shadow-sm border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
                             >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
+                                <X className="w-5 h-5" aria-hidden="true" />
                             </button>
                         </div>
 
@@ -255,7 +240,7 @@ export default function AbsensiFloatingButton() {
                             {/* Photo Section */}
                             <div>
                                 <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                                    <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <Camera className="w-5 h-5 text-gray-500" aria-hidden="true" />
                                     Foto Selfie <span className="text-gray-400 text-xs font-normal">(Opsional)</span>
                                 </label>
                                 <div
@@ -281,12 +266,7 @@ export default function AbsensiFloatingButton() {
                                         </>
                                     ) : (
                                         <div className="flex flex-col items-center justify-center h-full gap-2 text-gray-400">
-                                            <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                                                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                                                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            </svg>
+                                            <Camera className="w-10 h-10" strokeWidth={1.5} aria-hidden="true" />
                                             <span className="text-sm font-semibold">Klik untuk ambil foto</span>
                                             <span className="text-xs text-gray-400">Gunakan kamera depan (selfie)</span>
                                         </div>
@@ -306,15 +286,13 @@ export default function AbsensiFloatingButton() {
                             {/* Location Section */}
                             <div>
                                 <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                                    <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <MapPin className="w-5 h-5 text-gray-500" aria-hidden="true" />
                                     Lokasi <span className="text-gray-400 text-xs font-normal">(Opsional)</span>
                                 </label>
                                 {data.lat && data.lng ? (
                                     <div className="flex items-center gap-3 bg-green-50 border border-green-200 rounded-xl px-4 py-3">
                                         <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                            <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                            </svg>
+                                            <Check className="w-4 h-4 text-green-600" aria-hidden="true" />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <p className="text-xs font-bold text-green-700">Lokasi berhasil diambil</p>
@@ -339,20 +317,12 @@ export default function AbsensiFloatingButton() {
                                     >
                                         {locating ? (
                                             <>
-                                                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                                </svg>
+                                                <Loader2 className="animate-spin w-4 h-4" aria-hidden="true" />
                                                 Mengambil lokasi...
                                             </>
                                         ) : (
                                             <>
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                </svg>
+                                                <MapPin className="w-4 h-4" aria-hidden="true" />
                                                 Ambil Lokasi GPS
                                             </>
                                         )}
@@ -374,10 +344,7 @@ export default function AbsensiFloatingButton() {
                             >
                                 {processing ? (
                                     <>
-                                        <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                        </svg>
+                                        <Loader2 className="animate-spin w-5 h-5" aria-hidden="true" />
                                         Menyimpan...
                                     </>
                                 ) : (

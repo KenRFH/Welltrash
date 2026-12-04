@@ -15,6 +15,8 @@ import {
     CheckCircle2,
     Activity,
     Building2,
+    Package,
+    Truck,
 } from 'lucide-react';
 
 interface Props {
@@ -156,8 +158,13 @@ export default function Dashboard({ auth, company, statistics, weekly_statistics
                         <span className="text-xs font-bold text-slate-400 uppercase">Kg</span>
                     </div>
                     <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                        <span className="text-slate-500 font-medium">
-                            {totalTrashBags > 0 ? `📦 ${totalTrashBags.toLocaleString('id-ID')} Trashbag` : 'Diversi TPA'}
+                        <span className="text-slate-500 font-medium inline-flex items-center gap-1">
+                            {totalTrashBags > 0 ? (
+                                <>
+                                    <Package className="w-3.5 h-3.5 text-slate-400" />
+                                    <span>{totalTrashBags.toLocaleString('id-ID')} Trashbag</span>
+                                </>
+                            ) : 'Diversi TPA'}
                         </span>
                         <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                             {diversionRate.toFixed(1)}% Sirkuler
@@ -181,7 +188,7 @@ export default function Dashboard({ auth, company, statistics, weekly_statistics
                     </div>
                     <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                         <span className="text-slate-500 font-medium">Porsi: {organicPercent.toFixed(1)}%</span>
-                        <span className="font-semibold text-amber-700">Maggot BSF 🐛</span>
+                        <span className="font-semibold text-amber-700">Maggot BSF</span>
                     </div>
                 </div>
 
@@ -201,7 +208,7 @@ export default function Dashboard({ auth, company, statistics, weekly_statistics
                     </div>
                     <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                         <span className="text-slate-500 font-medium">Porsi: {anorganicPercent.toFixed(1)}%</span>
-                        <span className="font-semibold text-teal-700">Daur Ulang ♻️</span>
+                        <span className="font-semibold text-teal-700 inline-flex items-center gap-1">Daur Ulang <Recycle className="w-3.5 h-3.5" /></span>
                     </div>
                 </div>
 
@@ -221,7 +228,7 @@ export default function Dashboard({ auth, company, statistics, weekly_statistics
                     </div>
                     <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                         <span className="text-slate-500 font-medium">Porsi: {residuePercent.toFixed(1)}%</span>
-                        <span className="font-semibold text-slate-600">TPA Terkontrol 🚛</span>
+                        <span className="font-semibold text-slate-600 inline-flex items-center gap-1">TPA Terkontrol <Truck className="w-3.5 h-3.5" /></span>
                     </div>
                 </div>
             </div>

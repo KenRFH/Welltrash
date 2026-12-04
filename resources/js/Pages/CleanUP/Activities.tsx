@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
+import { Clock, ImagePlus, Info, Menu, Paperclip } from 'lucide-react';
 import CleanUPSidebar from '@/Components/CleanUPSidebar';
 import AbsensiFloatingButton from '@/Components/AbsensiFloatingButton';
 import { compressImage } from '@/utils/compressImage';
@@ -86,7 +87,7 @@ export default function Activities({ companies, activities }: Props) {
                             className="p-2 -ml-1.5 text-gray-600 hover:text-green-600 md:hidden focus:outline-none rounded-xl hover:bg-gray-100/70 transition-colors"
                             aria-label="Buka Menu"
                         >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                            <Menu className="w-5 h-5" />
                         </button>
                         <div className="min-w-0">
                             <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-gray-900 truncate">Log Kegiatan Pemanfaatan</h1>
@@ -157,9 +158,7 @@ export default function Activities({ companies, activities }: Props) {
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <svg className="mx-auto h-12 w-12 text-gray-400 mb-2" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-                                                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                                    </svg>
+                                                    <ImagePlus className="mx-auto h-12 w-12 text-gray-400 mb-2" strokeWidth={1.5} />
                                                 )}
                                                 
                                                 <div className="flex text-sm text-gray-600 justify-center">
@@ -187,7 +186,7 @@ export default function Activities({ companies, activities }: Props) {
                         {/* Timeline Feed */}
                         <div className="xl:w-2/3">
                             <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
-                                <svg className="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <Clock className="w-5 h-5 mr-2 text-green-600" />
                                 Riwayat Log Dokumentasi
                             </h3>
                             
@@ -210,7 +209,7 @@ export default function Activities({ companies, activities }: Props) {
                                                             {new Date(activity.activity_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                                                         </span>
                                                         {activity.media_path && (
-                                                            <svg className="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
+                                                            <Paperclip className="w-3.5 h-3.5 text-gray-400" />
                                                         )}
                                                     </div>
                                                     <div className="font-bold text-gray-900 text-sm sm:text-base">
@@ -222,9 +221,7 @@ export default function Activities({ companies, activities }: Props) {
                                                     className={`p-2 rounded-full transition-colors flex shrink-0 items-center justify-center ${isExpanded ? 'bg-green-100 text-green-700' : 'bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-600'}`}
                                                     title={isExpanded ? "Tutup Detail" : "Lihat Detail"}
                                                 >
-                                                    <svg className={`w-5 h-5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                    </svg>
+                                                    <Info className={`w-5 h-5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
                                                 </button>
                                             </div>
 
