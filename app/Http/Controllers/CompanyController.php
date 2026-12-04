@@ -179,30 +179,7 @@ class CompanyController extends Controller
 
 
     try {
-        $pickups = $company->pickups()
-            ->with('cleanup')
-            ->where(function ($query) {
-                $query->whereDate('pickup_date', '<', Carbon::today()->toDateString())
-                    ->orWhereIn('status', ['completed', 'failed']);
-            })
-            ->orderBy('pickup_date', 'desc')
-            ->get();
-
-        $pdf = Pdf::loadView('pdf.laporan-sampah', [
-            'company' => $company,
-            'pickups' => $pickups
-        ]);
-
-        // Pastikan folder font cache ada (penting di hosting)
-        $fontDir = storage_path('fonts');
-        if (!is_dir($fontDir)) {
-            mkdir($fontDir, 0775, true);
-        }
-
-        $pdf->setOption('defaultFont', 'DejaVu Sans');
-        $pdf->setOption('enable_html5_parser', true);
-        $pdf->setOption('enable_remote', false);
-        $pdf->setPaper('A4', 'portrait');
+        $pdf = $company->wasteReportPdf();
 
         return $pdf->stream('laporan-sampah.pdf');
 

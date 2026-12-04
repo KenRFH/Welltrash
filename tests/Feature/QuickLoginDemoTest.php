@@ -25,7 +25,7 @@ class QuickLoginDemoTest extends TestCase
         // 2. Internal staff log in via /admin/login
         $staffAccounts = [
             ['email' => 'admin@welltrash.com', 'password' => 'admin123', 'route' => 'admin.dashboard'],
-            ['email' => 'webadmin@welltrash.com', 'password' => 'webadmin123', 'route' => 'webadmin.dashboard'],
+            ['email' => 'webadmin@welltrash.com', 'password' => 'webadmin123', 'route' => 'admin.companies.index'],
             ['email' => 'cleanup@welltrash.com', 'password' => 'cleanup123', 'route' => 'cleanup.dashboard'],
         ];
 

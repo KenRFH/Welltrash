@@ -26,13 +26,16 @@ interface Props {
     onClose?: () => void;
 }
 
-// Mirrors User::COMMERCIAL_ROLES / ACCOUNT_ROLES on the server, which is what actually enforces access.
-const COMMERCIAL_ROLES = ['superadmin', 'director', 'manager'];
+// Mirrors User::OPS_ROLES / MITRA_ROLES / ACCOUNT_ROLES on the server, which is what actually enforces access.
+const OPS_ROLES = ['superadmin', 'director', 'manager', 'coordinator'];
+const MITRA_ROLES = ['superadmin', 'director', 'manager', 'web_admin'];
 const ACCOUNT_ROLES = ['superadmin', 'director'];
 
 export default function AdminSidebar({ active, isMobileOpen = false, onClose }: Props) {
     const role = usePage<PageProps>().props.auth.user.role;
-    const commercial = COMMERCIAL_ROLES.includes(role);
+    const commercial = MITRA_ROLES.includes(role);
+    const ops = OPS_ROLES.includes(role);
+    const home = ops ? route('admin.dashboard') : route('admin.companies.index');
     const navItem = (tab: AdminActiveTab, href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
         const isActive = active === tab;
         return (
@@ -73,7 +76,7 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                 <div className="flex-1 min-h-0 overflow-y-auto">
                     {/* Brand Header */}
                     <div className="h-20 flex items-center justify-between px-5 border-b border-slate-100">
-                        <Link href={route('admin.dashboard')} className="flex items-center gap-3">
+                        <Link href={home} className="flex items-center gap-3">
                             <img
                                 src={Welltrash_logo}
                                 alt="WellTrash Logo"
@@ -101,7 +104,7 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                                 Menu Utama
                             </div>
                             <div className="space-y-1">
-                                {navItem('dashboard', route('admin.dashboard'), 'Dasbor Analitik', LayoutDashboard)}
+                                {ops && navItem('dashboard', route('admin.dashboard'), 'Dasbor Analitik', LayoutDashboard)}
                                 {commercial && navItem('companies', route('admin.companies.index'), 'Semua Perusahaan', Building2)}
                             </div>
                         </div>
@@ -125,8 +128,8 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                             </div>
                             <div className="space-y-1">
                                 {navItem('map', route('admin.monitoring.map'), 'Monitor Operasional', MapPin)}
-                                {navItem('vehicles', route('admin.vehicles.index'), 'Inventaris Armada', CarFront)}
-                                {navItem('attendance', route('admin.attendance.index'), 'Absensi CleanUP', CalendarCheck2)}
+                                {ops && navItem('vehicles', route('admin.vehicles.index'), 'Inventaris Armada', CarFront)}
+                                {ops && navItem('attendance', route('admin.attendance.index'), 'Absensi CleanUP', CalendarCheck2)}
                             </div>
                         </div>
 
@@ -141,10 +144,10 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                         </div>
                         )}
 
-                        {role === 'superadmin' && (
+                        {(role === 'superadmin' || role === 'web_admin') && (
                         <div>
                             <div className="px-3 mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                                Superadmin
+                                {role === 'superadmin' ? 'Superadmin' : 'Website'}
                             </div>
                             <div className="space-y-1">
                                 {navItem('website', route('webadmin.dashboard'), 'Panel Website (PR)', Globe)}

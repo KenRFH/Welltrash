@@ -21,6 +21,7 @@ class User extends Authenticatable
     // Access tiers for the admin panel and admin app (Bertingkat). Internal roles follow the HRIS position level.
     public const OPS_ROLES = ['superadmin', 'director', 'manager', 'coordinator'];      // monitoring, armada, absensi, lembur/izin
     public const COMMERCIAL_ROLES = ['superadmin', 'director', 'manager'];              // + mitra & invoice/piutang
+    public const MITRA_ROLES = [...self::COMMERCIAL_ROLES, 'web_admin'];                // data mitra, invoice & laporan per mitra (incl. Public Relation)
     public const ACCOUNT_ROLES = ['superadmin', 'director'];                            // + kelola akun, target bulanan
     public const FIELD_ROLES = ['CleanUP', 'staff', ...self::OPS_ROLES];              // may run pickups, fleet & GPS writes in the app
     public const APP_ROLES = [...self::FIELD_ROLES, 'web_admin'];                      // may sign in to the mobile app (PR: watch-only)
@@ -60,7 +61,7 @@ class User extends Authenticatable
     {
         return match (true) {
             $this->hasRole(self::OPS_ROLES) => route('admin.dashboard'),
-            $this->role === 'web_admin'     => route('webadmin.dashboard'),
+            $this->role === 'web_admin'     => route('admin.companies.index'),
             $this->role === 'CleanUP'       => route('cleanup.dashboard'),
             $this->role === 'staff'         => route('app.download'),
             default                         => route('company.dashboard'),

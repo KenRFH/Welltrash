@@ -21,7 +21,9 @@ interface Props {
 }
 
 export default function WebAdminSidebar({ active, isMobileOpen = false, onClose }: Props) {
-    const isSuperadmin = usePage<PageProps>().props.auth.user.role === 'superadmin';
+    const role = usePage<PageProps>().props.auth.user.role;
+    const isSuperadmin = role === 'superadmin';
+    const isPr = role === 'web_admin';
     const navItem = (tab: 'dashboard' | 'activities' | 'katalogs' | 'teams' | 'solutions', href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
         const isActive = active === tab;
         return (
@@ -84,13 +86,13 @@ export default function WebAdminSidebar({ active, isMobileOpen = false, onClose 
                             </div>
                         </div>
 
-                        {isSuperadmin && (
+                        {(isSuperadmin || isPr) && (
                             <Link
-                                href={route('admin.dashboard')}
+                                href={isSuperadmin ? route('admin.dashboard') : route('admin.companies.index')}
                                 className="group flex items-center px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
                             >
                                 <ShieldCheck className="w-4 h-4 mr-3 shrink-0 text-slate-400 group-hover:text-emerald-600" />
-                                <span className="truncate">Kembali ke Admin Console</span>
+                                <span className="truncate">{isSuperadmin ? 'Kembali ke Admin Console' : 'Data Mitra & Invoice'}</span>
                             </Link>
                         )}
 

@@ -318,6 +318,7 @@
             <div class="report-label">LAPORAN</div>
             <div class="report-sub">Pengambilan Sampah</div>
             <div class="report-date">
+                @if(!empty($period))<strong>Periode:</strong> {{ $period }}<br>@endif
                 <strong>Dicetak:</strong> {{ \Carbon\Carbon::now()->isoFormat('D MMMM YYYY') }}<br>
                 <strong>Total Pickup:</strong> {{ $pickups->count() }} pengambilan
             </div>
