@@ -211,6 +211,7 @@ Route::middleware(['auth', 'role:' . implode(',', User::OPS_ROLES)])
         Route::get('/monitoring-map', [AdminController::class, 'monitoringMap'])->name('monitoring.map');
 
         Route::get('/cleanups/live-locations', [AdminController::class, 'liveLocations'])->name('cleanups.liveLocations');
+        Route::get('/monitoring-map/evidence', [AdminController::class, 'downloadEvidence'])->name('monitoring.evidence');
 
         // Inventaris Kendaraan Operasional
         Route::resource('vehicles', AdminVehicleController::class)->except(['create', 'show', 'edit']);

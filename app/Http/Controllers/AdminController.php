@@ -274,6 +274,36 @@ class AdminController extends Controller
      * Get real-time coordinates of all active operators.
      */
     // ponytail: active fleet & partner coordinates endpoint; add geofencing alerts when scale exceeds 50 trucks.
+    /**
+     * ZIP of every pickup proof photo on one date, named by mitra so it can be forwarded as-is.
+     */
+    public function downloadEvidence(Request $request)
+    {
+        $date = $request->validate(['date' => 'required|date_format:Y-m-d'])['date'];
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $pickups = Pickup::whereDate('pickup_date', $date)
+            ->whereNotNull('evidence_pickup_path')
+            ->with('company:id,company_name')
+            ->get()
+            ->filter(fn ($p) => $disk->exists($p->evidence_pickup_path));
+
+        if ($pickups->isEmpty()) {
+            return back()->with('error', 'Tidak ada foto bukti pada tanggal ini.');
+        }
+
+        $zipPath = tempnam(sys_get_temp_dir(), 'bukti');
+        $zip = new \ZipArchive();
+        $zip->open($zipPath, \ZipArchive::OVERWRITE);
+        foreach ($pickups as $p) {
+            $ext = pathinfo($p->evidence_pickup_path, PATHINFO_EXTENSION) ?: 'jpg';
+            $name = \Illuminate\Support\Str::slug($p->company?->company_name ?? 'mitra') . "-{$p->status}-{$p->id}.{$ext}";
+            $zip->addFile($disk->path($p->evidence_pickup_path), $name);
+        }
+        $zip->close();
+
+        return response()->download($zipPath, "bukti-penjemputan-{$date}.zip")->deleteFileAfterSend();
+    }
+
     public function liveLocations(Request $request)
     {
         $today = Carbon::today()->toDateString();

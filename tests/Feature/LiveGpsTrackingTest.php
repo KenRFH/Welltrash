@@ -304,6 +304,31 @@ class LiveGpsTrackingTest extends TestCase
 
         $response->assertOk();
     }
+    public function test_admin_can_download_day_evidence_as_zip(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('evidence/a.jpg', 'img');
+        $admin = User::factory()->create(['role' => 'director']);
+        $company = Company::create([
+            'user_id' => User::factory()->create(['role' => 'company'])->id,
+            'company_name' => 'SPPG Arjasa', 'pic_name' => 'X', 'phone' => '08', 'address' => 'Jl', 'subscription_status' => 'active',
+        ]);
+        $date = Carbon::today()->toDateString();
+        Pickup::create(['company_id' => $company->id, 'pickup_date' => $date, 'status' => 'completed', 'evidence_pickup_path' => 'evidence/a.jpg']);
+        Pickup::create(['company_id' => $company->id, 'pickup_date' => $date, 'status' => 'completed', 'evidence_pickup_path' => 'evidence/missing.jpg']);
+
+        $response = $this->actingAs($admin)->get(route('admin.monitoring.evidence', ['date' => $date]));
+
+        $response->assertOk()->assertDownload("bukti-penjemputan-{$date}.zip");
+        $zip = new \ZipArchive();
+        $zip->open($response->baseResponse->getFile()->getPathname());
+        $this->assertSame(1, $zip->numFiles);
+        $this->assertStringStartsWith('sppg-arjasa-completed-', $zip->getNameIndex(0));
+
+        // Nothing to download: back to the page instead of an empty ZIP.
+        $this->actingAs($admin)->get(route('admin.monitoring.evidence', ['date' => '2020-01-01']))->assertRedirect();
+    }
+
     public function test_admin_can_access_company_detail_screen(): void
     {
         $admin = User::factory()->create(['role' => 'director']);
