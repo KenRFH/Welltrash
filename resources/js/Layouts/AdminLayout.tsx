@@ -43,14 +43,12 @@ export default function AdminLayout({ children, title, activeTab, subtitle, head
                 onClose={() => setIsSidebarOpen(false)} 
             />
 
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-                {/* Subtle Clean Ambient Gradient */}
-                
+            <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
                 {/* Header */}
-                <header className={`h-18 flex items-center justify-between px-4 sm:px-8 sticky top-0 z-30 transition-all duration-200 ${
+                <header className={`min-h-[68px] py-2.5 flex items-center justify-between gap-3 px-4 sm:px-8 sticky top-0 z-30 transition-[background-color,border-color,box-shadow] duration-200 ${
                     isScrolled
-                        ? 'bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-xs'
-                        : 'bg-white/60 backdrop-blur-xs border-b border-slate-200/50'
+                        ? 'bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs'
+                        : 'bg-white/90 backdrop-blur-sm border-b border-slate-200/70'
                 }`}>
                     <div className="flex items-center gap-3 sm:gap-4">
                         <button 

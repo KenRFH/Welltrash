@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Package, Search, X } from "lucide-react";
 import SEO from "@/Components/SEO";
 import Navbar from "@/Components/Navbar";
 import Footer from "@/Components/Footer";
@@ -95,9 +96,7 @@ export default function KatalogPage({ katalogs }: Props) {
             <section className="max-w-[1440px] mx-auto px-6 lg:px-12 pt-10 pb-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-black/10 dark:border-zinc-800">
                     <div className="relative w-full sm:max-w-md">
-                        <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted dark:text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted dark:text-zinc-400" />
                         <input
                             type="text"
                             value={search}
@@ -112,7 +111,7 @@ export default function KatalogPage({ katalogs }: Props) {
                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted dark:text-zinc-400 hover:text-ink dark:hover:text-white text-xs font-mono"
                                 aria-label="Hapus pencarian"
                             >
-                                ✕
+                                <X className="w-4 h-4" />
                             </button>
                         )}
                     </div>
@@ -165,9 +164,7 @@ export default function KatalogPage({ katalogs }: Props) {
                                             />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center p-6 text-muted/30 dark:text-zinc-600">
-                                                <svg className="w-16 h-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-                                                </svg>
+                                                <Package className="w-16 h-16" strokeWidth={1} />
                                             </div>
                                         )}
                                         <div className="absolute top-3 left-3">
@@ -256,7 +253,7 @@ export default function KatalogPage({ katalogs }: Props) {
                             className="absolute top-4 right-4 z-10 w-8 h-8 rounded-sm bg-white/90 dark:bg-zinc-800 border border-black/10 dark:border-zinc-700 flex items-center justify-center text-muted dark:text-zinc-400 hover:text-ink dark:hover:text-white hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors"
                             aria-label="Tutup"
                         >
-                            ✕
+                            <X className="w-4 h-4" />
                         </button>
 
                         <div className="aspect-[16/10] bg-paper dark:bg-zinc-800 overflow-hidden border-b border-black/10 dark:border-zinc-800 relative">
@@ -268,9 +265,7 @@ export default function KatalogPage({ katalogs }: Props) {
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center p-6 text-muted/30 dark:text-zinc-600">
-                                    <svg className="w-20 h-20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-                                    </svg>
+                                    <Package className="w-20 h-20" strokeWidth={1} />
                                 </div>
                             )}
                             <div className="absolute top-3 left-3">

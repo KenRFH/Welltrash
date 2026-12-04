@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { AlertTriangle, Calendar, Check, CheckCircle2, Clock, Info, Menu, Plus, X } from 'lucide-react';
 import CleanUPSidebar from '@/Components/CleanUPSidebar';
 import AbsensiFloatingButton from '@/Components/AbsensiFloatingButton';
 import { compressImage } from '@/utils/compressImage';
@@ -157,9 +158,7 @@ export default function CleanUPAttendance({
                             className="p-2 -ml-1.5 text-gray-600 hover:text-green-600 md:hidden focus:outline-none rounded-xl hover:bg-gray-100/70 transition-colors"
                             aria-label="Buka Menu"
                         >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
+                            <Menu className="w-5 h-5" />
                         </button>
                         <div className="min-w-0">
                             <h1 className="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight truncate">Absensi & Gaji</h1>
@@ -181,13 +180,13 @@ export default function CleanUPAttendance({
                     {/* Flash Messages */}
                     {flash?.success && (
                         <div className="mb-5 flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 text-sm font-semibold px-4 py-3 rounded-2xl">
-                            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <CheckCircle2 className="w-5 h-5 shrink-0" />
                             {flash.success}
                         </div>
                     )}
                     {flash?.error && (
                         <div className="mb-5 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 text-sm font-semibold px-4 py-3 rounded-2xl">
-                            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                            <AlertTriangle className="w-5 h-5 shrink-0" />
                             {flash.error}
                         </div>
                     )}
@@ -250,9 +249,7 @@ export default function CleanUPAttendance({
 
                     {/* Salary rule notice */}
                     <div className="mb-6 flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
-                        <svg className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                        <Info className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
                         <p className="text-xs text-blue-700 font-medium leading-relaxed">
                             <span className="font-bold">Aturan Gaji:</span> Upah harian sebesar <span className="font-black">{formatCurrency(DAILY_RATE)}</span> dihitung untuk setiap hari Anda bekerja minimal <span className="font-black">8 jam</span> (absen masuk dan absen pulang). Hari dengan durasi kerja kurang dari 8 jam tidak masuk perhitungan.
                         </p>
@@ -292,9 +289,7 @@ export default function CleanUPAttendance({
                             {attendances.length === 0 ? (
                                 <div className="px-6 py-16 text-center">
                                     <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                        <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
+                                        <Calendar className="w-8 h-8 text-gray-400" />
                                     </div>
                                     <p className="text-gray-500 font-semibold">Tidak ada data absensi bulan ini</p>
                                     <p className="text-gray-400 text-sm mt-1">Mulai absen menggunakan tombol floating di bawah kanan</p>
@@ -412,9 +407,7 @@ export default function CleanUPAttendance({
                                     onClick={() => setShowLeaveForm(!showLeaveForm)}
                                     className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl transition-all shadow-sm"
                                 >
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                    </svg>
+                                    <Plus className="w-4 h-4" />
                                     Ajukan Izin/Sakit
                                 </button>
                             </div>
@@ -586,15 +579,15 @@ export default function CleanUPAttendance({
                                     todayApprovedOvertime ? 'bg-green-100' : 'bg-amber-100'
                                 }`}>
                                     {todayApprovedOvertime ? (
-                                        <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                        <CheckCircle2 className="w-5 h-5 text-green-600" />
                                     ) : (
-                                        <svg className="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                        <AlertTriangle className="w-5 h-5 text-amber-600" />
                                     )}
                                 </div>
                                 <div>
                                     <p className={`text-sm font-bold ${todayApprovedOvertime ? 'text-green-800' : 'text-amber-800'}`}>
                                         {todayApprovedOvertime
-                                            ? '✓ Anda memiliki izin lembur yang disetujui untuk hari ini'
+                                            ? 'Anda memiliki izin lembur yang disetujui untuk hari ini'
                                             : 'Belum ada izin lembur yang disetujui untuk hari ini'}
                                     </p>
                                     <p className={`text-xs mt-0.5 ${todayApprovedOvertime ? 'text-green-600' : 'text-amber-600'}`}>
@@ -611,9 +604,7 @@ export default function CleanUPAttendance({
                                     onClick={() => setShowOvertimeForm(!showOvertimeForm)}
                                     className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition-all shadow-sm"
                                 >
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                    </svg>
+                                    <Plus className="w-4 h-4" />
                                     Ajukan Permohonan Lembur
                                 </button>
                             </div>
@@ -688,7 +679,7 @@ export default function CleanUPAttendance({
                                                             : ot.status === 'rejected' ? 'bg-red-100 text-red-700'
                                                             : 'bg-indigo-100 text-indigo-700'
                                                         }`}>
-                                                            {ot.status === 'approved' ? '✓' : ot.status === 'rejected' ? '✕' : '⏳'}
+                                                            {ot.status === 'approved' ? <Check className="w-4 h-4" /> : ot.status === 'rejected' ? <X className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
                                                         </div>
                                                         <div>
                                                             <p className="text-sm font-bold text-gray-900">
@@ -702,7 +693,7 @@ export default function CleanUPAttendance({
                                                             <span className="text-[11px] font-bold text-indigo-700 bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-full">Menunggu</span>
                                                         )}
                                                         {ot.status === 'approved' && (
-                                                            <span className="text-[11px] font-bold text-green-700 bg-green-100 border border-green-200 px-2.5 py-1 rounded-full">Disetujui ✓</span>
+                                                            <span className="text-[11px] font-bold text-green-700 bg-green-100 border border-green-200 px-2.5 py-1 rounded-full">Disetujui</span>
                                                         )}
                                                         {ot.status === 'rejected' && (
                                                             <span className="text-[11px] font-bold text-red-700 bg-red-100 border border-red-200 px-2.5 py-1 rounded-full">Ditolak</span>

@@ -14,8 +14,10 @@ import {
     PhoneCall,
     PlusCircle,
     Receipt,
+    Search,
     Truck,
     User,
+    X,
 } from 'lucide-react';
 import CompanyLocationPickerModal from '@/Components/CompanyLocationPickerModal';
 import Modal from '@/Components/Modal';
@@ -259,6 +261,25 @@ export default function Show({ company, operators }: Props) {
     const [completing, setCompleting] = useState<PickupItem | null>(null);
     const [backingUp, setBackingUp] = useState<PickupItem | null>(null);
     const [resendingId, setResendingId] = useState<number | null>(null);
+    const [pickupSearch, setPickupSearch] = useState('');
+    const [pickupStatusFilter, setPickupStatusFilter] = useState<'all' | PickupItem['status']>('all');
+
+    const filteredPickups = React.useMemo(() => {
+        const list = company.pickups || [];
+        const q = pickupSearch.trim().toLowerCase();
+        return list.filter((p) => {
+            if (pickupStatusFilter !== 'all' && p.status !== pickupStatusFilter) return false;
+            if (!q) return true;
+            const dateStr = new Date(p.pickup_date).toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+            });
+            const hay = `${dateStr} ${p.cleanup?.name || ''} ${p.remaining_trash_note || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+    }, [company.pickups, pickupSearch, pickupStatusFilter]);
 
     const resend = (p: PickupItem) => {
         setResendingId(p.id);
@@ -497,13 +518,54 @@ export default function Show({ company, operators }: Props) {
                                     <h3 className="text-sm font-semibold text-ink">Data &amp; Riwayat Penjemputan</h3>
                                 </div>
                                 <span className="text-xs font-medium text-slate-500 tabular-nums">
-                                    {company.pickups?.length || 0} riwayat
+                                    {filteredPickups.length} dari {company.pickups?.length || 0} riwayat
                                 </span>
                             </div>
 
+                            {company.pickups && company.pickups.length > 0 && (
+                                <div className="px-5 py-3 bg-paper/60 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <div className="relative flex-1">
+                                        <label htmlFor="company-pickup-search" className="sr-only">Cari riwayat penjemputan</label>
+                                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                                        <input
+                                            id="company-pickup-search"
+                                            type="search"
+                                            placeholder="Cari tanggal, operator, atau catatan..."
+                                            value={pickupSearch}
+                                            onChange={(e) => setPickupSearch(e.target.value)}
+                                            className="w-full h-9 pl-8 pr-8 rounded-lg border border-slate-200 bg-white text-xs text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep"
+                                        />
+                                        {pickupSearch && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setPickupSearch('')}
+                                                aria-label="Hapus pencarian penjemputan"
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-ink"
+                                            >
+                                                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                            </button>
+                                        )}
+                                    </div>
+                                    <select
+                                        aria-label="Filter status penjemputan"
+                                        value={pickupStatusFilter}
+                                        onChange={(e) => setPickupStatusFilter(e.target.value as any)}
+                                        className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep"
+                                    >
+                                        <option value="all">Semua status</option>
+                                        <option value="completed">Selesai</option>
+                                        <option value="on_the_way">OTW</option>
+                                        <option value="scheduled">Terjadwal</option>
+                                        <option value="missed">Tidak Terambil</option>
+                                        <option value="failed">Gagal</option>
+                                    </select>
+                                </div>
+                            )}
+
                             {company.pickups && company.pickups.length > 0 ? (
+                                filteredPickups.length > 0 ? (
                                 <div className="divide-y divide-slate-100">
-                                    {company.pickups.map((p) => {
+                                    {filteredPickups.map((p) => {
                                         const isCompleted = p.status === 'completed';
                                         const isOtw = p.status === 'on_the_way';
                                         const isFailed = p.status === 'failed';
@@ -610,6 +672,18 @@ export default function Show({ company, operators }: Props) {
                                         );
                                     })}
                                 </div>
+                                ) : (
+                                    <div className="p-8 text-center space-y-2">
+                                        <p className="text-xs font-medium text-slate-500">Tidak ada riwayat penjemputan yang cocok dengan filter.</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setPickupSearch(''); setPickupStatusFilter('all'); }}
+                                            className="adm-btn adm-btn-outline adm-btn-sm"
+                                        >
+                                            Reset Filter
+                                        </button>
+                                    </div>
+                                )
                             ) : (
                                 <div className="p-10 text-center">
                                     <p className="text-sm font-medium text-slate-500">Belum ada riwayat penjemputan tercatat.</p>

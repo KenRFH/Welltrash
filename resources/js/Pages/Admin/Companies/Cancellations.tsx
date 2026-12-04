@@ -1,6 +1,7 @@
 import { useForm, Link } from '@inertiajs/react';
-import React, { useState } from 'react';
+import React from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { ArrowUpRight, Check, FileText } from 'lucide-react';
 
 interface Company {
     id: number;
@@ -33,51 +34,60 @@ export default function Cancellations({ companies }: Props) {
             title="Permintaan Pembatalan"
             subtitle="Tinjau perusahaan yang ingin berhenti berlangganan"
             activeTab="cancellations"
-            headerAction={<span className="inline-flex h-8 items-center rounded-lg bg-rose-50 px-3 text-xs font-semibold text-rose-700">{companies.length} permintaan</span>}
+            headerAction={
+                <span className="inline-flex h-8 items-center rounded-lg bg-rose-50 border border-rose-200/70 px-3 text-xs font-semibold text-rose-700 tabular-nums">
+                    {companies.length} permintaan
+                </span>
+            }
         >
-                    <div className="bg-white rounded-md shadow-[0_4px_20px_rgb(0,0,0,0.04)] border border-gray-100 overflow-hidden">
-                        {companies.length === 0 ? (
-                            <div className="p-16 flex flex-col items-center justify-center text-center">
-                                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6">
-                                    <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                </div>
-                                <h3 className="text-lg font-bold text-gray-900 mb-1">Tidak Ada Permintaan Pembatalan</h3>
-                                <p className="text-gray-500">Saat ini tidak ada perusahaan yang meminta untuk berhenti berlangganan.</p>
-                            </div>
-                        ) : (
-                            <ul role="list" className="divide-y divide-gray-100">
-                                {companies.map((company) => (
-                                    <li key={company.id} className="hover:bg-gray-50/50 transition-colors">
-                                        <div className="px-6 py-6 flex flex-col lg:flex-row lg:items-center gap-4">
-                                            <div className="flex-1">
-                                                <h3 className="text-lg font-bold text-gray-900">{company.company_name}</h3>
-                                                <p className="text-sm font-medium text-gray-500 mt-1">
-                                                    Oleh: <span className="text-gray-700">{company.user.name}</span>{' '}
-                                                    <span className="text-gray-400 font-normal">({company.user.email})</span>
-                                                </p>
-                                                <div className="mt-3">
-                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-100">
-                                                        Menunggu Pembatalan
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div className="flex-shrink-0 flex items-center gap-3 lg:border-l lg:border-gray-100 lg:pl-6">
-                                                <Link href={route('admin.companies.show', company.id)} className="px-4 py-2.5 text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-100 rounded-md font-bold text-sm flex items-center justify-center transition-colors">
-                                                    Detail
-                                                </Link>
-                                                <form onSubmit={(e) => handleApproveCancellation(e, company.id)}>
-                                                    <button type="submit" disabled={processing} className="px-6 py-2.5 text-white bg-red-600 hover:bg-red-700 border border-transparent rounded-xl font-bold text-sm flex items-center justify-center shadow-sm transition-colors disabled:opacity-50">
-                                                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"/></svg>
-                                                        Setujui & Hapus
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+            <div className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                {companies.length === 0 ? (
+                    <div className="p-16 flex flex-col items-center justify-center text-center">
+                        <div className="w-14 h-14 bg-paper border border-slate-200/80 rounded-xl flex items-center justify-center mb-4 text-slate-400">
+                            <FileText className="w-7 h-7" aria-hidden="true" />
+                        </div>
+                        <h2 className="text-base font-semibold text-ink mb-1">Tidak Ada Permintaan Pembatalan</h2>
+                        <p className="text-sm text-slate-500">Saat ini tidak ada perusahaan yang meminta untuk berhenti berlangganan.</p>
                     </div>
+                ) : (
+                    <ul role="list" className="divide-y divide-slate-100">
+                        {companies.map((company) => (
+                            <li key={company.id} className="hover:bg-paper/40 transition-colors">
+                                <div className="px-6 py-6 flex flex-col lg:flex-row lg:items-center gap-4">
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="text-base font-bold text-ink">{company.company_name}</h3>
+                                        <p className="text-sm text-slate-500 mt-1">
+                                            Oleh: <span className="font-medium text-ink">{company.user.name}</span>{' '}
+                                            <span className="text-slate-500">({company.user.email})</span>
+                                        </p>
+                                        <div className="mt-3">
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80">
+                                                Menunggu Pembatalan
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="shrink-0 flex flex-wrap items-center gap-2.5 lg:border-l lg:border-slate-100 lg:pl-6">
+                                        <Link href={route('admin.companies.show', company.id)} className="adm-btn adm-btn-outline adm-btn-sm">
+                                            <span>Detail</span>
+                                            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                        </Link>
+                                        <form onSubmit={(e) => handleApproveCancellation(e, company.id)}>
+                                            <button
+                                                type="submit"
+                                                disabled={processing}
+                                                className="adm-btn adm-btn-sm border-rose-600 bg-rose-600 text-white hover:bg-rose-700"
+                                            >
+                                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>Setujui &amp; Hapus</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
         </AdminLayout>
     );
 }

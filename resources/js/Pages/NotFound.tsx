@@ -1,5 +1,6 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 
@@ -28,9 +29,7 @@ export default function NotFound() {
                     href={route('beranda')}
                     className="inline-flex items-center gap-3 px-8 py-4 bg-slate-900 text-white hover:bg-lime-500 hover:shadow-xl hover:shadow-lime-500/20 font-black uppercase tracking-[0.2em] rounded-full transition-all duration-300 active:scale-[0.98] text-[10px]"
                 >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
+                    <ArrowLeft className="w-4 h-4" />
                     Kembali ke Beranda
                 </Link>
             </div>

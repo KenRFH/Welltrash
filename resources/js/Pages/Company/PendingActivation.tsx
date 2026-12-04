@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import React from 'react';
+import { Clock } from 'lucide-react';
 
 export default function PendingActivation() {
     return (
@@ -8,9 +9,7 @@ export default function PendingActivation() {
             
             <div className="max-w-md w-full bg-white shadow-[0_20px_60px_rgb(0,0,0,0.04)] rounded-[2rem] p-10 text-center border border-gray-100">
                 <div className="w-20 h-20 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-blue-100">
-                    <svg className="w-10 h-10 text-blue-500 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+                    <Clock className="w-10 h-10 text-blue-500" aria-hidden="true" />
                 </div>
                 
                 <h2 className="text-2xl font-black text-gray-900 mb-3">Menunggu Aktivasi</h2>

@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             TeamSeeder::class,
             KatalogSeeder::class,
             SolutionSeeder::class,
+            InvoiceDemoSeeder::class,
         ]);
     }
 }

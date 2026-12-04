@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Check } from "lucide-react";
 import Navbar from "@/Components/Navbar";
 import Footer from "@/Components/Footer";
 import { Link } from "@inertiajs/react";
@@ -325,9 +326,7 @@ const Services = () => {
                                         <ul className="space-y-2.5 my-6 text-xs font-sans text-ink dark:text-zinc-200">
                                             {pkg.features.map((feat, fIdx) => (
                                                 <li key={fIdx} className="flex items-start gap-2.5">
-                                                    <svg className="w-4 h-4 text-green-forest dark:text-emerald-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                                    </svg>
+                                                    <Check className="w-4 h-4 text-green-forest dark:text-emerald-400 shrink-0 mt-0.5" />
                                                     <span className="leading-tight text-ink/90 dark:text-zinc-300">{feat}</span>
                                                 </li>
                                             ))}

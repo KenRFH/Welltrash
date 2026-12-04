@@ -72,46 +72,118 @@ class InvoiceController extends Controller
     }
 
     /**
-     * POST /admin/invoices — simpan invoice + generate PDF
+     * GET /admin/invoices/pickup-summary — ringkasan penjemputan & bukti foto untuk step verifikasi & preview.
      */
-    public function store(Request $request)
+    public function pickupSummary(Request $request)
     {
         $request->validate([
             'company_id'   => 'required|exists:companies,id',
             'period_start' => 'required|date',
             'period_end'   => 'required|date|after_or_equal:period_start',
-            'due_date'     => 'required|date',
-            'amount'       => 'required|numeric|min:0',
-            'notes'        => 'nullable|string|max:1000',
-            'wa_send_at'   => 'nullable|date',
-            'invoice_number'       => 'required|regex:/^\d+$/|unique:invoices,invoice_number',
-            'legal_name'           => 'nullable|string|max:255',
-            'representative_name'  => 'nullable|string|max:255',
-            'representative_title' => 'nullable|string|max:255',
-            'waste'                => 'nullable|array',
-            'waste.*.total'        => 'nullable|numeric|min:0',
-            'waste.*.recycled'     => 'nullable|numeric|min:0',
-        ], ['invoice_number.unique' => 'Nomor invoice ini sudah dipakai.', 'invoice_number.regex' => 'Nomor invoice berupa angka saja.']);
+        ]);
 
-        // Sorted-waste breakdown for the Berita Acara Berat Sampah; only categories PR filled in.
-        $waste = [];
-        foreach (Invoice::WASTE_CATEGORIES as $key => $label) {
-            $row = $request->input("waste.{$key}", []);
-            if (($row['total'] ?? '') === '' || $row['total'] === null) {
-                continue;
-            }
-            $total = (float) $row['total'];
-            $recycled = (float) ($row['recycled'] ?? 0);
-            if ($recycled > $total) {
-                return back()->withErrors(["waste.{$key}.recycled" => "{$label}: berat didaur ulang melebihi total."])->withInput();
-            }
-            $waste[$key] = ['total' => $total, 'recycled' => $recycled];
+        $company = $this->loadCompanyWithPickups(
+            (int) $request->company_id,
+            $request->period_start,
+            $request->period_end
+        );
+
+        $pickups = $company->pickups->sortBy(['pickup_date', 'updated_at'])->values();
+        $organic = round((float) $pickups->sum('organic_weight'), 1);
+        $anorganic = round((float) $pickups->sum('anorganic_weight'), 1);
+        $residue = round((float) $pickups->sum('residue_weight'), 1);
+        $trashBags = (int) $pickups->sum('trash_bag_count');
+
+        return response()->json([
+            'pickup_count' => $pickups->count(),
+            'photo_count'  => $pickups->filter(fn ($p) => (bool) $p->evidence_pickup_path)->count(),
+            'totals'       => [
+                'organic'    => $organic,
+                'anorganic'  => $anorganic,
+                'residue'    => $residue,
+                'total'      => round($organic + $anorganic + $residue, 1),
+                'trash_bags' => $trashBags,
+            ],
+            'pickups' => $pickups->map(fn ($p) => [
+                'id'               => $p->id,
+                'pickup_date'      => Carbon::parse($p->pickup_date)->format('d/m/Y'),
+                'is_sunday'        => Carbon::parse($p->pickup_date)->isSunday(),
+                'time'             => $p->updated_at?->format('H.i') ?? '-',
+                'plate'            => ($p->vehicle ?? $p->cleanup?->vehicle)?->license_plate ?? '-',
+                'organic_weight'   => round((float) ($p->organic_weight ?? 0), 1),
+                'anorganic_weight' => round((float) ($p->anorganic_weight ?? 0), 1),
+                'residue_weight'   => round((float) ($p->residue_weight ?? 0), 1),
+                'netto'            => round((float) (($p->organic_weight ?? 0) + ($p->anorganic_weight ?? 0) + ($p->residue_weight ?? 0)), 1),
+                'trash_bag_count'  => (int) ($p->trash_bag_count ?? 0),
+                'has_photo'        => (bool) $p->evidence_pickup_path,
+                'photo_url'        => $p->evidence_pickup_path ? '/storage/' . ltrim($p->evidence_pickup_path, '/') : null,
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * POST /admin/invoices/preview — stream PDF pratinjau sebelum invoice disimpan.
+     */
+    public function preview(Request $request)
+    {
+        $this->validateInvoicePayload($request, checkUniqueNumber: false);
+        [$waste, $wasteErrors] = $this->parseWasteInput($request);
+        if ($wasteErrors !== []) {
+            return response()->json(['errors' => $wasteErrors, 'message' => collect($wasteErrors)->first()], 422);
         }
 
-        $company = Company::with(['pickups' => function ($q) use ($request) {
-            $q->where('status', 'completed')
-              ->whereBetween('pickup_date', [$request->period_start, $request->period_end]);
-        }])->findOrFail($request->company_id);
+        $company = $this->loadCompanyWithPickups(
+            (int) $request->company_id,
+            $request->period_start,
+            $request->period_end
+        );
+
+        // Terapkan perubahan sementara pada instance memory (tanpa menyimpan ke database).
+        $previewCompany = clone $company;
+        $previewCompany->setRelation('pickups', $company->pickups);
+        foreach (['legal_name', 'representative_name', 'representative_title'] as $field) {
+            if ($request->filled($field)) {
+                $previewCompany->{$field} = $request->input($field);
+            }
+        }
+
+        $previewInvoice = new Invoice([
+            'company_id'       => $company->id,
+            'invoice_number'   => $request->invoice_number,
+            'period_start'     => $request->period_start,
+            'period_end'       => $request->period_end,
+            'due_date'         => $request->due_date,
+            'amount'           => $request->amount,
+            'status'           => 'unpaid',
+            'notes'            => $request->notes,
+            'waste_categories' => $waste ?: null,
+        ]);
+        $previewInvoice->created_at = now();
+
+        $pdf = $this->generatePdf($previewInvoice, $previewCompany);
+
+        return response($pdf->output(), 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="preview-invoice-' . preg_replace('/\D+/', '', (string) $request->invoice_number) . '.pdf"',
+        ]);
+    }
+
+    /**
+     * POST /admin/invoices — simpan invoice + generate PDF
+     */
+    public function store(Request $request)
+    {
+        $this->validateInvoicePayload($request, checkUniqueNumber: true);
+        [$waste, $wasteErrors] = $this->parseWasteInput($request);
+        if ($wasteErrors !== []) {
+            return back()->withErrors($wasteErrors)->withInput();
+        }
+
+        $company = $this->loadCompanyWithPickups(
+            (int) $request->company_id,
+            $request->period_start,
+            $request->period_end
+        );
 
         $company->update($request->only('legal_name', 'representative_name', 'representative_title'));
         $invoiceNumber = $request->invoice_number;
@@ -168,10 +240,11 @@ class InvoiceController extends Controller
     {
         try {
             $invoice->load('company');
-            $company = $invoice->company->load(['pickups' => function ($q) use ($invoice) {
-                $q->where('status', 'completed')
-                  ->whereBetween('pickup_date', [$invoice->period_start, $invoice->period_end]);
-            }]);
+            $company = $this->loadCompanyWithPickups(
+                $invoice->company_id,
+                $invoice->period_start->toDateString(),
+                $invoice->period_end->toDateString()
+            );
 
             $pdf = $this->generatePdf($invoice, $company);
             // Sanitize: ganti / dengan - agar valid sebagai nama file
@@ -349,10 +422,11 @@ class InvoiceController extends Controller
         }
 
         $invoice->load('company');
-        $company = $invoice->company->load(['pickups' => function ($q) use ($invoice) {
-            $q->where('status', 'completed')
-              ->whereBetween('pickup_date', [$invoice->period_start, $invoice->period_end]);
-        }]);
+        $company = $this->loadCompanyWithPickups(
+            $invoice->company_id,
+            $invoice->period_start->toDateString(),
+            $invoice->period_end->toDateString()
+        );
 
         $pdf = $this->generatePdf($invoice, $company);
         // Sanitize: ganti / dengan - agar valid sebagai nama file download
@@ -420,6 +494,72 @@ class InvoiceController extends Controller
     }
 
     // ─── HELPER ──────────────────────────────────────────────────────────────
+
+    private function validateInvoicePayload(Request $request, bool $checkUniqueNumber): void
+    {
+        $numberRules = ['required', 'regex:/^\d+$/'];
+        if ($checkUniqueNumber) {
+            $numberRules[] = 'unique:invoices,invoice_number';
+        }
+
+        $request->validate([
+            'company_id'           => 'required|exists:companies,id',
+            'period_start'         => 'required|date',
+            'period_end'           => 'required|date|after_or_equal:period_start',
+            'due_date'             => 'required|date',
+            'amount'               => 'required|numeric|min:0',
+            'notes'                => 'nullable|string|max:1000',
+            'wa_send_at'           => 'nullable|date',
+            'invoice_number'       => $numberRules,
+            'legal_name'           => 'nullable|string|max:255',
+            'representative_name'  => 'nullable|string|max:255',
+            'representative_title' => 'nullable|string|max:255',
+            'waste'                => 'nullable|array',
+            'waste.*.total'        => 'nullable|numeric|min:0',
+            'waste.*.recycled'     => 'nullable|numeric|min:0',
+        ], [
+            'invoice_number.unique' => 'Nomor invoice ini sudah dipakai.',
+            'invoice_number.regex'  => 'Nomor invoice berupa angka saja.',
+        ]);
+    }
+
+    /**
+     * Parse optional sorted-waste breakdown for Berita Acara Berat Sampah; returns [$waste, $errors].
+     */
+    private function parseWasteInput(Request $request): array
+    {
+        $waste = [];
+        $errors = [];
+        foreach (Invoice::WASTE_CATEGORIES as $key => $label) {
+            $row = $request->input("waste.{$key}", []);
+            if (($row['total'] ?? '') === '' || $row['total'] === null) {
+                continue;
+            }
+            $total = (float) $row['total'];
+            $recycled = (float) ($row['recycled'] ?? 0);
+            if ($recycled > $total) {
+                $errors["waste.{$key}.recycled"] = "{$label}: berat didaur ulang melebihi total.";
+                continue;
+            }
+            $waste[$key] = ['total' => $total, 'recycled' => $recycled];
+        }
+
+        return [$waste, $errors];
+    }
+
+    private function loadCompanyWithPickups(int $companyId, string $periodStart, string $periodEnd): Company
+    {
+        $start = Carbon::parse($periodStart)->toDateString();
+        $end = Carbon::parse($periodEnd)->toDateString();
+
+        return Company::with(['pickups' => function ($q) use ($start, $end) {
+            $q->where('status', 'completed')
+              ->whereBetween('pickup_date', [$start, $end])
+              ->with(['vehicle:id,license_plate', 'cleanup:id,vehicle_id', 'cleanup.vehicle:id,license_plate'])
+              ->orderBy('pickup_date')
+              ->orderBy('updated_at');
+        }])->findOrFail($companyId);
+    }
 
     /**
      * The PR's monthly package for the mitra: invoice, BAPP, berita acara berat, logbook penimbangan and photos.

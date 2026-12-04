@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import React, { useState, useEffect, useCallback } from 'react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Menu, Package, RefreshCw, X } from 'lucide-react';
 import CleanUPSidebar from '@/Components/CleanUPSidebar';
 import AbsensiFloatingButton from '@/Components/AbsensiFloatingButton';
 import {
@@ -102,12 +103,13 @@ export default function Sync({ auth }: Props) {
                             className="p-2 -ml-1.5 text-gray-600 hover:text-green-600 md:hidden focus:outline-none rounded-xl hover:bg-gray-100/70 transition-colors" 
                             aria-label="Buka Menu"
                         >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                            <Menu className="w-5 h-5" />
                         </button>
                         <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight truncate">Sinkronisasi Data Manual</h2>
                     </div>
-                    <Link href={route('cleanup.dashboard')} className="text-xs font-bold px-3 py-1.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 shadow-xs shrink-0">
-                        ← Jadwal
+                    <Link href={route('cleanup.dashboard')} className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 shadow-xs shrink-0">
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Jadwal</span>
                     </Link>
                 </header>
 
@@ -115,7 +117,9 @@ export default function Sync({ auth }: Props) {
                     {statusMsg && (
                         <div className={`p-4 rounded-xl text-sm font-semibold flex justify-between ${statusMsg.type === 'ok' ? 'bg-green-50 text-green-800 border border-green-200' : statusMsg.type === 'err' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200'}`}>
                             <span>{statusMsg.text}</span>
-                            <button onClick={() => setStatusMsg(null)} className="ml-2 font-bold text-gray-400">✕</button>
+                            <button onClick={() => setStatusMsg(null)} className="ml-2 text-gray-400 hover:text-gray-600" aria-label="Tutup">
+                                <X className="w-4 h-4" />
+                            </button>
                         </div>
                     )}
 
@@ -132,8 +136,9 @@ export default function Sync({ auth }: Props) {
                             <div className="font-extrabold text-lg text-gray-900 mt-0.5">{records.length} Item</div>
                         </div>
                         <div className="col-span-2 sm:col-span-1 bg-white p-4 rounded-2xl border border-gray-100 shadow-xs flex items-center">
-                            <button onClick={() => refreshCsrfToken().then(() => alert('Sesi token berhasil diperbarui!'))} className="w-full py-2 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 rounded-xl border border-gray-200">
-                                🔄 Cek Sesi Server
+                            <button onClick={() => refreshCsrfToken().then(() => alert('Sesi token berhasil diperbarui!'))} className="w-full py-2 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 rounded-xl border border-gray-200 inline-flex items-center justify-center gap-1.5">
+                                <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Cek Sesi Server</span>
                             </button>
                         </div>
                     </div>
@@ -151,7 +156,7 @@ export default function Sync({ auth }: Props) {
                         <div className="bg-white p-8 text-center rounded-2xl border border-gray-100 text-gray-500 text-sm">Memuat antrean...</div>
                     ) : records.length === 0 ? (
                         <div className="bg-white p-8 text-center rounded-2xl border border-dashed border-gray-200">
-                            <div className="text-3xl mb-2">✨</div>
+                            <CheckCircle2 className="w-9 h-9 text-emerald-500 mx-auto mb-2" />
                             <h4 className="font-bold text-gray-800 text-sm">Semua Data Sudah Tersinkronkan</h4>
                             <p className="text-xs text-gray-400 mt-1">Tidak ada data penjemputan tertunda di HP.</p>
                         </div>
@@ -166,8 +171,9 @@ export default function Sync({ auth }: Props) {
                                         </div>
                                         <div className="text-xs text-gray-500 flex flex-wrap gap-2 items-center">
                                             {item.trash_bag_count && Number(item.trash_bag_count) > 0 && (
-                                                <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                                                    📦 {item.trash_bag_count} Trashbag
+                                                <span className="inline-flex items-center gap-1 font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+                                                    <Package className="w-3.5 h-3.5" />
+                                                    <span>{item.trash_bag_count} Trashbag</span>
                                                 </span>
                                             )}
                                             {(Number(item.organic_weight || 0) > 0 || Number(item.anorganic_weight || 0) > 0 || Number(item.residue_weight || 0) > 0) ? (
@@ -181,7 +187,7 @@ export default function Sync({ auth }: Props) {
                                             )}
                                         </div>
                                         {item.lastError && (
-                                            <p className="text-[11px] text-red-600 bg-red-50 p-1.5 rounded">⚠ {item.lastError}</p>
+                                            <p className="text-[11px] text-red-600 bg-red-50 p-1.5 rounded flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> <span>{item.lastError}</span></p>
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2 self-end sm:self-auto">

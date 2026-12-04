@@ -1,10 +1,23 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import axios from 'axios';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Link } from '@inertiajs/react';
 import LiveTrackingMap, { MapMarker } from '@/Components/LiveTrackingMap';
 import MonitoringCompanyDetailModal from './MonitoringCompanyDetailModal';
-import { MapPin, Truck, Building2, RefreshCw, Search, CheckCircle2, Clock, Navigation, ArrowUpRight, Download } from 'lucide-react';
+import {
+    AlertCircle,
+    ArrowUpRight,
+    Check,
+    CheckCircle2,
+    Clock,
+    Download,
+    MapPin,
+    Navigation,
+    Radio,
+    RefreshCw,
+    Search,
+    Truck,
+    X,
+} from 'lucide-react';
 
 interface Driver {
     id: number;
@@ -68,18 +81,21 @@ interface PickupRow {
 }
 
 const PICKUP_STATUS: Record<PickupRow['status'], { label: string; cls: string }> = {
-    on_the_way: { label: 'OTW', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-    scheduled: { label: 'Terjadwal', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-    completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-    failed: { label: 'Gagal', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-    missed: { label: 'Terlewat', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+    on_the_way: { label: 'OTW', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+    scheduled: { label: 'Terjadwal', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
+    completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+    failed: { label: 'Gagal', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
+    missed: { label: 'Terlewat', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
 };
 
 // Local (WIB) date, not UTC: toISOString() would roll back a day before 07:00.
 const localToday = () => {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // taste-skill-ignore
 };
+
+const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const buildPopupHtml = (c: CompanyLocation) => {
     let badgeText = 'Tidak Ada Jadwal';
@@ -88,7 +104,7 @@ const buildPopupHtml = (c: CompanyLocation) => {
     let badgeBorder = '#cbd5e1';
 
     if (c.status === 'completed') {
-        badgeText = '✓ Sudah Diambil';
+        badgeText = 'Sudah Diambil';
         badgeBg = '#ecfdf5';
         badgeColor = '#047857';
         badgeBorder = '#a7f3d0';
@@ -99,49 +115,49 @@ const buildPopupHtml = (c: CompanyLocation) => {
         badgeBorder = '#fde68a';
     } else if (c.status === 'scheduled') {
         badgeText = 'Belum Diambil';
-        badgeBg = '#eff6ff';
-        badgeColor = '#1d4ed8';
-        badgeBorder = '#bfdbfe';
+        badgeBg = '#f0f9ff';
+        badgeColor = '#0369a1';
+        badgeBorder = '#bae6fd';
     } else if (c.status === 'failed' || c.status === 'missed') {
-        badgeText = c.status === 'failed' ? '✕ Penjemputan Gagal' : 'Terlewat';
+        badgeText = c.status === 'failed' ? 'Penjemputan Gagal' : 'Terlewat';
         badgeBg = '#fff1f2';
         badgeColor = '#be123c';
         badgeBorder = '#fecdd3';
     }
 
     let detailRows = '';
-    const vehicleInfo = c.vehicle_plate ? ` • ${c.vehicle_name ? `${c.vehicle_name} ` : ''}(${c.vehicle_plate})` : '';
+    const vehicleInfo = c.vehicle_plate ? ` · ${c.vehicle_name ? `${esc(c.vehicle_name)} ` : ''}(${esc(c.vehicle_plate)})` : '';
 
     if (c.status === 'completed') {
         detailRows = `
-            <div style="background: #f8fafc; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 11px; color: #334155; line-height: 1.4;">
-                <div><strong>Driver:</strong> ${c.driver_name || '-'}${vehicleInfo}</div>
-                <div><strong>Total Sampah:</strong> ${c.total_weight} Kg ${c.trash_bag_count > 0 ? `(${c.trash_bag_count} kantong)` : ''}</div>
-                ${c.pickup_time ? `<div><strong>Selesai:</strong> ${c.pickup_time} WIB</div>` : ''}
+            <div style="background: #f4f6ef; border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 11px; color: #334155; line-height: 1.4;">
+                <div><strong>Driver:</strong> ${esc(c.driver_name || '-')}${vehicleInfo}</div>
+                <div><strong>Total Sampah:</strong> ${c.total_weight} kg ${c.trash_bag_count > 0 ? `(${c.trash_bag_count} kantong)` : ''}</div>
+                ${c.pickup_time ? `<div><strong>Selesai:</strong> ${esc(c.pickup_time)} WIB</div>` : ''}
             </div>
         `;
     } else if (c.status === 'on_the_way') {
         detailRows = `
-            <div style="background: #fffbeb; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 11px; color: #92400e; line-height: 1.4;">
-                <div><strong>Driver Bertugas:</strong> ${c.driver_name || 'Armada CleanUP'}${vehicleInfo}</div>
+            <div style="background: #fffbeb; border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 11px; color: #92400e; line-height: 1.4;">
+                <div><strong>Driver Bertugas:</strong> ${esc(c.driver_name || 'Armada CleanUP')}${vehicleInfo}</div>
             </div>
         `;
     }
 
     return `
         <div style="font-family: inherit; font-size: 12px; min-width: 230px; max-width: 290px; padding: 2px;">
-            <div style="font-weight: 800; font-size: 13px; color: #0f172a; line-height: 1.25; margin-bottom: 4px;">${c.company_name}</div>
+            <div style="font-weight: 700; font-size: 13px; color: #10271d; line-height: 1.25; margin-bottom: 4px;">${esc(c.company_name)}</div>
             <div style="margin-bottom: 6px;">
-                <span style="display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 9999px; background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder};">
+                <span style="display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder};">
                     ${badgeText}
                 </span>
             </div>
-            <div style="font-size: 11px; color: #64748b; line-height: 1.35; margin-bottom: 6px;">
-                📍 ${c.address}
+            <div style="font-size: 11px; color: #5f756a; line-height: 1.35; margin-bottom: 6px;">
+                ${esc(c.address)}
             </div>
             ${detailRows}
             <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between;">
-                <button onclick="window.__openMonitoringCompanyDetail && window.__openMonitoringCompanyDetail(${c.id})" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: #059669; background: none; border: none; padding: 0; cursor: pointer;">
+                <button onclick="window.__openMonitoringCompanyDetail && window.__openMonitoringCompanyDetail(${c.id})" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #0c3325; background: none; border: none; padding: 0; cursor: pointer;">
                     Lihat Data Penjemputan &rarr;
                 </button>
             </div>
@@ -158,6 +174,8 @@ export default function MonitoringMap() {
     const [loading, setLoading] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'today' | 'completed' | 'on_the_way' | 'scheduled' | 'none'>('all');
+    const [pickupSearch, setPickupSearch] = useState('');
+    const [pickupStatusFilter, setPickupStatusFilter] = useState<'all' | PickupRow['status']>('all');
     const [focusCoordinate, setFocusCoordinate] = useState<{ lat: number; lng: number } | null>(null);
     const [selectedCompany, setSelectedCompany] = useState<CompanyLocation | null>(null);
 
@@ -174,7 +192,8 @@ export default function MonitoringMap() {
 
     const fetchData = () => {
         setLoading(true);
-        axios.get(route('admin.cleanups.liveLocations'), { params: { date } })
+        axios
+            .get(route('admin.cleanups.liveLocations'), { params: { date } })
             .then((res) => {
                 setCompanies(res.data.companies || []);
                 setDrivers(res.data.cleanups || []);
@@ -191,11 +210,12 @@ export default function MonitoringMap() {
     }, [date]);
 
     const filteredCompanies = useMemo(() => {
+        const q = searchQuery.toLowerCase();
         return companies.filter((c) => {
             const matchesSearch =
-                c.company_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                c.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (c.pic_name && c.pic_name.toLowerCase().includes(searchQuery.toLowerCase()));
+                c.company_name.toLowerCase().includes(q) ||
+                c.address.toLowerCase().includes(q) ||
+                (c.pic_name && c.pic_name.toLowerCase().includes(q));
 
             if (!matchesSearch) return false;
             if (statusFilter === 'all') return true;
@@ -204,24 +224,46 @@ export default function MonitoringMap() {
         });
     }, [companies, searchQuery, statusFilter]);
 
+    const filteredPickups = useMemo(() => {
+        const q = pickupSearch.trim().toLowerCase();
+        return pickups.filter((p) => {
+            if (pickupStatusFilter !== 'all' && p.status !== pickupStatusFilter) {
+                return false;
+            }
+            if (!q) return true;
+            const haystack = [
+                p.company_name ?? '',
+                p.address ?? '',
+                p.crew.join(' '),
+                p.vehicle_plate ?? '',
+                p.note ?? '',
+            ]
+                .join(' ')
+                .toLowerCase();
+            return haystack.includes(q);
+        });
+    }, [pickups, pickupSearch, pickupStatusFilter]);
+
     const markers = useMemo<MapMarker[]>(() => {
         const list: MapMarker[] = [];
         // Crew GPS is live only: on a past date it would show where they are now, not where they were.
-        if (isToday) drivers.forEach((d) => {
-            if (typeof d.current_lat === 'number' && typeof d.current_lng === 'number') {
-                const isOtw = d.active_task?.status === 'on_the_way';
-                const vPlate = d.vehicle ? ` [${d.vehicle.license_plate}] ${d.vehicle.name}` : '';
-                list.push({
-                    id: `driver-${d.id}`,
-                    lat: d.current_lat,
-                    lng: d.current_lng,
-                    title: `Driver: ${d.name}${vPlate}`,
-                    subtitle: isOtw ? `OTW: ${d.active_task?.company_name}` : `Update: ${d.last_location_at || '-'}`,
-                    type: 'truck',
-                    isOnline: d.is_online,
-                });
-            }
-        });
+        if (isToday) {
+            drivers.forEach((d) => {
+                if (typeof d.current_lat === 'number' && typeof d.current_lng === 'number') {
+                    const isOtw = d.active_task?.status === 'on_the_way';
+                    const vPlate = d.vehicle ? ` [${d.vehicle.license_plate}] ${d.vehicle.name}` : '';
+                    list.push({
+                        id: `driver-${d.id}`,
+                        lat: d.current_lat,
+                        lng: d.current_lng,
+                        title: `Driver: ${d.name}${vPlate}`,
+                        subtitle: isOtw ? `OTW: ${d.active_task?.company_name}` : `Update: ${d.last_location_at || '-'}`,
+                        type: 'truck',
+                        isOnline: d.is_online,
+                    });
+                }
+            });
+        }
 
         filteredCompanies.forEach((c) => {
             if (typeof c.latitude === 'number' && typeof c.longitude === 'number' && c.latitude !== 0) {
@@ -246,7 +288,12 @@ export default function MonitoringMap() {
     const scheduledCount = companies.filter((c) => c.status === 'scheduled').length;
     const activeDrivers = drivers.filter((d) => d.is_online).length;
     const evidenceCount = pickups.filter((p) => p.evidence_url).length;
-    const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
 
     return (
         <AdminLayout
@@ -255,205 +302,309 @@ export default function MonitoringMap() {
             activeTab="map"
             headerAction={
                 <div className="flex items-center gap-2">
-                <input
-                    type="date"
-                    aria-label="Tanggal penjemputan"
-                    value={date}
-                    max={localToday()}
-                    onChange={(e) => e.target.value && setDate(e.target.value)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20"
-                />
-                <button
-                    onClick={fetchData}
-                    disabled={loading}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/80 rounded-xl shadow-2xs transition-colors disabled:opacity-50"
-                >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
-                    <span>Perbarui Data</span>
-                </button>
+                    <input
+                        type="date"
+                        aria-label="Tanggal penjemputan"
+                        value={date}
+                        max={localToday()}
+                        onChange={(e) => e.target.value && setDate(e.target.value)}
+                        className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-semibold text-ink bg-white focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep"
+                    />
+                    <button
+                        type="button"
+                        onClick={fetchData}
+                        disabled={loading}
+                        className="adm-btn adm-btn-outline adm-btn-sm"
+                    >
+                        <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-deep' : ''}`} aria-hidden="true" />
+                        <span>Perbarui Data</span>
+                    </button>
                 </div>
             }
         >
             <div className="space-y-6">
                 {/* 1. Metric Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs">
-                        <div className="text-[10px] font-bold text-slate-400 uppercase">Total Mitra</div>
-                        <div className="text-xl font-extrabold text-slate-900 mt-1">{companies.length}</div>
-                        <div className="text-[11px] text-slate-400">Titik lokasi</div>
+                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
+                        <div className="text-xs font-medium text-slate-500">Total Mitra</div>
+                        <div className="text-2xl font-bold text-ink tabular-nums mt-1">{companies.length}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">Titik lokasi</div>
                     </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs">
-                        <div className="text-[10px] font-bold text-emerald-600 uppercase">Selesai</div>
-                        <div className="text-xl font-extrabold text-emerald-700 mt-1">{completedCount}</div>
-                        <div className="text-[11px] text-emerald-600">Sudah diambil</div>
+                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Selesai</span>
+                        </div>
+                        <div className="text-2xl font-bold text-emerald-800 tabular-nums mt-1">{completedCount}</div>
+                        <div className="text-xs text-emerald-700 mt-0.5">Sudah diambil</div>
                     </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs">
-                        <div className="text-[10px] font-bold text-amber-600 uppercase">🟡 OTW</div>
-                        <div className="text-xl font-extrabold text-amber-700 mt-1">{otwCount}</div>
-                        <div className="text-[11px] text-amber-600">Menuju lokasi</div>
+                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                            <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>OTW</span>
+                        </div>
+                        <div className="text-2xl font-bold text-amber-800 tabular-nums mt-1">{otwCount}</div>
+                        <div className="text-xs text-amber-700 mt-0.5">Menuju lokasi</div>
                     </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs">
-                        <div className="text-[10px] font-bold text-blue-600 uppercase">🔵 Terjadwal</div>
-                        <div className="text-xl font-extrabold text-blue-700 mt-1">{scheduledCount}</div>
-                        <div className="text-[11px] text-blue-600">{isToday ? 'Hari ini' : dateLabel}</div>
+                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-sky-700">
+                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Terjadwal</span>
+                        </div>
+                        <div className="text-2xl font-bold text-sky-800 tabular-nums mt-1">{scheduledCount}</div>
+                        <div className="text-xs text-sky-700 mt-0.5">{isToday ? 'Hari ini' : dateLabel}</div>
                     </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">Armada Online</div>
-                        <div className="text-xl font-extrabold text-slate-900 mt-1">{activeDrivers} Driver</div>
-                        <div className="text-[11px] text-slate-400">{isToday ? 'GPS terhubung' : 'Posisi kru hanya untuk hari ini'}</div>
+                    <div className="bg-white rounded-md p-4 border border-slate-200/80 col-span-2 sm:col-span-1">
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                            <Truck className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Armada Online</span>
+                        </div>
+                        <div className="text-2xl font-bold text-ink tabular-nums mt-1">{activeDrivers} Driver</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{isToday ? 'GPS terhubung' : 'Posisi kru hari ini'}</div>
                     </div>
                 </div>
 
-                {/* 2. Filter & Search Bar */}
-                <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                {/* 2. Map Search & Filter Bar */}
+                <search className="bg-white rounded-md p-4 border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="relative flex-1 max-w-md">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <label htmlFor="map-company-search" className="sr-only">Cari mitra di peta</label>
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                         <input
-                            type="text"
-                            placeholder="Cari nama mitra, PIC, atau alamat..."
+                            id="map-company-search"
+                            type="search"
+                            placeholder="Cari nama mitra, PIC, atau alamat di peta..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                            className="w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-slate-200 bg-slate-50 text-ink placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep transition-colors"
                         />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                aria-label="Hapus pencarian peta"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-ink rounded"
+                            >
+                                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                        )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                        <button
-                            onClick={() => setStatusFilter('all')}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${statusFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                        >
-                            Semua ({companies.length})
-                        </button>
-                        <button
-                            onClick={() => setStatusFilter('today')}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${statusFilter === 'today' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
-                        >
-                            Berjadwal ({companies.filter((c) => c.status !== 'none').length})
-                        </button>
-                        <button
-                            onClick={() => setStatusFilter('completed')}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${statusFilter === 'completed' ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
-                        >
-                            Selesai ({completedCount})
-                        </button>
-                        <button
-                            onClick={() => setStatusFilter('on_the_way')}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${statusFilter === 'on_the_way' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}`}
-                        >
-                            🟡 OTW ({otwCount})
-                        </button>
-                        <button
-                            onClick={() => setStatusFilter('scheduled')}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${statusFilter === 'scheduled' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'}`}
-                        >
-                            🔵 Belum ({scheduledCount})
-                        </button>
-                        <button
-                            onClick={() => setStatusFilter('none')}
-                            className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${statusFilter === 'none' ? 'bg-slate-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
-                        >
-                            ⚪ Tanpa Jadwal
-                        </button>
+                    <div className="adm-seg" role="group" aria-label="Filter status peta">
+                        {(
+                            [
+                                ['all', 'Semua', companies.length],
+                                ['today', 'Berjadwal', companies.filter((c) => c.status !== 'none').length],
+                                ['completed', 'Selesai', completedCount],
+                                ['on_the_way', 'OTW', otwCount],
+                                ['scheduled', 'Belum', scheduledCount],
+                                ['none', 'Tanpa Jadwal', companies.filter((c) => c.status === 'none').length],
+                            ] as const
+                        ).map(([key, label, count]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => setStatusFilter(key)}
+                                aria-pressed={statusFilter === key}
+                                className="adm-seg-item"
+                            >
+                                {label} <span className="adm-seg-count">{count}</span>
+                            </button>
+                        ))}
                     </div>
-                </div>
+                </search>
 
                 {/* 3. Map & Partner List Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div className="lg:col-span-8 bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs space-y-3">
+                    <div className="lg:col-span-8 bg-white rounded-md p-4 border border-slate-200/80 space-y-3">
                         <div className="flex items-center justify-between px-1">
-                            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                                <MapPin className="w-4 h-4 text-emerald-600" />
-                                Peta Kru & Mitra Kabupaten Jember
+                            <span className="text-sm font-semibold text-ink flex items-center gap-2">
+                                <MapPin className="w-4 h-4 text-green-deep" aria-hidden="true" />
+                                <span>Peta Kru &amp; Mitra Kabupaten Jember</span>
                             </span>
-                            <span className="text-[11px] text-slate-400">Klik titik untuk detail penjemputan</span>
+                            <span className="text-xs text-slate-500">Klik titik untuk detail penjemputan</span>
                         </div>
                         <div className="rounded-md overflow-hidden border border-slate-200">
                             <LiveTrackingMap markers={markers} height="540px" focusCoordinate={focusCoordinate} />
                         </div>
                     </div>
 
-                    <div className="lg:col-span-4 bg-white rounded-md p-5 border border-slate-200/80 shadow-2xs space-y-3">
+                    <div className="lg:col-span-4 bg-white rounded-md p-5 border border-slate-200/80 space-y-3">
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <span className="text-sm font-extrabold text-slate-900">Daftar Titik Mitra</span>
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
+                            <span className="text-sm font-semibold text-ink">Daftar Titik Mitra</span>
+                            <span className="px-2 py-0.5 rounded-md bg-paper border border-slate-200/70 text-ink text-xs font-semibold tabular-nums">
                                 {filteredCompanies.length}
                             </span>
                         </div>
-                        <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+                        <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
                             {filteredCompanies.length > 0 ? (
                                 filteredCompanies.map((c) => (
-                                    <div key={c.id} className="p-3 rounded-md border border-slate-100 bg-slate-50/50 hover:bg-emerald-50/20 text-xs space-y-2 transition-all">
+                                    <div
+                                        key={c.id}
+                                        className="p-3 rounded-md border border-slate-200/70 bg-paper/50 hover:bg-paper text-xs space-y-2 transition-colors"
+                                    >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <div className="font-bold text-slate-900 truncate">{c.company_name}</div>
-                                                <div className="text-[11px] text-slate-400 truncate">📍 {c.address}</div>
+                                                <div className="font-semibold text-ink truncate">{c.company_name}</div>
+                                                <div className="text-xs text-slate-500 truncate flex items-center gap-1 mt-0.5">
+                                                    <MapPin className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                                                    <span className="truncate">{c.address}</span>
+                                                </div>
                                             </div>
-                                            <span className={`shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                                                c.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                                                c.status === 'on_the_way' ? 'bg-amber-50 text-amber-700 border border-amber-200 animate-pulse' :
-                                                c.status === 'scheduled' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
-                                                'bg-slate-100 text-slate-500'
-                                            }`}>
-                                                {c.status === 'completed' ? '✓ Selesai' : c.status === 'on_the_way' ? 'OTW' : c.status === 'scheduled' ? 'Terjadwal' : 'Tanpa Jadwal'}
+                                            <span
+                                                className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md border ${
+                                                    c.status === 'completed'
+                                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                        : c.status === 'on_the_way'
+                                                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                                        : c.status === 'scheduled'
+                                                        ? 'bg-sky-50 text-sky-800 border-sky-200'
+                                                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                                                }`}
+                                            >
+                                                {c.status === 'completed' && <Check className="w-3 h-3" aria-hidden="true" />}
+                                                <span>
+                                                    {c.status === 'completed'
+                                                        ? 'Selesai'
+                                                        : c.status === 'on_the_way'
+                                                        ? 'OTW'
+                                                        : c.status === 'scheduled'
+                                                        ? 'Terjadwal'
+                                                        : 'Tanpa Jadwal'}
+                                                </span>
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60">
                                             {typeof c.latitude === 'number' && typeof c.longitude === 'number' && c.latitude !== 0 ? (
                                                 <button
-                                                    onClick={() => { setFocusCoordinate({ lat: c.latitude!, lng: c.longitude! }); window.scrollTo({ top: 140, behavior: 'smooth' }); }}
-                                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-emerald-700"
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setFocusCoordinate({ lat: c.latitude!, lng: c.longitude! });
+                                                        window.scrollTo({ top: 140, behavior: 'smooth' });
+                                                    }}
+                                                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-green-deep"
                                                 >
-                                                    <Navigation className="w-3 h-3 text-emerald-600" />
+                                                    <Navigation className="w-3.5 h-3.5 text-green-deep" aria-hidden="true" />
                                                     <span>Fokus di Peta</span>
                                                 </button>
                                             ) : (
-                                                <span className="text-[10px] text-amber-600 font-semibold italic">GPS Belum Terdeteksi</span>
+                                                <span className="text-xs text-amber-700 font-medium">GPS Belum Diatur</span>
                                             )}
                                             <button
+                                                type="button"
                                                 onClick={() => setSelectedCompany(c)}
-                                                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-800"
+                                                className="inline-flex items-center gap-1 text-xs font-semibold text-green-deep hover:underline"
                                             >
                                                 <span>Detail Data</span>
-                                                <ArrowUpRight className="w-3 h-3" />
+                                                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                                             </button>
                                         </div>
                                     </div>
                                 ))
                             ) : (
-                                <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">Tidak ada mitra ditemukan</div>
+                                <div className="p-6 text-center text-xs text-slate-500 bg-paper rounded-md border border-slate-200/70">
+                                    Tidak ada mitra ditemukan
+                                </div>
                             )}
                         </div>
                     </div>
                 </div>
 
-                {/* 4. Pickups on the chosen date */}
-                <div className="bg-white rounded-md border border-slate-200/80 shadow-2xs overflow-hidden">
-                    <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                {/* 4. Pickups on the chosen date — with search & status filter */}
+                <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-sm font-bold text-slate-900">Penjemputan {dateLabel}</h2>
-                            <p className="text-xs text-slate-400 font-medium mt-0.5">
-                                {pickups.length} penjemputan · {pickups.filter((p) => p.status === 'completed').length} selesai
+                            <h2 className="text-sm font-semibold text-ink">Penjemputan {dateLabel}</h2>
+                            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                                Menampilkan {filteredPickups.length} dari {pickups.length} penjemputan · {pickups.filter((p) => p.status === 'completed').length} selesai
                             </p>
                         </div>
-                        {evidenceCount > 0 && (
-                            <a
-                                href={route('admin.monitoring.evidence', { date })}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
-                            >
-                                <Download className="w-3.5 h-3.5" />
-                                <span>Unduh Bukti ({evidenceCount})</span>
-                            </a>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {evidenceCount > 0 && (
+                                <a
+                                    href={route('admin.monitoring.evidence', { date })}
+                                    className="adm-btn adm-btn-outline adm-btn-sm"
+                                >
+                                    <Download className="w-3.5 h-3.5 text-green-deep" aria-hidden="true" />
+                                    <span>Unduh Bukti ({evidenceCount})</span>
+                                </a>
+                            )}
+                        </div>
                     </div>
+
+                    {/* Pickup Search & Status Filter Toolbar */}
+                    {pickups.length > 0 && (
+                        <div className="px-5 py-3 bg-paper/60 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div className="relative flex-1 max-w-md">
+                                <label htmlFor="pickup-search" className="sr-only">Cari penjemputan</label>
+                                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                                <input
+                                    id="pickup-search"
+                                    type="search"
+                                    placeholder="Cari penjemputan (mitra, alamat, kru, plat nomor, catatan)..."
+                                    value={pickupSearch}
+                                    onChange={(e) => setPickupSearch(e.target.value)}
+                                    className="w-full h-9 pl-9 pr-9 text-xs sm:text-sm rounded-lg border border-slate-200 bg-white text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep transition-colors"
+                                />
+                                {pickupSearch && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setPickupSearch('')}
+                                        aria-label="Hapus pencarian penjemputan"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-ink rounded"
+                                    >
+                                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="adm-seg" role="group" aria-label="Filter status penjemputan">
+                                {(
+                                    [
+                                        ['all', 'Semua', pickups.length],
+                                        ['completed', 'Selesai', pickups.filter((p) => p.status === 'completed').length],
+                                        ['on_the_way', 'OTW', pickups.filter((p) => p.status === 'on_the_way').length],
+                                        ['scheduled', 'Terjadwal', pickups.filter((p) => p.status === 'scheduled').length],
+                                        ['failed', 'Gagal', pickups.filter((p) => p.status === 'failed').length],
+                                        ['missed', 'Terlewat', pickups.filter((p) => p.status === 'missed').length],
+                                    ] as const
+                                ).map(([key, label, count]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => setPickupStatusFilter(key)}
+                                        aria-pressed={pickupStatusFilter === key}
+                                        className="adm-seg-item"
+                                    >
+                                        {label} <span className="adm-seg-count">{count}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {pickups.length === 0 ? (
-                        <div className="p-10 text-center text-xs text-slate-400">Tidak ada penjemputan pada tanggal ini.</div>
+                        <div className="p-10 text-center text-sm text-slate-500">Tidak ada penjemputan pada tanggal ini.</div>
+                    ) : filteredPickups.length === 0 ? (
+                        <div className="p-10 text-center space-y-2">
+                            <p className="text-sm font-medium text-ink">Tidak ada penjemputan yang cocok dengan pencarian.</p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPickupSearch('');
+                                    setPickupStatusFilter('all');
+                                }}
+                                className="adm-btn adm-btn-outline adm-btn-sm"
+                            >
+                                Reset Filter Penjemputan
+                            </button>
+                        </div>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
+                            <table className="min-w-full divide-y divide-slate-100 text-left text-sm">
                                 <thead>
-                                    <tr className="bg-slate-50/75 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                                    <tr className="bg-slate-50/80 border-b border-slate-100">
                                         <th className="px-5 py-3">Mitra</th>
                                         <th className="px-5 py-3">Status</th>
-                                        <th className="px-5 py-3">Tim</th>
+                                        <th className="px-5 py-3">Tim &amp; Armada</th>
                                         <th className="px-5 py-3 text-right">Berat</th>
                                         <th className="px-5 py-3">Jam</th>
                                         <th className="px-5 py-3">Bukti</th>
@@ -461,53 +612,70 @@ export default function MonitoringMap() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                    {pickups.map((p) => {
+                                    {filteredPickups.map((p) => {
                                         const st = PICKUP_STATUS[p.status] ?? PICKUP_STATUS.missed;
                                         const company = companies.find((c) => c.id === p.company_id);
                                         return (
-                                            <tr key={p.id} className="hover:bg-slate-50/70">
-                                                <td className="px-5 py-3 min-w-[200px]">
-                                                    <div className="font-bold text-slate-900">
-                                                        {p.company_name ?? '-'}
-                                                        {p.is_backup && <span className="ml-1.5 text-[10px] font-bold text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded">Cadangan</span>}
+                                            <tr key={p.id} className="hover:bg-paper/50 transition-colors">
+                                                <td className="px-5 py-3.5 min-w-[200px]">
+                                                    <div className="font-semibold text-ink">
+                                                        {p.company_name ?? '—'}
+                                                        {p.is_backup && (
+                                                            <span className="ml-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                                                                Cadangan
+                                                            </span>
+                                                        )}
                                                     </div>
-                                                    <div className="text-[11px] text-slate-400 truncate max-w-[280px]">{p.address}</div>
+                                                    <div className="text-xs text-slate-500 truncate max-w-[280px]">{p.address}</div>
                                                 </td>
-                                                <td className="px-5 py-3">
-                                                    <span className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${st.cls}`}>{st.label}</span>
-                                                    {p.note && <div className="text-[11px] text-slate-500 mt-1 max-w-[200px]">{p.note}</div>}
+                                                <td className="px-5 py-3.5">
+                                                    <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md border ${st.cls}`}>
+                                                        {st.label}
+                                                    </span>
+                                                    {p.note && <div className="text-xs text-slate-500 mt-1 max-w-[220px]">{p.note}</div>}
                                                 </td>
-                                                <td className="px-5 py-3 min-w-[160px]">
-                                                    <div className="font-semibold text-slate-800">{p.crew.length ? p.crew.join(', ') : '-'}</div>
-                                                    {p.vehicle_plate && <div className="text-[11px] font-mono text-slate-500">{p.vehicle_plate}</div>}
+                                                <td className="px-5 py-3.5 min-w-[160px]">
+                                                    <div className="font-medium text-ink">{p.crew.length ? p.crew.join(', ') : '—'}</div>
+                                                    {p.vehicle_plate && <div className="text-xs text-slate-500 tabular-nums">{p.vehicle_plate}</div>}
                                                 </td>
-                                                <td className="px-5 py-3 text-right whitespace-nowrap font-semibold text-slate-800">
-                                                    {p.status === 'completed' ? `${p.total_weight} kg` : '-'}
+                                                <td className="px-5 py-3.5 text-right whitespace-nowrap font-semibold text-ink tabular-nums">
+                                                    {p.status === 'completed' ? `${p.total_weight} kg` : '—'}
                                                 </td>
-                                                <td className="px-5 py-3 whitespace-nowrap text-slate-600">{p.updated_time ?? '-'}</td>
-                                                <td className="px-5 py-3">
+                                                <td className="px-5 py-3.5 whitespace-nowrap text-slate-600 tabular-nums">{p.updated_time ?? '—'}</td>
+                                                <td className="px-5 py-3.5">
                                                     {p.evidence_url ? (
-                                                        <>
-                                                        <a href={p.evidence_url} target="_blank" rel="noopener noreferrer" className="block w-11 h-11 rounded-md overflow-hidden border border-slate-200 hover:ring-2 hover:ring-emerald-500/40" aria-label={`Foto bukti penjemputan ${p.company_name ?? ''}`}>
-                                                            <img src={p.evidence_url} alt="" loading="lazy" className="w-full h-full object-cover" />
-                                                        </a>
-                                                        <a href={p.evidence_url} download className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 hover:text-emerald-800">
-                                                            <Download className="w-3 h-3" />
-                                                            <span>Unduh</span>
-                                                        </a>
-                                                        </>
+                                                        <div className="flex items-center gap-2">
+                                                            <a
+                                                                href={p.evidence_url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="block w-11 h-11 rounded-md overflow-hidden border border-slate-200 hover:ring-2 hover:ring-lime"
+                                                                aria-label={`Foto bukti penjemputan ${p.company_name ?? ''}`}
+                                                            >
+                                                                <img src={p.evidence_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                                                            </a>
+                                                            <a
+                                                                href={p.evidence_url}
+                                                                download
+                                                                className="inline-flex items-center gap-1 text-xs font-semibold text-green-deep hover:underline"
+                                                            >
+                                                                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                                                                <span>Unduh</span>
+                                                            </a>
+                                                        </div>
                                                     ) : (
-                                                        <span className="text-slate-300">-</span>
+                                                        <span className="text-slate-400">—</span>
                                                     )}
                                                 </td>
-                                                <td className="px-5 py-3 text-right whitespace-nowrap">
+                                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
                                                     {company && (
                                                         <button
+                                                            type="button"
                                                             onClick={() => setSelectedCompany(company)}
-                                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-800"
+                                                            className="adm-btn adm-btn-outline adm-btn-sm"
                                                         >
                                                             <span>Detail</span>
-                                                            <ArrowUpRight className="w-3 h-3" />
+                                                            <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                                                         </button>
                                                     )}
                                                 </td>
@@ -518,7 +686,7 @@ export default function MonitoringMap() {
                             </table>
                         </div>
                     )}
-                </div>
+                </section>
             </div>
 
             {/* Modal Detail Data Mitra & Penjemputan */}
@@ -530,9 +698,9 @@ export default function MonitoringMap() {
                     window.scrollTo({ top: 140, behavior: 'smooth' });
                 }}
                 onCoordinatesUpdated={(id, nLat, nLng) => {
-                    setCompanies(prev => prev.map(c => c.id === id ? { ...c, latitude: nLat, longitude: nLng } : c));
+                    setCompanies((prev) => prev.map((c) => (c.id === id ? { ...c, latitude: nLat, longitude: nLng } : c)));
                     if (selectedCompany && selectedCompany.id === id) {
-                        setSelectedCompany(prev => prev ? { ...prev, latitude: nLat, longitude: nLng } : null);
+                        setSelectedCompany((prev) => (prev ? { ...prev, latitude: nLat, longitude: nLng } : null));
                     }
                 }}
             />

@@ -69,6 +69,67 @@ class InvoicePackageTest extends TestCase
         $this->assertSame(1, Invoice::count());
     }
 
+    public function test_pr_can_fetch_pickup_summary_and_preview_pdf_without_saving(): void
+    {
+        Storage::fake('public');
+        $img = imagecreatetruecolor(640, 480);
+        ob_start(); imagejpeg($img); Storage::disk('public')->put('pickups/evidence/sample.jpg', ob_get_clean());
+
+        $pr = User::factory()->create(['role' => 'web_admin']);
+        $coord = User::factory()->create(['role' => 'coordinator']);
+        $c = $this->company();
+
+        Pickup::create([
+            'company_id' => $c->id,
+            'pickup_date' => '2026-11-05',
+            'status' => 'completed',
+            'organic_weight' => 120.5,
+            'anorganic_weight' => 45.0,
+            'residue_weight' => 30.0,
+            'trash_bag_count' => 8,
+            'evidence_pickup_path' => 'pickups/evidence/sample.jpg',
+        ]);
+        Pickup::create([
+            'company_id' => $c->id,
+            'pickup_date' => '2026-11-06',
+            'status' => 'scheduled',
+            'organic_weight' => 99,
+        ]);
+
+        // Coordinator is blocked from invoice endpoints
+        $this->actingAs($coord)->getJson(route('admin.invoices.pickupSummary', [
+            'company_id' => $c->id, 'period_start' => '2026-11-01', 'period_end' => '2026-11-30',
+        ]))->assertForbidden();
+
+        // PR gets accurate aggregated pickup weights and photo count
+        $this->actingAs($pr)->getJson(route('admin.invoices.pickupSummary', [
+            'company_id' => $c->id, 'period_start' => '2026-11-01', 'period_end' => '2026-11-30',
+        ]))
+            ->assertOk()
+            ->assertJsonPath('pickup_count', 1)
+            ->assertJsonPath('photo_count', 1)
+            ->assertJsonPath('totals.organic', 120.5)
+            ->assertJsonPath('totals.anorganic', 45)
+            ->assertJsonPath('totals.residue', 30)
+            ->assertJsonPath('totals.total', 195.5);
+
+        // Preview generates PDF stream without creating an Invoice record
+        $res = $this->actingAs($pr)->post(route('admin.invoices.preview'), [
+            'company_id' => $c->id,
+            'invoice_number' => '204',
+            'period_start' => '2026-11-01',
+            'period_end' => '2026-11-30',
+            'due_date' => '2026-12-14',
+            'amount' => 5200000,
+            'legal_name' => 'PT. Wahana Citra Gemilang',
+        ]);
+
+        $res->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $res->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $res->getContent());
+        $this->assertSame(0, Invoice::count());
+    }
+
     private function company(): Company
     {
         return Company::create([

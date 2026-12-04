@@ -1,6 +1,7 @@
 import { Head, useForm, Link } from '@inertiajs/react';
 import React from 'react';
 import { compressImage } from '@/utils/compressImage';
+import { CheckCircle2 } from 'lucide-react';
 
 interface Props {
     company: {
@@ -35,9 +36,7 @@ export default function AwaitingPayment({ company }: Props) {
                 <div className="bg-white shadow-[0_20px_60px_rgb(0,0,0,0.04)] rounded-[2rem] p-8 sm:p-12 border border-gray-100 text-center">
                     
                     <div className="w-20 h-20 bg-teal-50 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-teal-100">
-                        <svg className="w-10 h-10 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                        <CheckCircle2 className="w-10 h-10 text-teal-600" aria-hidden="true" />
                     </div>
                     
                     <h2 className="text-2xl font-black text-gray-900 mb-2">Pendaftaran Disetujui!</h2>

@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
+import { ImagePlus, Info, Menu } from 'lucide-react';
 import CompanySidebar from '@/Components/CompanySidebar';
 import { compressImage } from '@/utils/compressImage';
 
@@ -88,7 +89,7 @@ export default function Billing({ auth, company }: Props) {
                             onClick={() => setIsSidebarOpen(true)}
                             className="p-2 -ml-2 text-gray-500 hover:text-green-600 md:hidden focus:outline-none"
                         >
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                            <Menu className="w-6 h-6" />
                         </button>
                         <h1 className="text-2xl font-bold tracking-tight text-gray-900 hidden sm:block">Tagihan & Perpanjangan</h1>
                     </div>
@@ -113,9 +114,7 @@ export default function Billing({ auth, company }: Props) {
                                                     <img src={previewUrl} alt="Preview" className="mx-auto h-32 object-contain rounded-lg shadow-sm" />
                                                 </div>
                                             ) : (
-                                                <svg className="mx-auto h-12 w-12 text-gray-400 mb-3" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-                                                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                                </svg>
+                                                <ImagePlus className="mx-auto h-12 w-12 text-gray-400 mb-3" strokeWidth={1.5} />
                                             )}
                                             
                                             <div className="flex text-sm text-gray-600 justify-center">
@@ -157,9 +156,7 @@ export default function Billing({ auth, company }: Props) {
                         {/* Payment Info Card */}
                         <div className="md:col-span-3 bg-blue-50/50 rounded-3xl p-8 border border-blue-100 flex items-start space-x-4">
                             <div className="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
+                                <Info className="w-5 h-5 text-blue-600" />
                             </div>
                             <div>
                                 <h4 className="text-lg font-bold text-blue-900">Informasi Pembayaran Rekening</h4>

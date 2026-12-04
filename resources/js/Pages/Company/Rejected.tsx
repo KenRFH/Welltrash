@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import React from 'react';
+import { AlertTriangle, Eye, RefreshCw } from 'lucide-react';
 
 interface Props {
     company: {
@@ -40,9 +41,7 @@ export default function Rejected({ company }: Props) {
                     
                     {/* Icon */}
                     <div className="w-24 h-24 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-sm border" style={{ backgroundColor: '#FFF5F5', borderColor: '#FFE5E5' }}>
-                        <svg className="w-12 h-12" style={{ color: '#EF4444' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
+                        <AlertTriangle className="w-12 h-12 text-rose-500" aria-hidden="true" />
                     </div>
                     
                     <h2 className="text-3xl sm:text-4xl font-black text-gray-900 mb-4 tracking-tight leading-tight">Pendaftaran <span style={{ color: '#EF4444' }}>Ditolak</span></h2>
@@ -67,7 +66,7 @@ export default function Rejected({ company }: Props) {
                                     rel="noopener noreferrer"
                                     className="group inline-flex items-center px-5 py-3 bg-white text-gray-900 hover:text-[#FE961C] border border-gray-200 hover:border-[#FE961C] rounded-xl font-bold text-sm transition-all shadow-sm"
                                 >
-                                    <svg className="w-5 h-5 mr-3 text-gray-400 group-hover:text-[#FE961C] transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    <Eye className="w-5 h-5 mr-3 text-gray-400 group-hover:text-[#FE961C] transition-colors" aria-hidden="true" />
                                     Lihat Bukti Transfer Refund
                                 </a>
                             </div>
@@ -83,7 +82,7 @@ export default function Rejected({ company }: Props) {
                                 className="w-full flex items-center justify-center px-8 py-4 text-white font-black rounded-2xl shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl disabled:opacity-50 disabled:hover:translate-y-0"
                                 style={{ backgroundColor: '#FE961C' }}
                             >
-                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                <RefreshCw className="w-5 h-5 mr-2" aria-hidden="true" />
                                 Daftar Ulang
                             </button>
                         </form>
