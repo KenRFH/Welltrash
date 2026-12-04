@@ -1,11 +1,11 @@
 {
-  "version_name": "1.5.14",
-  "version_code": 24,
-  "title": "Pembaruan Welltrash v1.5.14 Tersedia",
-  "changelog": "• Direktur, GM & Koordinator: tab Mitra dan Live GPS kini memakai peta & daftar yang sama dengan PR\n• Daftar mitra di Ringkasan dengan total kg dan kantong bulan ini & keseluruhan\n• Status kru online hanya saat sudah absen masuk dan belum absen pulang\n• Riwayat menampilkan kru dan kendaraan yang mengerjakan\n• Termasuk v1.5.13: tampilan manajemen lebih rapi, ukuran aplikasi lebih kecil",
+  "version_name": "1.5.15",
+  "version_code": 25,
+  "title": "Pembaruan Welltrash v1.5.15 Tersedia",
+  "changelog": "• Kartu absen menampilkan tanggal shift: shift malam yang lewat tengah malam tetap tercatat di tanggal mulai shift\n• Termasuk v1.5.14: peta & daftar mitra yang sama dengan PR, status kru online sesuai absen, riwayat menampilkan kru dan kendaraan",
   "apk_url": "https://welltrash.com/downloads/welltrash-cleanup-operator.apk",
   "force_update": false,
-  "release_date": "2026-12-03",
-  "size_bytes": 17888302,
-  "sha256": "160ac324c10438fe6241795f9e33a897a52b36cae590c1e5c40b32b5a2f1c8bb"
+  "release_date": "2026-12-04",
+  "size_bytes": 17888450,
+  "sha256": "79997f34c9541493466bf78de23930339615219acb431d1ba8f453af26efebc9"
 }
