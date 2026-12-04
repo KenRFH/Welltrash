@@ -35,9 +35,7 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
 
         if ($user && $user->role === 'CleanUP') {
-            $attendanceToday = Attendance::where('user_id', $user->id)
-                ->whereDate('date', Carbon::today())
-                ->first();
+            $attendanceToday = Attendance::currentFor($user->id);
         }
 
         return [

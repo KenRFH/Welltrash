@@ -289,6 +289,33 @@ class OperatorApiTest extends TestCase
             ]);
     }
 
+    public function test_night_shift_clocks_out_after_midnight_on_the_same_row(): void
+    {
+        $operator = $this->createOperator();
+        $auth = ['Authorization' => 'Bearer ' . $operator->createToken('test')->plainTextToken];
+
+        $this->travelTo(Carbon::parse('2026-12-03 16:00'));
+        $this->withHeaders($auth)->postJson('/api/operator/attendance/clock-in', ['lat' => -6.2, 'lng' => 106.8])->assertOk();
+
+        $this->travelTo(Carbon::parse('2026-12-04 01:00'));
+        // Still the 3rd's shift: status shows it open and a new clock-in is refused until clock-out.
+        $this->withHeaders($auth)->getJson('/api/operator/attendance/status')
+            ->assertJsonPath('attendance.status', 'incomplete')
+            ->assertJsonPath('attendance.clock_out_at', null);
+        $this->withHeaders($auth)->postJson('/api/operator/attendance/clock-in', ['lat' => -6.2, 'lng' => 106.8])->assertStatus(422);
+
+        $this->withHeaders($auth)->postJson('/api/operator/attendance/clock-out', ['lat' => -6.2, 'lng' => 106.8])
+            ->assertOk()
+            ->assertJsonPath('attendance.status', 'present')
+            ->assertJsonPath('attendance.work_hours', '9.00');
+        $this->assertSame(1, \App\Models\Attendance::count());
+
+        // A clock-out forgotten for longer than a shift no longer blocks the next day's clock-in.
+        $this->travelTo(Carbon::parse('2026-12-05 08:00'));
+        \App\Models\Attendance::create(['user_id' => $operator->id, 'date' => '2026-12-04', 'clock_in_at' => Carbon::parse('2026-12-04 07:00'), 'status' => 'incomplete']);
+        $this->withHeaders($auth)->postJson('/api/operator/attendance/clock-in', ['lat' => -6.2, 'lng' => 106.8])->assertOk();
+    }
+
     public function test_clock_in_and_out_are_pushed_to_hris(): void
     {
         config(['services.hris.url' => 'https://hris.test', 'services.hris.api_key' => 'test-key']);

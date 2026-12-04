@@ -45,6 +45,24 @@ class Attendance extends Model
         'overtime_approved'     => 'boolean',
     ];
 
+    /** Max shift length that may run past midnight; an older unfinished row is a forgotten clock-out, not a shift. */
+    public const OPEN_SHIFT_HOURS = 20;
+
+    /**
+     * The user's current shift row: today's, or an unfinished one (regular or overtime) started within
+     * OPEN_SHIFT_HOURS. Night crews clock in ~16:00 and out after midnight, so "today" alone is not the shift.
+     */
+    public static function currentFor(int $userId): ?self
+    {
+        return static::where('user_id', $userId)
+            ->where(fn ($q) => $q->whereDate('date', now()->toDateString())
+                ->orWhere(fn ($q) => $q->where('clock_in_at', '>=', now()->subHours(self::OPEN_SHIFT_HOURS))
+                    ->where(fn ($q) => $q->whereNull('clock_out_at')
+                        ->orWhere(fn ($q) => $q->whereNotNull('overtime_clock_in_at')->whereNull('overtime_clock_out_at')))))
+            ->latest('clock_in_at')
+            ->first();
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
