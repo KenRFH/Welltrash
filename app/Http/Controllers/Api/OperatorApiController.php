@@ -339,6 +339,7 @@ class OperatorApiController extends Controller
             'status'              => $request->status,
             'cancellation_reason' => $request->status === 'failed' ? $request->cancellation_reason : null,
         ]);
+        $pickup->recordCrew();
 
         if ($request->filled('lat') && $request->filled('lng')) {
             $request->user()->update([
@@ -444,6 +445,7 @@ class OperatorApiController extends Controller
             'trash_bag_count'      => $trashBagCount,
             'evidence_pickup_path' => $evidencePickupPath,
         ], $hasRemainingTrash, $request->input('remaining_trash_note'));
+        $pickup->recordCrew();
 
         return response()->json([
             'success'       => true,
@@ -464,9 +466,10 @@ class OperatorApiController extends Controller
         $pickups = Pickup::with([
                 'company:id,company_name,pic_name,address',
                 'cleanup:id,name',
+                'crew:id,name',
                 'vehicle:id,name,license_plate',
             ])
-            ->where('cleanup_id', $request->user()->id)
+            ->whereRelation('crew', 'users.id', $request->user()->id)
             ->whereIn('status', ['completed', 'failed'])
             ->orderBy('pickup_date', 'desc')
             ->paginate((int) $request->query('per_page', 20));

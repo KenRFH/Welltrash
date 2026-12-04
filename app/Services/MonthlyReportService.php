@@ -46,8 +46,9 @@ class MonthlyReportService
                 ->selectRaw('companies.company_name as name, COUNT(*) as pickups, SUM(' . self::KG . ') as kg')
                 ->orderByDesc('kg')->limit(10)->get(),
             'crew'       => $this->completed($start, $end)
-                ->join('users', 'users.id', '=', 'pickups.cleanup_id')
-                ->groupBy('pickups.cleanup_id', 'users.name')
+                ->join('pickup_crew', 'pickup_crew.pickup_id', '=', 'pickups.id')
+                ->join('users', 'users.id', '=', 'pickup_crew.user_id')
+                ->groupBy('pickup_crew.user_id', 'users.name')
                 ->selectRaw('users.name as name, COUNT(*) as pickups, SUM(' . self::KG . ') as kg')
                 ->orderByDesc('pickups')->get(),
             'people'     => [

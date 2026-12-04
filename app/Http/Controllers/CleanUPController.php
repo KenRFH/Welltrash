@@ -132,6 +132,7 @@ class CleanUPController extends Controller
             'status'              => $request->status,
             'cancellation_reason' => $request->status === 'failed' ? $request->cancellation_reason : null,
         ]);
+        $pickup->recordCrew();
 
         if ($request->filled('lat') && $request->filled('lng')) {
             $cleanup->update([
@@ -263,6 +264,7 @@ class CleanUPController extends Controller
             'trash_bag_count'      => $trashBagCount,
             'evidence_pickup_path' => $evidencePickupPath,
         ], $hasRemainingTrash, $request->input('remaining_trash_note'));
+        $pickup->recordCrew();
 
         $successMessage = $backup
             ? 'Data direkam & tugas backup untuk sisa sampah berhasil dibuat!'
@@ -287,8 +289,8 @@ class CleanUPController extends Controller
     {
         $cleanup = Auth::user();
 
-        $pickups = Pickup::with('company')
-            ->where('cleanup_id', $cleanup->id)
+        $pickups = Pickup::with('company', 'crew:id,name')
+            ->whereRelation('crew', 'users.id', $cleanup->id)
             ->whereIn('status', ['completed', 'failed'])
             ->orderBy('pickup_date', 'desc')
             ->get();
