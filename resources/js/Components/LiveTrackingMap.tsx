@@ -10,7 +10,7 @@ export interface MapMarker {
     subtitle?: string;
     type: 'truck' | 'building' | 'company';
     isOnline?: boolean;
-    status?: 'completed' | 'on_the_way' | 'scheduled' | 'failed' | 'none';
+    status?: 'completed' | 'on_the_way' | 'scheduled' | 'failed' | 'missed' | 'none';
     popupHtml?: string;
 }
 
@@ -38,6 +38,7 @@ const createCompanyIcon = (status: string = 'none') => {
         on_the_way: 'gold',
         scheduled: 'blue',
         failed: 'red',
+        missed: 'red',
         none: 'grey',
     };
     const color = colorMap[status] || 'grey';
