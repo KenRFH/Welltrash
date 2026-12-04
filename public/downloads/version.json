@@ -1,11 +1,11 @@
 {
-  "version_name": "1.5.15",
-  "version_code": 25,
-  "title": "Pembaruan Welltrash v1.5.15 Tersedia",
-  "changelog": "• Kartu absen menampilkan tanggal shift: shift malam yang lewat tengah malam tetap tercatat di tanggal mulai shift\n• Termasuk v1.5.14: peta & daftar mitra yang sama dengan PR, status kru online sesuai absen, riwayat menampilkan kru dan kendaraan",
+  "version_name": "1.5.16",
+  "version_code": 26,
+  "title": "Pembaruan Welltrash v1.5.16 Tersedia",
+  "changelog": "• Update aplikasi lebih andal: download yang terputus tidak lagi dipasang (penyebab pesan \"Aplikasi tidak terinstal\"), muncul pesan untuk mencoba lagi\n• Termasuk v1.5.15: kartu absen menampilkan tanggal shift",
   "apk_url": "https://welltrash.com/downloads/welltrash-cleanup-operator.apk",
   "force_update": false,
   "release_date": "2026-12-04",
-  "size_bytes": 17888450,
-  "sha256": "79997f34c9541493466bf78de23930339615219acb431d1ba8f453af26efebc9"
+  "size_bytes": 17891194,
+  "sha256": "b9df426f4f8400dd2bfd40e2930fa583fceb40135805cefca686693890db5589"
 }
