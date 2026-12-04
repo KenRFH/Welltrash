@@ -664,6 +664,32 @@ class OperatorApiController extends Controller
     }
 
     /**
+     * Employee asks for a kasbon with a tenor; HRIS keeps it pending until the Director approves.
+     */
+    public function hrCashAdvanceRequest(Request $request, HrisService $hrisService): JsonResponse
+    {
+        $data = $request->validate([
+            'amount' => 'required|numeric|min:10000',
+            'tenor'  => 'required|integer|in:1,2,3',
+            'note'   => 'required|string|max:255',
+        ]);
+        $code = $request->user()->employee_code;
+        if (empty($code)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda belum terhubung ke data karyawan HRIS. Hubungi Direktur.',
+            ], 422);
+        }
+
+        [$status, $body] = $hrisService->requestCashAdvance($code, (float) $data['amount'], (int) $data['tenor'], $data['note']);
+        if ($status === 201) {
+            $body['message'] = 'Pengajuan kasbon terkirim. Menunggu persetujuan Direktur.';
+        }
+
+        return response()->json($body, $status >= 500 ? 503 : $status);
+    }
+
+    /**
      * Clock in.
      */
     public function clockIn(Request $request, HrisService $hrisService): JsonResponse

@@ -76,6 +76,7 @@ Route::prefix('operator')->group(function () {
         Route::get('/attendance/status', [OperatorApiController::class, 'attendanceStatus'])->name('api.operator.attendance.status');
         Route::get('/attendance/summary', [OperatorApiController::class, 'attendanceSummary'])->name('api.operator.attendance.summary');
         Route::get('/hr', [OperatorApiController::class, 'hrSelfService'])->name('api.operator.hr');
+        Route::post('/hr/cash-advance', [OperatorApiController::class, 'hrCashAdvanceRequest'])->middleware('throttle:10,1')->name('api.operator.hr.cash-advance');
         Route::post('/attendance/clock-in', [OperatorApiController::class, 'clockIn'])->middleware(['not-on-leave', 'in-attendance-area'])->name('api.operator.attendance.clockIn');
         Route::post('/attendance/clock-out', [OperatorApiController::class, 'clockOut'])->name('api.operator.attendance.clockOut');
 
