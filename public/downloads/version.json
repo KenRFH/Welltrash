@@ -1,11 +1,11 @@
 {
-  "version_name": "1.5.16",
-  "version_code": 26,
-  "title": "Pembaruan Welltrash v1.5.16 Tersedia",
-  "changelog": "• Update aplikasi lebih andal: download yang terputus tidak lagi dipasang (penyebab pesan \"Aplikasi tidak terinstal\"), muncul pesan untuk mencoba lagi\n• Termasuk v1.5.15: kartu absen menampilkan tanggal shift",
+  "version_name": "1.5.17",
+  "version_code": 27,
+  "title": "Pembaruan Welltrash v1.5.17 Tersedia",
+  "changelog": "• Ajukan kasbon dari aplikasi dengan pilihan cicilan 1, 2, atau 3 bulan (menu Slip Gaji & Kasbon)\n• Lihat status kasbon: menunggu persetujuan, sisa cicilan, lunas\n• Jumlah hari hadir pecahan tampil sesuai HRD (misal 21,875 hari)",
   "apk_url": "https://welltrash.com/downloads/welltrash-cleanup-operator.apk",
   "force_update": false,
   "release_date": "2026-12-04",
-  "size_bytes": 17891194,
-  "sha256": "b9df426f4f8400dd2bfd40e2930fa583fceb40135805cefca686693890db5589"
+  "size_bytes": 17908142,
+  "sha256": "d76193be1ab528d6e88b7e3de1b7ef428a44249c80e3005a18a4797c2cd4a578"
 }
