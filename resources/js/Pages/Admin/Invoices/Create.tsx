@@ -1,6 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useForm, Link } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    Building2,
+    Calendar,
+    ChevronRight,
+    FileText,
+    Loader2,
+    MapPin,
+    MessageSquare,
+    PhoneCall,
+    Receipt,
+    Scale,
+} from 'lucide-react';
 
 interface Company {
     id: number;
@@ -22,14 +36,17 @@ interface Props {
 }
 
 type WasteRow = { total: string; recycled: string };
-const inputCls = 'w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all';
+
+const inputCls =
+    'w-full h-11 px-3.5 rounded-lg border border-slate-200 bg-white text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep transition-colors';
+const labelCls = 'block text-xs font-semibold text-slate-600 mb-1.5';
 const kg = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(n);
 
 // Suggested prices per plan (admin can override)
 const PLAN_PRICES: Record<string, number> = {
     'Rumah Tangga (> 10km)': 1000000,
-    'Reguler': 2500000,
-    'Prime': 3200000,
+    Reguler: 2500000,
+    Prime: 3200000,
     'Premium+': 5200000,
 };
 
@@ -49,24 +66,26 @@ export default function InvoicesCreate({ companies, selectedCompanyId, nextNumbe
         representative_title: '',
         waste: Object.fromEntries(Object.keys(wasteCategories).map((k) => [k, { total: '', recycled: '' }])) as Record<string, WasteRow>,
     });
+
     const err = errors as Record<string, string | undefined>;
     const setWaste = (key: string, field: keyof WasteRow, value: string) =>
         setData('waste', { ...data.waste, [key]: { ...data.waste[key], [field]: value } });
+
     const wasteTotal = Object.values(data.waste).reduce((s, w) => s + (Number(w.total) || 0), 0);
     const recycledTotal = Object.values(data.waste).reduce((s, w) => s + (Number(w.recycled) || 0), 0);
 
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(
-        selectedCompanyId ? companies.find(c => c.id === selectedCompanyId) ?? null : null
+        selectedCompanyId ? companies.find((c) => c.id === selectedCompanyId) ?? null : null
     );
 
     useEffect(() => {
         if (data.company_id) {
-            const found = companies.find(c => c.id === Number(data.company_id)) ?? null;
+            const found = companies.find((c) => c.id === Number(data.company_id)) ?? null;
             setSelectedCompany(found);
             if (found) {
                 setData((prev) => ({
                     ...prev,
-                    amount: String(PLAN_PRICES[found.subscription_plan] ?? ''),
+                    amount: String(PLAN_PRICES[found.subscription_plan] ?? prev.amount ?? ''),
                     legal_name: found.legal_name ?? '',
                     representative_name: found.representative_name ?? '',
                     representative_title: found.representative_title ?? '',
@@ -81,374 +100,567 @@ export default function InvoicesCreate({ companies, selectedCompanyId, nextNumbe
     useEffect(() => {
         const now = new Date();
         const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const m = String(now.getMonth() + 1).padStart(2, '0'); // taste-skill-ignore
         const lastDay = new Date(y, now.getMonth() + 1, 0).getDate();
+        const due = new Date(now);
+        due.setDate(due.getDate() + 14);
+        const dueStr = due.toISOString().split('T')[0];
 
-        if (!data.period_start) setData('period_start', `${y}-${m}-01`);
-        if (!data.period_end) setData('period_end', `${y}-${m}-${lastDay}`);
-        if (!data.due_date) {
-            const due = new Date(now);
-            due.setDate(due.getDate() + 14);
-            const dueStr = due.toISOString().split('T')[0];
-            setData('due_date', dueStr);
-            // Default jadwal WA = tanggal jatuh tempo jam 08:00
-            setData('wa_send_at', `${dueStr}T08:00`);
-        }
+        setData((prev) => ({
+            ...prev,
+            period_start: prev.period_start || `${y}-${m}-01`,
+            period_end: prev.period_end || `${y}-${m}-${lastDay}`,
+            due_date: prev.due_date || dueStr,
+        }));
     }, []);
 
-    // Sinkronkan default wa_send_at saat due_date berubah
+    // Keep wa_send_at synced with due_date while WA automation is enabled
     useEffect(() => {
         if (data.due_date && data.wa_enabled) {
             setData('wa_send_at', `${data.due_date}T08:00`);
         }
-    }, [data.due_date]);
+    }, [data.due_date, data.wa_enabled]);
+
+    const toggleWa = (checked: boolean) => {
+        setData((prev) => ({
+            ...prev,
+            wa_enabled: checked,
+            wa_send_at: checked ? (prev.due_date ? `${prev.due_date}T08:00` : prev.wa_send_at) : '',
+        }));
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        // Jika WA tidak diaktifkan, kosongkan wa_send_at sebelum submit
-        if (!data.wa_enabled) {
-            setData('wa_send_at', '');
-        }
         post(route('admin.invoices.store'));
     };
 
-    const formatRupiah = (val: string) => {
-        const num = parseFloat(val.replace(/\D/g, ''));
-        if (isNaN(num)) return '';
-        return new Intl.NumberFormat('id-ID').format(num);
+    const formatRupiah = (val: string | number) => {
+        const num = typeof val === 'number' ? val : parseFloat(String(val).replace(/\D/g, ''));
+        if (isNaN(num)) return 'Rp 0';
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
     };
+
+    const formatShortDate = (iso: string) => {
+        if (!iso) return '—';
+        return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+
+    const canSubmit = !processing && Boolean(data.company_id && data.amount && data.invoice_number);
+    const suggestedPrice = selectedCompany ? PLAN_PRICES[selectedCompany.subscription_plan] : undefined;
 
     return (
         <AdminLayout
             title="Buat Invoice Baru"
-            subtitle="Tagihan Mitra Welltrash"
+            subtitle="Terbitkan tagihan retribusi dan Berita Acara Berat Sampah mitra"
             activeTab="invoices"
+            headerAction={
+                <Link href={route('admin.invoices.index')} className="adm-btn adm-btn-outline adm-btn-sm">
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Daftar Invoice</span>
+                </Link>
+            }
         >
-            <div className="max-w-3xl mx-auto">
+            <div className="space-y-6">
                 {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-xs text-gray-400 font-bold mb-6">
-                    <Link href={route('admin.invoices.index')} className="hover:text-green-600 transition-colors">
-                        Invoice
+                <nav aria-label="Navigasi halaman" className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <Link href={route('admin.invoices.index')} className="hover:text-green-deep transition-colors">
+                        Invoice Mitra
                     </Link>
-                    <span>/</span>
-                    <span className="text-gray-600">Buat Baru</span>
-                </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                    <span className="text-ink font-semibold">Buat Invoice Baru</span>
+                </nav>
 
-                {(errors as any).general && (
-                    <div className="bg-rose-50 border border-rose-200 rounded-md p-5 mb-6 text-sm text-rose-700 font-bold flex items-start gap-3">
-                        <span className="text-lg">⚠️</span>
+                {err.general && (
+                    <div role="alert" className="bg-rose-50 border border-rose-200 rounded-md p-4 text-sm text-rose-800 flex items-start gap-3">
+                        <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
                         <div>
-                            <p className="font-extrabold">Gagal Membuat Invoice</p>
-                            <p className="font-semibold text-rose-600 mt-1">{(errors as any).general}</p>
+                            <p className="font-semibold">Gagal Membuat Invoice</p>
+                            <p className="text-rose-700 mt-0.5">{err.general}</p>
                         </div>
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Company Selector */}
-                    <div className="bg-white rounded-md p-8 shadow-sm border border-gray-100">
-                        <h3 className="text-base font-black text-gray-900 mb-6 flex items-center gap-2">
-                            <span className="w-6 h-6 bg-green-600 text-white rounded-full text-xs flex items-center justify-center font-black">1</span>
-                            Pilih Mitra
-                        </h3>
-
-                        <div>
-                            <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                Perusahaan Mitra *
-                            </label>
-                            <select
-                                value={data.company_id}
-                                onChange={e => setData('company_id', e.target.value)}
-                                className="w-full pl-4 pr-10 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 font-medium focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all"
-                            >
-                                <option value="">-- Pilih Mitra --</option>
-                                {companies.map(c => (
-                                    <option key={c.id} value={c.id}>{c.company_name}</option>
-                                ))}
-                            </select>
-                            {errors.company_id && <p className="text-red-500 text-xs mt-1">{errors.company_id}</p>}
-                        </div>
-
-                        {/* Company Preview Card */}
-                        {selectedCompany && (
-                            <div className="mt-4 p-4 bg-green-50 rounded-md border border-green-100">
-                                <div className="flex items-start justify-between">
-                                    <div>
-                                        <p className="font-black text-green-900">{selectedCompany.company_name}</p>
-                                        <p className="text-sm text-green-700 mt-0.5">PIC: {selectedCompany.pic_name}</p>
-                                        <p className="text-xs text-green-600 mt-0.5">📱 {selectedCompany.phone}</p>
-                                        <p className="text-xs text-green-600 mt-0.5">📍 {selectedCompany.address}</p>
-                                    </div>
-                                    <span className="text-xs font-black bg-green-600 text-white px-3 py-1 rounded-lg">
-                                        {selectedCompany.subscription_plan}
-                                    </span>
-                                </div>
+                <form onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+                    {/* Left Column: Form Sections */}
+                    <div className="space-y-6 min-w-0">
+                        {/* Section 1: Partner & Legal */}
+                        <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+                                <Building2 className="w-4 h-4 text-green-deep shrink-0" aria-hidden="true" />
+                                <h2 className="text-sm font-semibold text-ink">Mitra &amp; Legalitas</h2>
                             </div>
-                        )}
 
-                        {selectedCompany && (
-                            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div className="sm:col-span-3">
-                                    <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Nama badan hukum (Kepada Yth)</label>
-                                    <input value={data.legal_name} onChange={e => setData('legal_name', e.target.value)} placeholder={`mis. PT. Wahana Citra Gemilang — kosong = ${selectedCompany.company_name}`} className={inputCls} />
-                                    {err.legal_name && <p className="text-red-500 text-xs mt-1">{err.legal_name}</p>}
-                                </div>
-                                <div className="sm:col-span-2">
-                                    <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Penandatangan BAPP (pihak mitra)</label>
-                                    <input value={data.representative_name} onChange={e => setData('representative_name', e.target.value)} placeholder="Nama lengkap" className={inputCls} />
-                                </div>
+                            <div className="p-5 sm:p-6 space-y-5">
                                 <div>
-                                    <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Jabatan</label>
-                                    <input value={data.representative_title} onChange={e => setData('representative_title', e.target.value)} placeholder="mis. Operational Manager" className={inputCls} />
-                                </div>
-                                <p className="sm:col-span-3 text-xs text-gray-400 -mt-2">Disimpan ke data mitra, otomatis terisi untuk invoice berikutnya.</p>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Period & Due Date */}
-                    <div className="bg-white rounded-md p-8 shadow-sm border border-gray-100">
-                        <h3 className="text-base font-black text-gray-900 mb-6 flex items-center gap-2">
-                            <span className="w-6 h-6 bg-green-600 text-white rounded-full text-xs flex items-center justify-center font-black">2</span>
-                            Periode & Jatuh Tempo
-                        </h3>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div>
-                                <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                    Awal Periode *
-                                </label>
-                                <input
-                                    type="date"
-                                    value={data.period_start}
-                                    onChange={e => setData('period_start', e.target.value)}
-                                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all"
-                                />
-                                {errors.period_start && <p className="text-red-500 text-xs mt-1">{errors.period_start}</p>}
-                            </div>
-                            <div>
-                                <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                    Akhir Periode *
-                                </label>
-                                <input
-                                    type="date"
-                                    value={data.period_end}
-                                    onChange={e => setData('period_end', e.target.value)}
-                                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all"
-                                />
-                                {errors.period_end && <p className="text-red-500 text-xs mt-1">{errors.period_end}</p>}
-                            </div>
-                            <div>
-                                <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                    Tanggal Jatuh Tempo *
-                                </label>
-                                <input
-                                    type="date"
-                                    value={data.due_date}
-                                    onChange={e => setData('due_date', e.target.value)}
-                                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all"
-                                />
-                                {errors.due_date && <p className="text-red-500 text-xs mt-1">{errors.due_date}</p>}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Amount & Notes */}
-                    <div className="bg-white rounded-md p-8 shadow-sm border border-gray-100">
-                        <h3 className="text-base font-black text-gray-900 mb-6 flex items-center gap-2">
-                            <span className="w-6 h-6 bg-green-600 text-white rounded-full text-xs flex items-center justify-center font-black">3</span>
-                            Tagihan & Catatan
-                        </h3>
-
-                        <div className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                    Nomor Invoice *
-                                </label>
-                                <input inputMode="numeric" value={data.invoice_number} onChange={e => setData('invoice_number', e.target.value.replace(/\D/g, ''))} className={`${inputCls} font-bold`} />
-                                <p className="text-xs text-gray-400 mt-1">Lanjutan nomor urut terakhir. Ubah bila perlu menyamakan dengan buku invoice.</p>
-                                {err.invoice_number && <p className="text-red-500 text-xs mt-1">{err.invoice_number}</p>}
-                            </div>
-                            <div>
-                                <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                    Total Tagihan (Rp) *
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-sm">Rp</span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="1000"
-                                        value={data.amount}
-                                        onChange={e => setData('amount', e.target.value)}
-                                        placeholder="0"
-                                        className="w-full pl-12 pr-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 font-bold text-lg focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all"
-                                    />
-                                </div>
-                                {data.amount && (
-                                    <p className="text-xs text-green-600 font-bold mt-1">
-                                        = Rp {formatRupiah(data.amount)}
-                                    </p>
-                                )}
-                                {selectedCompany && PLAN_PRICES[selectedCompany.subscription_plan] && (
-                                    <p className="text-xs text-gray-400 mt-1">
-                                        Saran harga paket {selectedCompany.subscription_plan}: Rp {new Intl.NumberFormat('id-ID').format(PLAN_PRICES[selectedCompany.subscription_plan])}
-                                    </p>
-                                )}
-                                {errors.amount && <p className="text-red-500 text-xs mt-1">{errors.amount}</p>}
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                    Catatan (Opsional)
-                                </label>
-                                <textarea
-                                    value={data.notes}
-                                    onChange={e => setData('notes', e.target.value)}
-                                    rows={3}
-                                    placeholder="Catatan tambahan yang akan muncul di invoice..."
-                                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all resize-none"
-                                />
-                                {errors.notes && <p className="text-red-500 text-xs mt-1">{errors.notes}</p>}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Waste breakdown for the Berita Acara Berat Sampah */}
-                    <div className="bg-white rounded-md p-8 shadow-sm border border-gray-100">
-                        <h3 className="text-base font-black text-gray-900 mb-2 flex items-center gap-2">
-                            <span className="w-6 h-6 bg-green-600 text-white rounded-full text-xs flex items-center justify-center font-black">4</span>
-                            Berat Sampah per Kategori (kg)
-                        </h3>
-                        <p className="text-xs text-gray-400 mb-5">
-                            Hasil pemilahan sebulan, untuk Berita Acara Berat Sampah. Kosongkan semua bila belum dipilah: berita acara memakai Organik / Anorganik / Residu dari data penjemputan.
-                        </p>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="text-[11px] font-black text-gray-400 uppercase tracking-wider text-left">
-                                        <th className="py-2 pr-3">Kategori</th>
-                                        <th className="py-2 pr-3">Total</th>
-                                        <th className="py-2 pr-3">Didaur ulang</th>
-                                        <th className="py-2 text-right">Tidak didaur ulang</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {Object.entries(wasteCategories).map(([key, label]) => {
-                                        const w = data.waste[key];
-                                        const rest = (Number(w.total) || 0) - (Number(w.recycled) || 0);
-                                        return (
-                                            <tr key={key} className="border-t border-gray-100">
-                                                <td className="py-2 pr-3 font-bold text-gray-700 whitespace-nowrap">{label}</td>
-                                                <td className="py-2 pr-3"><input type="number" min="0" step="0.1" aria-label={`${label} total kg`} value={w.total} onChange={e => setWaste(key, 'total', e.target.value)} className="w-28 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50" /></td>
-                                                <td className="py-2 pr-3">
-                                                    <input type="number" min="0" step="0.1" aria-label={`${label} didaur ulang kg`} value={w.recycled} onChange={e => setWaste(key, 'recycled', e.target.value)} className="w-28 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50" />
-                                                    {err[`waste.${key}.recycled`] && <p className="text-red-500 text-xs mt-1">{err[`waste.${key}.recycled`]}</p>}
-                                                </td>
-                                                <td className={`py-2 text-right font-semibold ${rest < 0 ? 'text-red-600' : 'text-gray-600'}`}>{w.total ? kg(rest) : '-'}</td>
-                                            </tr>
-                                        );
-                                    })}
-                                    <tr className="border-t-2 border-gray-200 font-black text-gray-900">
-                                        <td className="py-2">Total</td>
-                                        <td className="py-2">{kg(wasteTotal)}</td>
-                                        <td className="py-2">{kg(recycledTotal)}</td>
-                                        <td className="py-2 text-right">{kg(wasteTotal - recycledTotal)}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    {/* WA Schedule */}
-                    <div className="bg-white rounded-md p-8 shadow-sm border border-gray-100">
-                        <h3 className="text-base font-black text-gray-900 mb-2 flex items-center gap-2">
-                            <span className="w-6 h-6 bg-green-600 text-white rounded-full text-xs flex items-center justify-center font-black">5</span>
-                            Jadwal Kirim WhatsApp
-                        </h3>
-                        <p className="text-xs text-gray-400 mb-5">
-                            Invoice akan otomatis dikirim via WhatsApp ke nomor PIC pada waktu yang ditentukan.
-                        </p>
-
-                        {/* Toggle */}
-                        <label className="flex items-center gap-3 cursor-pointer mb-5 select-none">
-                            <div
-                                onClick={() => setData('wa_enabled', !data.wa_enabled)}
-                                className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${
-                                    data.wa_enabled ? 'bg-green-500' : 'bg-gray-200'
-                                }`}
-                            >
-                                <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                                    data.wa_enabled ? 'translate-x-6' : ''
-                                }`} />
-                            </div>
-                            <span className={`text-sm font-bold ${
-                                data.wa_enabled ? 'text-green-700' : 'text-gray-400'
-                            }`}>
-                                {data.wa_enabled ? '✅ Aktif — WA akan dikirim otomatis' : 'Nonaktif — kirim manual'}
-                            </span>
-                        </label>
-
-                        {data.wa_enabled && (
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
-                                        Tanggal &amp; Jam Kirim WA *
+                                    <label htmlFor="inv_company" className={labelCls}>
+                                        Perusahaan Mitra <span className="text-rose-600" aria-hidden="true">*</span>
                                     </label>
-                                    <input
-                                        type="datetime-local"
-                                        value={data.wa_send_at}
-                                        onChange={e => setData('wa_send_at', e.target.value)}
-                                        className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all"
-                                    />
-                                    {errors.wa_send_at && <p className="text-red-500 text-xs mt-1">{errors.wa_send_at}</p>}
+                                    <select
+                                        id="inv_company"
+                                        name="company_id"
+                                        required
+                                        value={data.company_id}
+                                        onChange={(e) => setData('company_id', e.target.value)}
+                                        aria-invalid={Boolean(errors.company_id)}
+                                        className={inputCls}
+                                    >
+                                        <option value="">Pilih mitra aktif...</option>
+                                        {companies.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.company_name} ({c.subscription_plan})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errors.company_id && <p className="text-rose-600 text-xs mt-1">{errors.company_id}</p>}
                                 </div>
 
                                 {selectedCompany && (
-                                    <div className="flex items-center gap-3 bg-green-50 border border-green-100 rounded-md px-4 py-3">
-                                        <span className="text-xl">📱</span>
-                                        <div>
-                                            <p className="text-xs font-black text-green-800">Akan dikirim ke:</p>
-                                            <p className="text-sm font-bold text-green-700">{selectedCompany.pic_name}</p>
-                                            <p className="text-xs text-green-600">{selectedCompany.phone}</p>
+                                    <div className="p-4 rounded-md bg-paper border border-slate-200/80 space-y-4">
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="font-semibold text-ink">{selectedCompany.company_name}</p>
+                                                <p className="text-xs text-slate-600 mt-0.5">PIC: {selectedCompany.pic_name}</p>
+                                            </div>
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-green-deep text-lime">
+                                                {selectedCompany.subscription_plan}
+                                            </span>
+                                        </div>
+                                        <div className="grid sm:grid-cols-2 gap-2.5 text-xs text-slate-600 pt-2 border-t border-slate-200/70">
+                                            <div className="flex items-center gap-2">
+                                                <PhoneCall className="w-3.5 h-3.5 text-green-deep shrink-0" aria-hidden="true" />
+                                                <span className="tabular-nums">{selectedCompany.phone || '—'}</span>
+                                            </div>
+                                            <div className="flex items-start gap-2">
+                                                <MapPin className="w-3.5 h-3.5 text-green-deep shrink-0 mt-0.5" aria-hidden="true" />
+                                                <span className="line-clamp-2">{selectedCompany.address || '—'}</span>
+                                            </div>
                                         </div>
                                     </div>
                                 )}
+
+                                {selectedCompany && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                                        <div className="sm:col-span-3">
+                                            <label htmlFor="inv_legal" className={labelCls}>
+                                                Nama Badan Hukum (Kepada Yth)
+                                            </label>
+                                            <input
+                                                id="inv_legal"
+                                                type="text"
+                                                value={data.legal_name}
+                                                onChange={(e) => setData('legal_name', e.target.value)}
+                                                placeholder={`Mis. PT. Wahana Citra Gemilang (kosong = ${selectedCompany.company_name})`}
+                                                className={inputCls}
+                                            />
+                                            {err.legal_name && <p className="text-rose-600 text-xs mt-1">{err.legal_name}</p>}
+                                        </div>
+                                        <div className="sm:col-span-2">
+                                            <label htmlFor="inv_rep_name" className={labelCls}>
+                                                Penandatangan BAPP (Pihak Mitra)
+                                            </label>
+                                            <input
+                                                id="inv_rep_name"
+                                                type="text"
+                                                value={data.representative_name}
+                                                onChange={(e) => setData('representative_name', e.target.value)}
+                                                placeholder="Nama lengkap penandatangan"
+                                                className={inputCls}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="inv_rep_title" className={labelCls}>
+                                                Jabatan
+                                            </label>
+                                            <input
+                                                id="inv_rep_title"
+                                                type="text"
+                                                value={data.representative_title}
+                                                onChange={(e) => setData('representative_title', e.target.value)}
+                                                placeholder="Mis. Operational Manager"
+                                                className={inputCls}
+                                            />
+                                        </div>
+                                        <p className="sm:col-span-3 text-xs text-slate-500 -mt-1">
+                                            Tersimpan ke data mitra sehingga terisi otomatis untuk invoice berikutnya.
+                                        </p>
+                                    </div>
+                                )}
                             </div>
-                        )}
+                        </section>
+
+                        {/* Section 2: Period & Due Date */}
+                        <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+                                <Calendar className="w-4 h-4 text-green-deep shrink-0" aria-hidden="true" />
+                                <h2 className="text-sm font-semibold text-ink">Periode &amp; Jatuh Tempo</h2>
+                            </div>
+
+                            <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label htmlFor="inv_start" className={labelCls}>
+                                        Awal Periode <span className="text-rose-600" aria-hidden="true">*</span>
+                                    </label>
+                                    <input
+                                        id="inv_start"
+                                        type="date"
+                                        required
+                                        value={data.period_start}
+                                        onChange={(e) => setData('period_start', e.target.value)}
+                                        aria-invalid={Boolean(errors.period_start)}
+                                        className={inputCls}
+                                    />
+                                    {errors.period_start && <p className="text-rose-600 text-xs mt-1">{errors.period_start}</p>}
+                                </div>
+                                <div>
+                                    <label htmlFor="inv_end" className={labelCls}>
+                                        Akhir Periode <span className="text-rose-600" aria-hidden="true">*</span>
+                                    </label>
+                                    <input
+                                        id="inv_end"
+                                        type="date"
+                                        required
+                                        value={data.period_end}
+                                        onChange={(e) => setData('period_end', e.target.value)}
+                                        aria-invalid={Boolean(errors.period_end)}
+                                        className={inputCls}
+                                    />
+                                    {errors.period_end && <p className="text-rose-600 text-xs mt-1">{errors.period_end}</p>}
+                                </div>
+                                <div>
+                                    <label htmlFor="inv_due" className={labelCls}>
+                                        Tanggal Jatuh Tempo <span className="text-rose-600" aria-hidden="true">*</span>
+                                    </label>
+                                    <input
+                                        id="inv_due"
+                                        type="date"
+                                        required
+                                        value={data.due_date}
+                                        onChange={(e) => setData('due_date', e.target.value)}
+                                        aria-invalid={Boolean(errors.due_date)}
+                                        className={inputCls}
+                                    />
+                                    {errors.due_date && <p className="text-rose-600 text-xs mt-1">{errors.due_date}</p>}
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* Section 3: Billing Details */}
+                        <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+                                <Receipt className="w-4 h-4 text-green-deep shrink-0" aria-hidden="true" />
+                                <h2 className="text-sm font-semibold text-ink">Rincian Tagihan &amp; Catatan</h2>
+                            </div>
+
+                            <div className="p-5 sm:p-6 space-y-5">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label htmlFor="inv_number" className={labelCls}>
+                                            Nomor Invoice <span className="text-rose-600" aria-hidden="true">*</span>
+                                        </label>
+                                        <input
+                                            id="inv_number"
+                                            type="text"
+                                            inputMode="numeric"
+                                            required
+                                            aria-describedby="inv_number_help"
+                                            aria-invalid={Boolean(err.invoice_number)}
+                                            value={data.invoice_number}
+                                            onChange={(e) => setData('invoice_number', e.target.value.replace(/\D/g, ''))}
+                                            className={`${inputCls} font-semibold tabular-nums`}
+                                        />
+                                        <p id="inv_number_help" className="text-xs text-slate-500 mt-1">
+                                            Lanjutan nomor urut terakhir; dapat disesuaikan dengan buku invoice.
+                                        </p>
+                                        {err.invoice_number && <p className="text-rose-600 text-xs mt-1">{err.invoice_number}</p>}
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="inv_amount" className={labelCls}>
+                                            Total Tagihan (Rp) <span className="text-rose-600" aria-hidden="true">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-sm pointer-events-none">
+                                                Rp
+                                            </span>
+                                            <input
+                                                id="inv_amount"
+                                                type="number"
+                                                min="0"
+                                                step="1000"
+                                                required
+                                                value={data.amount}
+                                                onChange={(e) => setData('amount', e.target.value)}
+                                                placeholder="0"
+                                                aria-invalid={Boolean(errors.amount)}
+                                                className={`${inputCls} pl-10 text-right font-bold tabular-nums`}
+                                            />
+                                        </div>
+                                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                            <span className="font-semibold text-green-deep tabular-nums">
+                                                {data.amount ? formatRupiah(data.amount) : '—'}
+                                            </span>
+                                            {suggestedPrice !== undefined && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setData('amount', String(suggestedPrice))}
+                                                    className="font-medium text-slate-600 hover:text-green-deep underline underline-offset-2"
+                                                >
+                                                    Pakai tarif {selectedCompany?.subscription_plan}: {formatRupiah(suggestedPrice)}
+                                                </button>
+                                            )}
+                                        </div>
+                                        {errors.amount && <p className="text-rose-600 text-xs mt-1">{errors.amount}</p>}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label htmlFor="inv_notes" className={labelCls}>Catatan Invoice (Opsional)</label>
+                                    <textarea
+                                        id="inv_notes"
+                                        value={data.notes}
+                                        onChange={(e) => setData('notes', e.target.value)}
+                                        rows={3}
+                                        placeholder="Catatan tambahan yang akan muncul di PDF invoice..."
+                                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep transition-colors"
+                                    />
+                                    {errors.notes && <p className="text-rose-600 text-xs mt-1">{errors.notes}</p>}
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* Section 4: Waste Categories */}
+                        <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+                                <Scale className="w-4 h-4 text-green-deep shrink-0" aria-hidden="true" />
+                                <div>
+                                    <h2 className="text-sm font-semibold text-ink">Berat Sampah per Kategori (kg)</h2>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Untuk Berita Acara Berat Sampah. Kosongkan semua jika memakai data penjemputan (Organik / Anorganik / Residu).
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm text-left">
+                                    <thead>
+                                        <tr className="bg-slate-50/80 border-b border-slate-100">
+                                            <th className="px-5 py-3">Kategori</th>
+                                            <th className="px-3 py-3">Total (kg)</th>
+                                            <th className="px-3 py-3">Didaur ulang (kg)</th>
+                                            <th className="px-5 py-3 text-right">Tidak didaur ulang</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {Object.entries(wasteCategories).map(([key, label]) => {
+                                            const w = data.waste[key];
+                                            const rest = (Number(w.total) || 0) - (Number(w.recycled) || 0);
+                                            return (
+                                                <tr key={key} className="hover:bg-paper/40 transition-colors">
+                                                    <td className="px-5 py-3 font-medium text-ink whitespace-nowrap">{label}</td>
+                                                    <td className="px-3 py-2.5">
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.1"
+                                                            inputMode="decimal"
+                                                            aria-label={`${label} total kg`}
+                                                            value={w.total}
+                                                            onChange={(e) => setWaste(key, 'total', e.target.value)}
+                                                            placeholder="0"
+                                                            className="w-28 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-right tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep"
+                                                        />
+                                                    </td>
+                                                    <td className="px-3 py-2.5">
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.1"
+                                                            inputMode="decimal"
+                                                            aria-label={`${label} didaur ulang kg`}
+                                                            value={w.recycled}
+                                                            onChange={(e) => setWaste(key, 'recycled', e.target.value)}
+                                                            placeholder="0"
+                                                            className="w-28 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-right tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep"
+                                                        />
+                                                        {err[`waste.${key}.recycled`] && (
+                                                            <p className="text-rose-600 text-xs mt-1">{err[`waste.${key}.recycled`]}</p>
+                                                        )}
+                                                    </td>
+                                                    <td className={`px-5 py-3 text-right font-semibold tabular-nums ${rest < 0 ? 'text-rose-600' : 'text-slate-600'}`}>
+                                                        {w.total ? `${kg(rest)} kg` : '—'}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr className="bg-paper border-t border-slate-200 font-semibold text-ink tabular-nums">
+                                            <td className="px-5 py-3">Total</td>
+                                            <td className="px-3 py-3">{kg(wasteTotal)} kg</td>
+                                            <td className="px-3 py-3">{kg(recycledTotal)} kg</td>
+                                            <td className="px-5 py-3 text-right">{kg(wasteTotal - recycledTotal)} kg</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </section>
+
+                        {/* Section 5: WhatsApp Automation */}
+                        <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+                                <MessageSquare className="w-4 h-4 text-green-deep shrink-0" aria-hidden="true" />
+                                <div>
+                                    <h2 className="text-sm font-semibold text-ink">Jadwal Kirim WhatsApp</h2>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Kirim invoice otomatis ke nomor WhatsApp PIC pada waktu yang dijadwalkan.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="p-5 sm:p-6 space-y-4">
+                                <label htmlFor="wa_enabled" className="inline-flex items-center gap-3 cursor-pointer select-none">
+                                    <input
+                                        id="wa_enabled"
+                                        type="checkbox"
+                                        role="switch"
+                                        checked={data.wa_enabled}
+                                        onChange={(e) => toggleWa(e.target.checked)}
+                                        className="sr-only peer"
+                                    />
+                                    <span className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-slate-200 transition-colors peer-checked:bg-green-deep peer-focus-visible:ring-2 peer-focus-visible:ring-lime peer-focus-visible:ring-offset-2">
+                                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${data.wa_enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+                                    </span>
+                                    <span className={`text-sm font-semibold ${data.wa_enabled ? 'text-green-deep' : 'text-slate-600'}`}>
+                                        {data.wa_enabled ? 'Aktif — kirim otomatis sesuai jadwal' : 'Nonaktif — kirim manual setelah dibuat'}
+                                    </span>
+                                </label>
+
+                                {data.wa_enabled && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                                        <div>
+                                            <label htmlFor="wa_send_at" className={labelCls}>
+                                                Tanggal &amp; Jam Kirim WA <span className="text-rose-600" aria-hidden="true">*</span>
+                                            </label>
+                                            <input
+                                                id="wa_send_at"
+                                                type="datetime-local"
+                                                required={data.wa_enabled}
+                                                value={data.wa_send_at}
+                                                onChange={(e) => setData('wa_send_at', e.target.value)}
+                                                className={inputCls}
+                                            />
+                                            {errors.wa_send_at && <p className="text-rose-600 text-xs mt-1">{errors.wa_send_at}</p>}
+                                        </div>
+
+                                        {selectedCompany && (
+                                            <div className="flex items-center gap-3 bg-paper border border-slate-200/80 rounded-md px-4 py-3">
+                                                <PhoneCall className="w-4 h-4 text-green-deep shrink-0" aria-hidden="true" />
+                                                <div className="min-w-0">
+                                                    <p className="text-xs font-medium text-slate-500">Penerima WhatsApp</p>
+                                                    <p className="text-sm font-semibold text-ink truncate">{selectedCompany.pic_name}</p>
+                                                    <p className="text-xs text-slate-600 tabular-nums">{selectedCompany.phone}</p>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+
+                        {/* Mobile Actions */}
+                        <div className="xl:hidden flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+                            <Link href={route('admin.invoices.index')} className="adm-btn adm-btn-outline w-full sm:w-auto">
+                                Batal
+                            </Link>
+                            <button type="submit" disabled={!canSubmit} className="adm-btn adm-btn-primary w-full sm:w-auto">
+                                {processing ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                        <span>Membuat Invoice...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <FileText className="w-4 h-4" aria-hidden="true" />
+                                        <span>Buat Invoice &amp; Generate PDF</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex items-center justify-between gap-4">
-                        <Link
-                            href={route('admin.invoices.index')}
-                            className="px-6 py-3 rounded-md border border-gray-200 text-sm font-black text-gray-600 hover:bg-gray-50 transition-all"
-                        >
-                            Batal
-                        </Link>
-                        <button
-                            type="submit"
-                            disabled={processing || !data.company_id || !data.amount || !data.invoice_number}
-                            className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white rounded-2xl text-sm font-black transition-all shadow-lg shadow-green-100 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {processing ? (
-                                <>
-                                    <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                    </svg>
-                                    Membuat Invoice...
-                                </>
-                            ) : (
-                                <>
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    Buat Invoice & Generate PDF
-                                </>
-                            )}
-                        </button>
-                    </div>
+                    {/* Right Column: Live Summary & Primary Action */}
+                    <aside className="xl:sticky xl:top-24 space-y-4">
+                        <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
+                            <div className="px-5 py-4 border-b border-slate-100">
+                                <h2 className="text-sm font-semibold text-ink">Ringkasan Invoice</h2>
+                                <p className="text-xs text-slate-500 mt-0.5">Pratinjau data sebelum PDF diterbitkan</p>
+                            </div>
+
+                            <div className="p-5 space-y-4">
+                                <div className="rounded-md bg-green-deep p-4 text-white">
+                                    <p className="text-xs font-medium text-white/75">Total Tagihan</p>
+                                    <p className="text-2xl font-bold tracking-tight tabular-nums mt-1">
+                                        {data.amount ? formatRupiah(data.amount) : 'Rp 0'}
+                                    </p>
+                                    <p className="text-xs text-lime mt-1.5 tabular-nums">
+                                        No. {data.invoice_number || '—'}
+                                    </p>
+                                </div>
+
+                                <dl className="divide-y divide-slate-100 text-sm">
+                                    <div className="py-2.5 flex items-start justify-between gap-3">
+                                        <dt className="text-xs text-slate-500">Mitra</dt>
+                                        <dd className="text-xs font-semibold text-ink text-right">
+                                            {selectedCompany ? selectedCompany.company_name : 'Belum dipilih'}
+                                        </dd>
+                                    </div>
+                                    <div className="py-2.5 flex items-start justify-between gap-3">
+                                        <dt className="text-xs text-slate-500">Periode</dt>
+                                        <dd className="text-xs font-medium text-ink text-right tabular-nums">
+                                            {formatShortDate(data.period_start)} – {formatShortDate(data.period_end)}
+                                        </dd>
+                                    </div>
+                                    <div className="py-2.5 flex items-start justify-between gap-3">
+                                        <dt className="text-xs text-slate-500">Jatuh Tempo</dt>
+                                        <dd className="text-xs font-medium text-ink text-right tabular-nums">
+                                            {formatShortDate(data.due_date)}
+                                        </dd>
+                                    </div>
+                                    <div className="py-2.5 flex items-start justify-between gap-3">
+                                        <dt className="text-xs text-slate-500">Berat Sampah</dt>
+                                        <dd className="text-xs font-medium text-ink text-right tabular-nums">
+                                            {wasteTotal > 0 ? `${kg(wasteTotal)} kg (${kg(recycledTotal)} kg daur ulang)` : 'Otomatis dari pickup'}
+                                        </dd>
+                                    </div>
+                                    <div className="py-2.5 flex items-start justify-between gap-3">
+                                        <dt className="text-xs text-slate-500">Kirim WhatsApp</dt>
+                                        <dd className="text-xs font-medium text-ink text-right">
+                                            {data.wa_enabled ? 'Dijadwalkan otomatis' : 'Manual'}
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                <div className="pt-2 space-y-2.5">
+                                    <button type="submit" disabled={!canSubmit} className="adm-btn adm-btn-primary w-full">
+                                        {processing ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                                <span>Membuat Invoice...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <FileText className="w-4 h-4" aria-hidden="true" />
+                                                <span>Buat Invoice &amp; Generate PDF</span>
+                                            </>
+                                        )}
+                                    </button>
+                                    <Link href={route('admin.invoices.index')} className="adm-btn adm-btn-outline w-full">
+                                        Batal
+                                    </Link>
+                                </div>
+                            </div>
+                        </section>
+                    </aside>
                 </form>
             </div>
         </AdminLayout>
