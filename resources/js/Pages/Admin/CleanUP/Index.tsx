@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import StatCard from '@/Components/Admin/StatCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import AdminFleetGpsCard from '@/Components/AdminFleetGpsCard';
 import { Link } from '@inertiajs/react';
 import {
     Truck,
@@ -104,9 +103,6 @@ export default function Index({ cleanups }: Props) {
                     <StatCard index={3} tone="warn" icon={Award} label="Driver paling aktif" value={<span className="block truncate text-xl" title={topPerformer?.name || '-'}>{topPerformer ? topPerformer.name : 'Belum ada'}</span>}
                         note={topPerformer ? <span className="font-semibold text-amber-700">{topPerformer.completed_pickups} trip sukses</span> : <span>Menunggu aktivitas</span>} />
                 </div>
-
-                {/* 2. Live GPS Fleet Tracking Map */}
-                <AdminFleetGpsCard />
 
 
                 {/* 2. Visual Trip Distribution & Driver Performance Chart */}

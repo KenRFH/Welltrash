@@ -355,9 +355,11 @@ class AdminController extends Controller
      * Get real-time coordinates of all active operators.
      */
     // ponytail: active fleet & partner coordinates endpoint; add geofencing alerts when scale exceeds 50 trucks.
-    public function liveLocations()
+    public function liveLocations(Request $request)
     {
         $today = Carbon::today()->toDateString();
+        // Crew GPS is always live; mitra statuses and the pickup table follow the chosen date.
+        $date = $request->validate(['date' => 'nullable|date_format:Y-m-d'])['date'] ?? $today;
         $cleanups = User::where('role', 'CleanUP')
             ->select('id', 'name', 'email', 'vehicle_id', 'current_lat', 'current_lng', 'last_location_at')
             ->with([
@@ -411,8 +413,8 @@ class AdminController extends Controller
         $companies = Company::whereNotNull('address')
             ->where('address', '!=', '')
             ->where('subscription_status', '!=', 'rejected')
-            ->with(['pickups' => function ($q) use ($today) {
-                $q->whereDate('pickup_date', $today)
+            ->with(['pickups' => function ($q) use ($date) {
+                $q->whereDate('pickup_date', $date)
                   ->with(['cleanup.vehicle', 'vehicle']);
             }])
             ->get()
@@ -455,9 +457,31 @@ class AdminController extends Controller
                 ];
             });
 
+        $order = ['on_the_way' => 0, 'scheduled' => 1, 'completed' => 2, 'failed' => 3, 'missed' => 4];
+        $pickups = Pickup::whereDate('pickup_date', $date)
+            ->with(['company:id,company_name,address,latitude,longitude', 'cleanup:id,name,vehicle_id', 'cleanup.vehicle:id,license_plate', 'vehicle:id,license_plate'])
+            ->get()
+            ->sortBy(fn ($p) => [$order[$p->status] ?? 9, $p->company?->company_name])
+            ->values()
+            ->map(fn ($p) => [
+                'id'            => $p->id,
+                'company_id'    => $p->company_id,
+                'company_name'  => $p->company?->company_name,
+                'address'       => $p->company?->address,
+                'status'        => $p->status,
+                'is_backup'     => (bool) $p->parent_pickup_id,
+                'driver_name'   => $p->cleanup?->name,
+                'vehicle_plate' => ($p->vehicle ?? $p->cleanup?->vehicle)?->license_plate,
+                'total_weight'  => (float) (($p->organic_weight ?? 0) + ($p->anorganic_weight ?? 0) + ($p->residue_weight ?? 0)),
+                'note'          => $p->cancellation_reason,
+                'updated_time'  => in_array($p->status, ['scheduled', 'missed'], true) ? null : $p->updated_at?->format('H:i'),
+            ]);
+
         return response()->json([
+            'date'      => $date,
             'cleanups'  => $cleanups,
             'companies' => $companies,
+            'pickups'   => $pickups,
         ]);
     }
 
