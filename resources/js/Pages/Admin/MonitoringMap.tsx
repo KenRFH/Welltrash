@@ -36,7 +36,7 @@ export interface CompanyLocation {
     address: string;
     latitude: number;
     longitude: number;
-    status: 'completed' | 'on_the_way' | 'scheduled' | 'failed' | 'none';
+    status: 'completed' | 'on_the_way' | 'scheduled' | 'failed' | 'missed' | 'none';
     subscription_plan?: string | null;
     business_category?: string | null;
     driver_name?: string | null;
@@ -52,8 +52,36 @@ export interface CompanyLocation {
     detail_url: string;
 }
 
+interface PickupRow {
+    id: number;
+    company_id: number;
+    company_name: string | null;
+    address: string | null;
+    status: 'completed' | 'on_the_way' | 'scheduled' | 'failed' | 'missed';
+    is_backup: boolean;
+    driver_name: string | null;
+    vehicle_plate: string | null;
+    total_weight: number;
+    note: string | null;
+    updated_time: string | null;
+}
+
+const PICKUP_STATUS: Record<PickupRow['status'], { label: string; cls: string }> = {
+    on_the_way: { label: 'OTW', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+    scheduled: { label: 'Terjadwal', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+    completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    failed: { label: 'Gagal', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+    missed: { label: 'Terlewat', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+};
+
+// Local (WIB) date, not UTC: toISOString() would roll back a day before 07:00.
+const localToday = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const buildPopupHtml = (c: CompanyLocation) => {
-    let badgeText = 'Tidak Ada Jadwal Hari Ini';
+    let badgeText = 'Tidak Ada Jadwal';
     let badgeBg = '#f1f5f9';
     let badgeColor = '#475569';
     let badgeBorder = '#cbd5e1';
@@ -69,10 +97,15 @@ const buildPopupHtml = (c: CompanyLocation) => {
         badgeColor = '#b45309';
         badgeBorder = '#fde68a';
     } else if (c.status === 'scheduled') {
-        badgeText = 'Belum Diambil (Jadwal Hari Ini)';
+        badgeText = 'Belum Diambil';
         badgeBg = '#eff6ff';
         badgeColor = '#1d4ed8';
         badgeBorder = '#bfdbfe';
+    } else if (c.status === 'failed' || c.status === 'missed') {
+        badgeText = c.status === 'failed' ? '✕ Penjemputan Gagal' : 'Terlewat';
+        badgeBg = '#fff1f2';
+        badgeColor = '#be123c';
+        badgeBorder = '#fecdd3';
     }
 
     let detailRows = '';
@@ -118,6 +151,9 @@ const buildPopupHtml = (c: CompanyLocation) => {
 export default function MonitoringMap() {
     const [companies, setCompanies] = useState<CompanyLocation[]>([]);
     const [drivers, setDrivers] = useState<Driver[]>([]);
+    const [pickups, setPickups] = useState<PickupRow[]>([]);
+    const [date, setDate] = useState(localToday);
+    const isToday = date === localToday();
     const [loading, setLoading] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'today' | 'completed' | 'on_the_way' | 'scheduled' | 'none'>('all');
@@ -137,10 +173,11 @@ export default function MonitoringMap() {
 
     const fetchData = () => {
         setLoading(true);
-        axios.get(route('admin.cleanups.liveLocations'))
+        axios.get(route('admin.cleanups.liveLocations'), { params: { date } })
             .then((res) => {
                 setCompanies(res.data.companies || []);
                 setDrivers(res.data.cleanups || []);
+                setPickups(res.data.pickups || []);
             })
             .catch(() => {})
             .finally(() => setLoading(false));
@@ -150,7 +187,7 @@ export default function MonitoringMap() {
         fetchData();
         const timer = setInterval(fetchData, 20000);
         return () => clearInterval(timer);
-    }, []);
+    }, [date]);
 
     const filteredCompanies = useMemo(() => {
         return companies.filter((c) => {
@@ -168,7 +205,8 @@ export default function MonitoringMap() {
 
     const markers = useMemo<MapMarker[]>(() => {
         const list: MapMarker[] = [];
-        drivers.forEach((d) => {
+        // Crew GPS is live only: on a past date it would show where they are now, not where they were.
+        if (isToday) drivers.forEach((d) => {
             if (typeof d.current_lat === 'number' && typeof d.current_lng === 'number') {
                 const isOtw = d.active_task?.status === 'on_the_way';
                 const vPlate = d.vehicle ? ` [${d.vehicle.license_plate}] ${d.vehicle.name}` : '';
@@ -200,19 +238,29 @@ export default function MonitoringMap() {
         });
 
         return list;
-    }, [drivers, filteredCompanies]);
+    }, [drivers, filteredCompanies, isToday]);
 
     const completedCount = companies.filter((c) => c.status === 'completed').length;
     const otwCount = companies.filter((c) => c.status === 'on_the_way').length;
     const scheduledCount = companies.filter((c) => c.status === 'scheduled').length;
     const activeDrivers = drivers.filter((d) => d.is_online).length;
+    const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
     return (
         <AdminLayout
-            title="Peta Monitor Mitra"
-            subtitle="Pemantauan sebaran lokasi mitra bisnis dan status penjemputan sampah hari ini"
+            title="Monitor Operasional"
+            subtitle="Posisi kru CleanUP, lokasi mitra, dan penjemputan pada tanggal yang dipilih"
             activeTab="map"
             headerAction={
+                <div className="flex items-center gap-2">
+                <input
+                    type="date"
+                    aria-label="Tanggal penjemputan"
+                    value={date}
+                    max={localToday()}
+                    onChange={(e) => e.target.value && setDate(e.target.value)}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20"
+                />
                 <button
                     onClick={fetchData}
                     disabled={loading}
@@ -221,6 +269,7 @@ export default function MonitoringMap() {
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
                     <span>Perbarui Data</span>
                 </button>
+                </div>
             }
         >
             <div className="space-y-6">
@@ -244,12 +293,12 @@ export default function MonitoringMap() {
                     <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs">
                         <div className="text-[10px] font-bold text-blue-600 uppercase">🔵 Terjadwal</div>
                         <div className="text-xl font-extrabold text-blue-700 mt-1">{scheduledCount}</div>
-                        <div className="text-[11px] text-blue-600">Hari ini</div>
+                        <div className="text-[11px] text-blue-600">{isToday ? 'Hari ini' : dateLabel}</div>
                     </div>
                     <div className="bg-white rounded-md p-4 border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1">
                         <div className="text-[10px] font-bold text-slate-500 uppercase">Armada Online</div>
                         <div className="text-xl font-extrabold text-slate-900 mt-1">{activeDrivers} Driver</div>
-                        <div className="text-[11px] text-slate-400">GPS terhubung</div>
+                        <div className="text-[11px] text-slate-400">{isToday ? 'GPS terhubung' : 'Posisi kru hanya untuk hari ini'}</div>
                     </div>
                 </div>
 
@@ -276,7 +325,7 @@ export default function MonitoringMap() {
                             onClick={() => setStatusFilter('today')}
                             className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${statusFilter === 'today' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
                         >
-                            Hari Ini ({completedCount + otwCount + scheduledCount})
+                            Berjadwal ({companies.filter((c) => c.status !== 'none').length})
                         </button>
                         <button
                             onClick={() => setStatusFilter('completed')}
@@ -311,7 +360,7 @@ export default function MonitoringMap() {
                         <div className="flex items-center justify-between px-1">
                             <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                                 <MapPin className="w-4 h-4 text-emerald-600" />
-                                Peta Sebaran Mitra Kabupaten Jember
+                                Peta Kru & Mitra Kabupaten Jember
                             </span>
                             <span className="text-[11px] text-slate-400">Klik titik untuk detail penjemputan</span>
                         </div>
@@ -372,6 +421,76 @@ export default function MonitoringMap() {
                             )}
                         </div>
                     </div>
+                </div>
+
+                {/* 4. Pickups on the chosen date */}
+                <div className="bg-white rounded-md border border-slate-200/80 shadow-2xs overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-900">Penjemputan {dateLabel}</h2>
+                            <p className="text-xs text-slate-400 font-medium mt-0.5">
+                                {pickups.length} penjemputan · {pickups.filter((p) => p.status === 'completed').length} selesai
+                            </p>
+                        </div>
+                    </div>
+                    {pickups.length === 0 ? (
+                        <div className="p-10 text-center text-xs text-slate-400">Tidak ada penjemputan pada tanggal ini.</div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
+                                <thead>
+                                    <tr className="bg-slate-50/75 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                                        <th className="px-5 py-3">Mitra</th>
+                                        <th className="px-5 py-3">Status</th>
+                                        <th className="px-5 py-3">Petugas</th>
+                                        <th className="px-5 py-3 text-right">Berat</th>
+                                        <th className="px-5 py-3">Jam</th>
+                                        <th className="px-5 py-3 text-right"><span className="sr-only">Tindakan</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {pickups.map((p) => {
+                                        const st = PICKUP_STATUS[p.status] ?? PICKUP_STATUS.missed;
+                                        const company = companies.find((c) => c.id === p.company_id);
+                                        return (
+                                            <tr key={p.id} className="hover:bg-slate-50/70">
+                                                <td className="px-5 py-3 min-w-[200px]">
+                                                    <div className="font-bold text-slate-900">
+                                                        {p.company_name ?? '-'}
+                                                        {p.is_backup && <span className="ml-1.5 text-[10px] font-bold text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded">Cadangan</span>}
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-400 truncate max-w-[280px]">{p.address}</div>
+                                                </td>
+                                                <td className="px-5 py-3">
+                                                    <span className={`inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${st.cls}`}>{st.label}</span>
+                                                    {p.note && <div className="text-[11px] text-slate-500 mt-1 max-w-[200px]">{p.note}</div>}
+                                                </td>
+                                                <td className="px-5 py-3 whitespace-nowrap">
+                                                    <div className="font-semibold text-slate-800">{p.driver_name ?? '-'}</div>
+                                                    {p.vehicle_plate && <div className="text-[11px] font-mono text-slate-500">{p.vehicle_plate}</div>}
+                                                </td>
+                                                <td className="px-5 py-3 text-right whitespace-nowrap font-semibold text-slate-800">
+                                                    {p.status === 'completed' ? `${p.total_weight} kg` : '-'}
+                                                </td>
+                                                <td className="px-5 py-3 whitespace-nowrap text-slate-600">{p.updated_time ?? '-'}</td>
+                                                <td className="px-5 py-3 text-right whitespace-nowrap">
+                                                    {company && (
+                                                        <button
+                                                            onClick={() => setSelectedCompany(company)}
+                                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-800"
+                                                        >
+                                                            <span>Detail</span>
+                                                            <ArrowUpRight className="w-3 h-3" />
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
             </div>
 
