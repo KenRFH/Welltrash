@@ -4,7 +4,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import { Link } from '@inertiajs/react';
 import LiveTrackingMap, { MapMarker } from '@/Components/LiveTrackingMap';
 import MonitoringCompanyDetailModal from './MonitoringCompanyDetailModal';
-import { MapPin, Truck, Building2, RefreshCw, Search, CheckCircle2, Clock, Navigation, ArrowUpRight } from 'lucide-react';
+import { MapPin, Truck, Building2, RefreshCw, Search, CheckCircle2, Clock, Navigation, ArrowUpRight, Download } from 'lucide-react';
 
 interface Driver {
     id: number;
@@ -245,6 +245,7 @@ export default function MonitoringMap() {
     const otwCount = companies.filter((c) => c.status === 'on_the_way').length;
     const scheduledCount = companies.filter((c) => c.status === 'scheduled').length;
     const activeDrivers = drivers.filter((d) => d.is_online).length;
+    const evidenceCount = pickups.filter((p) => p.evidence_url).length;
     const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
     return (
@@ -433,6 +434,15 @@ export default function MonitoringMap() {
                                 {pickups.length} penjemputan · {pickups.filter((p) => p.status === 'completed').length} selesai
                             </p>
                         </div>
+                        {evidenceCount > 0 && (
+                            <a
+                                href={route('admin.monitoring.evidence', { date })}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+                            >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>Unduh Bukti ({evidenceCount})</span>
+                            </a>
+                        )}
                     </div>
                     {pickups.length === 0 ? (
                         <div className="p-10 text-center text-xs text-slate-400">Tidak ada penjemputan pada tanggal ini.</div>
@@ -477,9 +487,15 @@ export default function MonitoringMap() {
                                                 <td className="px-5 py-3 whitespace-nowrap text-slate-600">{p.updated_time ?? '-'}</td>
                                                 <td className="px-5 py-3">
                                                     {p.evidence_url ? (
+                                                        <>
                                                         <a href={p.evidence_url} target="_blank" rel="noopener noreferrer" className="block w-11 h-11 rounded-md overflow-hidden border border-slate-200 hover:ring-2 hover:ring-emerald-500/40" aria-label={`Foto bukti penjemputan ${p.company_name ?? ''}`}>
                                                             <img src={p.evidence_url} alt="" loading="lazy" className="w-full h-full object-cover" />
                                                         </a>
+                                                        <a href={p.evidence_url} download className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 hover:text-emerald-800">
+                                                            <Download className="w-3 h-3" />
+                                                            <span>Unduh</span>
+                                                        </a>
+                                                        </>
                                                     ) : (
                                                         <span className="text-slate-300">-</span>
                                                     )}
