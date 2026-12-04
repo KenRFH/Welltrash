@@ -5,7 +5,10 @@ import { useForm, Link } from '@inertiajs/react';
 interface Company {
     id: number;
     company_name: string;
+    legal_name: string | null;
     pic_name: string;
+    representative_name: string | null;
+    representative_title: string | null;
     phone: string;
     address: string;
     subscription_plan: string;
@@ -14,7 +17,13 @@ interface Company {
 interface Props {
     companies: Company[];
     selectedCompanyId: number | null;
+    nextNumber: string;
+    wasteCategories: Record<string, string>;
 }
+
+type WasteRow = { total: string; recycled: string };
+const inputCls = 'w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 text-gray-900 focus:ring-2 focus:ring-green-100 focus:border-green-400 focus:bg-white transition-all';
+const kg = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(n);
 
 // Suggested prices per plan (admin can override)
 const PLAN_PRICES: Record<string, number> = {
@@ -24,7 +33,7 @@ const PLAN_PRICES: Record<string, number> = {
     'Premium+': 5200000,
 };
 
-export default function InvoicesCreate({ companies, selectedCompanyId }: Props) {
+export default function InvoicesCreate({ companies, selectedCompanyId, nextNumber, wasteCategories }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         company_id: selectedCompanyId ? String(selectedCompanyId) : '',
         period_start: '',
@@ -34,7 +43,17 @@ export default function InvoicesCreate({ companies, selectedCompanyId }: Props) 
         notes: '',
         wa_send_at: '',
         wa_enabled: false as boolean,
+        invoice_number: nextNumber,
+        legal_name: '',
+        representative_name: '',
+        representative_title: '',
+        waste: Object.fromEntries(Object.keys(wasteCategories).map((k) => [k, { total: '', recycled: '' }])) as Record<string, WasteRow>,
     });
+    const err = errors as Record<string, string | undefined>;
+    const setWaste = (key: string, field: keyof WasteRow, value: string) =>
+        setData('waste', { ...data.waste, [key]: { ...data.waste[key], [field]: value } });
+    const wasteTotal = Object.values(data.waste).reduce((s, w) => s + (Number(w.total) || 0), 0);
+    const recycledTotal = Object.values(data.waste).reduce((s, w) => s + (Number(w.recycled) || 0), 0);
 
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(
         selectedCompanyId ? companies.find(c => c.id === selectedCompanyId) ?? null : null
@@ -45,7 +64,13 @@ export default function InvoicesCreate({ companies, selectedCompanyId }: Props) 
             const found = companies.find(c => c.id === Number(data.company_id)) ?? null;
             setSelectedCompany(found);
             if (found) {
-                setData('amount', String(PLAN_PRICES[found.subscription_plan] ?? ''));
+                setData((prev) => ({
+                    ...prev,
+                    amount: String(PLAN_PRICES[found.subscription_plan] ?? ''),
+                    legal_name: found.legal_name ?? '',
+                    representative_name: found.representative_name ?? '',
+                    representative_title: found.representative_title ?? '',
+                }));
             }
         } else {
             setSelectedCompany(null);
@@ -160,6 +185,25 @@ export default function InvoicesCreate({ companies, selectedCompanyId }: Props) 
                                 </div>
                             </div>
                         )}
+
+                        {selectedCompany && (
+                            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div className="sm:col-span-3">
+                                    <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Nama badan hukum (Kepada Yth)</label>
+                                    <input value={data.legal_name} onChange={e => setData('legal_name', e.target.value)} placeholder={`mis. PT. Wahana Citra Gemilang — kosong = ${selectedCompany.company_name}`} className={inputCls} />
+                                    {err.legal_name && <p className="text-red-500 text-xs mt-1">{err.legal_name}</p>}
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Penandatangan BAPP (pihak mitra)</label>
+                                    <input value={data.representative_name} onChange={e => setData('representative_name', e.target.value)} placeholder="Nama lengkap" className={inputCls} />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Jabatan</label>
+                                    <input value={data.representative_title} onChange={e => setData('representative_title', e.target.value)} placeholder="mis. Operational Manager" className={inputCls} />
+                                </div>
+                                <p className="sm:col-span-3 text-xs text-gray-400 -mt-2">Disimpan ke data mitra, otomatis terisi untuk invoice berikutnya.</p>
+                            </div>
+                        )}
                     </div>
 
                     {/* Period & Due Date */}
@@ -219,6 +263,14 @@ export default function InvoicesCreate({ companies, selectedCompanyId }: Props) 
                         <div className="space-y-4">
                             <div>
                                 <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
+                                    Nomor Invoice *
+                                </label>
+                                <input inputMode="numeric" value={data.invoice_number} onChange={e => setData('invoice_number', e.target.value.replace(/\D/g, ''))} className={`${inputCls} font-bold`} />
+                                <p className="text-xs text-gray-400 mt-1">Lanjutan nomor urut terakhir. Ubah bila perlu menyamakan dengan buku invoice.</p>
+                                {err.invoice_number && <p className="text-red-500 text-xs mt-1">{err.invoice_number}</p>}
+                            </div>
+                            <div>
+                                <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">
                                     Total Tagihan (Rp) *
                                 </label>
                                 <div className="relative">
@@ -262,10 +314,56 @@ export default function InvoicesCreate({ companies, selectedCompanyId }: Props) 
                         </div>
                     </div>
 
-                    {/* WA Schedule */}
+                    {/* Waste breakdown for the Berita Acara Berat Sampah */}
                     <div className="bg-white rounded-md p-8 shadow-sm border border-gray-100">
                         <h3 className="text-base font-black text-gray-900 mb-2 flex items-center gap-2">
                             <span className="w-6 h-6 bg-green-600 text-white rounded-full text-xs flex items-center justify-center font-black">4</span>
+                            Berat Sampah per Kategori (kg)
+                        </h3>
+                        <p className="text-xs text-gray-400 mb-5">
+                            Hasil pemilahan sebulan, untuk Berita Acara Berat Sampah. Kosongkan semua bila belum dipilah: berita acara memakai Organik / Anorganik / Residu dari data penjemputan.
+                        </p>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="text-[11px] font-black text-gray-400 uppercase tracking-wider text-left">
+                                        <th className="py-2 pr-3">Kategori</th>
+                                        <th className="py-2 pr-3">Total</th>
+                                        <th className="py-2 pr-3">Didaur ulang</th>
+                                        <th className="py-2 text-right">Tidak didaur ulang</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {Object.entries(wasteCategories).map(([key, label]) => {
+                                        const w = data.waste[key];
+                                        const rest = (Number(w.total) || 0) - (Number(w.recycled) || 0);
+                                        return (
+                                            <tr key={key} className="border-t border-gray-100">
+                                                <td className="py-2 pr-3 font-bold text-gray-700 whitespace-nowrap">{label}</td>
+                                                <td className="py-2 pr-3"><input type="number" min="0" step="0.1" aria-label={`${label} total kg`} value={w.total} onChange={e => setWaste(key, 'total', e.target.value)} className="w-28 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50" /></td>
+                                                <td className="py-2 pr-3">
+                                                    <input type="number" min="0" step="0.1" aria-label={`${label} didaur ulang kg`} value={w.recycled} onChange={e => setWaste(key, 'recycled', e.target.value)} className="w-28 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50" />
+                                                    {err[`waste.${key}.recycled`] && <p className="text-red-500 text-xs mt-1">{err[`waste.${key}.recycled`]}</p>}
+                                                </td>
+                                                <td className={`py-2 text-right font-semibold ${rest < 0 ? 'text-red-600' : 'text-gray-600'}`}>{w.total ? kg(rest) : '-'}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                    <tr className="border-t-2 border-gray-200 font-black text-gray-900">
+                                        <td className="py-2">Total</td>
+                                        <td className="py-2">{kg(wasteTotal)}</td>
+                                        <td className="py-2">{kg(recycledTotal)}</td>
+                                        <td className="py-2 text-right">{kg(wasteTotal - recycledTotal)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {/* WA Schedule */}
+                    <div className="bg-white rounded-md p-8 shadow-sm border border-gray-100">
+                        <h3 className="text-base font-black text-gray-900 mb-2 flex items-center gap-2">
+                            <span className="w-6 h-6 bg-green-600 text-white rounded-full text-xs flex items-center justify-center font-black">5</span>
                             Jadwal Kirim WhatsApp
                         </h3>
                         <p className="text-xs text-gray-400 mb-5">
@@ -330,7 +428,7 @@ export default function InvoicesCreate({ companies, selectedCompanyId }: Props) 
                         </Link>
                         <button
                             type="submit"
-                            disabled={processing || !data.company_id || !data.amount}
+                            disabled={processing || !data.company_id || !data.amount || !data.invoice_number}
                             className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white rounded-2xl text-sm font-black transition-all shadow-lg shadow-green-100 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {processing ? (

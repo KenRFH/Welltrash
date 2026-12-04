@@ -19,6 +19,7 @@ class Invoice extends Model
         'amount',
         'status',
         'notes',
+        'waste_categories',
         'pdf_path',
         'payment_proof_path',
         'wa_send_at',
@@ -31,6 +32,7 @@ class Invoice extends Model
         'period_end'   => 'date',
         'due_date'     => 'date',
         'amount'       => 'decimal:2',
+        'waste_categories' => 'array',
         'wa_send_at'   => 'datetime',
         'wa_sent_at'   => 'datetime',
     ];
@@ -50,25 +52,24 @@ class Invoice extends Model
         return $this->belongsTo(Company::class);
     }
 
+    /** Sorted-waste categories on the Berita Acara Berat Sampah, in print order. */
+    public const WASTE_CATEGORIES = [
+        'organic' => 'Organic',
+        'plastic' => 'Plastik',
+        'paper'   => 'Paper',
+        'glass'   => 'Glass',
+        'metal'   => 'Metal',
+        'residue' => 'General Waste / Residu',
+        'liquid'  => 'Liquid/Cairan',
+    ];
+
     /**
-     * Generate a unique invoice number: INV/YYYY/MM/NNN
+     * Next invoice number: continues the PR's plain running number (… 201, 202), ignoring older INV/YYYY/MM/NNN ones.
      */
     public static function generateInvoiceNumber(): string
     {
-        $year  = now()->format('Y');
-        $month = now()->format('m');
-        $prefix = "INV/{$year}/{$month}/";
+        $last = self::pluck('invoice_number')->filter(fn ($n) => ctype_digit((string) $n))->map(fn ($n) => (int) $n)->max();
 
-        $last = self::where('invoice_number', 'like', $prefix . '%')
-            ->orderByDesc('invoice_number')
-            ->first();
-
-        $sequence = 1;
-        if ($last) {
-            $parts    = explode('/', $last->invoice_number);
-            $sequence = ((int) end($parts)) + 1;
-        }
-
-        return $prefix . str_pad($sequence, 3, '0', STR_PAD_LEFT);
+        return (string) (($last ?? 0) + 1);
     }
 }

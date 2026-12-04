@@ -56,7 +56,7 @@ class InvoiceController extends Controller
      */
     public function create(Request $request)
     {
-        $companies = Company::select('id', 'company_name', 'pic_name', 'phone', 'address', 'subscription_plan')
+        $companies = Company::select('id', 'company_name', 'legal_name', 'pic_name', 'representative_name', 'representative_title', 'phone', 'address', 'subscription_plan')
             ->where('subscription_status', 'active')
             ->orderBy('company_name')
             ->get();
@@ -66,6 +66,8 @@ class InvoiceController extends Controller
         return Inertia::render('Admin/Invoices/Create', [
             'companies'         => $companies,
             'selectedCompanyId' => $selectedCompanyId ? (int) $selectedCompanyId : null,
+            'nextNumber'        => Invoice::generateInvoiceNumber(),
+            'wasteCategories'   => Invoice::WASTE_CATEGORIES,
         ]);
     }
 
@@ -82,14 +84,37 @@ class InvoiceController extends Controller
             'amount'       => 'required|numeric|min:0',
             'notes'        => 'nullable|string|max:1000',
             'wa_send_at'   => 'nullable|date',
-        ]);
+            'invoice_number'       => 'required|regex:/^\d+$/|unique:invoices,invoice_number',
+            'legal_name'           => 'nullable|string|max:255',
+            'representative_name'  => 'nullable|string|max:255',
+            'representative_title' => 'nullable|string|max:255',
+            'waste'                => 'nullable|array',
+            'waste.*.total'        => 'nullable|numeric|min:0',
+            'waste.*.recycled'     => 'nullable|numeric|min:0',
+        ], ['invoice_number.unique' => 'Nomor invoice ini sudah dipakai.', 'invoice_number.regex' => 'Nomor invoice berupa angka saja.']);
+
+        // Sorted-waste breakdown for the Berita Acara Berat Sampah; only categories PR filled in.
+        $waste = [];
+        foreach (Invoice::WASTE_CATEGORIES as $key => $label) {
+            $row = $request->input("waste.{$key}", []);
+            if (($row['total'] ?? '') === '' || $row['total'] === null) {
+                continue;
+            }
+            $total = (float) $row['total'];
+            $recycled = (float) ($row['recycled'] ?? 0);
+            if ($recycled > $total) {
+                return back()->withErrors(["waste.{$key}.recycled" => "{$label}: berat didaur ulang melebihi total."])->withInput();
+            }
+            $waste[$key] = ['total' => $total, 'recycled' => $recycled];
+        }
 
         $company = Company::with(['pickups' => function ($q) use ($request) {
             $q->where('status', 'completed')
               ->whereBetween('pickup_date', [$request->period_start, $request->period_end]);
         }])->findOrFail($request->company_id);
 
-        $invoiceNumber = Invoice::generateInvoiceNumber();
+        $company->update($request->only('legal_name', 'representative_name', 'representative_title'));
+        $invoiceNumber = $request->invoice_number;
 
         $invoice = Invoice::create([
             'company_id'     => $company->id,
@@ -100,6 +125,7 @@ class InvoiceController extends Controller
             'amount'         => $request->amount,
             'status'         => 'unpaid',
             'notes'          => $request->notes,
+            'waste_categories' => $waste ?: null,
             'wa_send_at'     => $request->wa_send_at ?: null,
             'wa_status'      => $request->wa_send_at ? 'pending' : 'skipped',
         ]);
@@ -395,27 +421,50 @@ class InvoiceController extends Controller
 
     // ─── HELPER ──────────────────────────────────────────────────────────────
 
+    /**
+     * The PR's monthly package for the mitra: invoice, BAPP, berita acara berat, logbook penimbangan and photos.
+     * Expects $company->pickups = completed pickups in the invoice period.
+     */
     private function generatePdf(Invoice $invoice, Company $company)
     {
-        $pickups = $company->pickups ?? collect();
+        $pickups = $company->pickups->sortBy(['pickup_date', 'updated_at'])->values()
+            ->load(['vehicle:id,license_plate', 'cleanup:id,vehicle_id', 'cleanup.vehicle:id,license_plate']);
 
-        // Pastikan folder font cache ada dan writable (penting di hosting)
-        $fontDir = storage_path('fonts');
-        if (!is_dir($fontDir)) {
-            mkdir($fontDir, 0775, true);
-        }
+        $photos = $pickups->filter(fn ($p) => $p->evidence_pickup_path)
+            ->map(fn ($p) => $this->photoThumb($p->evidence_pickup_path) + ['date' => $p->pickup_date])
+            ->filter(fn ($p) => $p['src'])
+            ->values();
 
-        $pdf = Pdf::loadView('pdf.invoice', [
+        \Illuminate\Support\Facades\File::ensureDirectoryExists(storage_path('fonts')); // dompdf font cache (needed on hosting)
+
+        return Pdf::loadView('pdf.invoice-lengkap', [
             'invoice' => $invoice,
             'company' => $company,
             'pickups' => $pickups,
-        ]);
+            'photos'  => $photos,
+            'co'      => config('company'),
+        ])
+            ->setPaper('A4', 'portrait')
+            ->setOption('defaultFont', 'DejaVu Sans')
+            ->setOption('enable_html5_parser', true)
+            ->setOption('enable_remote', false);
+    }
 
-        $pdf->setOption('defaultFont', 'DejaVu Sans');
-        $pdf->setOption('enable_html5_parser', true);
-        $pdf->setOption('enable_remote', false);
-        $pdf->setPaper('A4', 'portrait');
+    /** Proof photo shrunk to ~480px JPEG: dozens of full-size phone photos would exhaust dompdf's memory. */
+    private function photoThumb(string $path): array
+    {
+        $disk = Storage::disk('public');
+        $img = $disk->exists($path) ? @imagecreatefromstring($disk->get($path)) : false;
+        if (! $img) {
+            return ['src' => null, 'portrait' => true];
+        }
+        $w = imagesx($img);
+        $h = imagesy($img);
+        $scale = min(1, 480 / max($w, $h));
+        $thumb = imagescale($img, max(1, (int) ($w * $scale)), max(1, (int) ($h * $scale)));
+        ob_start();
+        imagejpeg($thumb, null, 70);
 
-        return $pdf;
+        return ['src' => 'data:image/jpeg;base64,' . base64_encode(ob_get_clean()), 'portrait' => $h >= $w];
     }
 }
