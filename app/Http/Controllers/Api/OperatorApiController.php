@@ -683,7 +683,19 @@ class OperatorApiController extends Controller
 
         [$status, $body] = $hrisService->requestCashAdvance($code, (float) $data['amount'], (int) $data['tenor'], $data['note']);
         if ($status === 201) {
-            $body['message'] = ($data['tenor'] > 1 ? 'Pengajuan cicilan' : 'Pengajuan kasbon') . ' terkirim. Menunggu persetujuan Direktur.';
+            $kind = $data['tenor'] > 1 ? 'cicilan' : 'kasbon';
+            $body['message'] = "Pengajuan {$kind} terkirim. Menunggu persetujuan Direktur.";
+
+            // Only the Director tier approves kasbon/cicilan (in HRIS); sent after the response so the crew never waits on FCM.
+            $rp = fn ($v) => 'Rp' . number_format($v, 0, ',', '.');
+            $terms = $data['tenor'] > 1 ? " · {$data['tenor']}× " . $rp(ceil($data['amount'] / $data['tenor'])) . '/bln' : ' · potong penuh';
+            $name = $request->user()->name;
+            \Illuminate\Support\defer(fn () => app(\App\Services\FcmService::class)->toRoles(
+                User::ACCOUNT_ROLES,
+                "Pengajuan {$kind} baru",
+                "{$name} · " . $rp($data['amount']) . "{$terms}\n{$data['note']}\nSetujui di HRIS › Kasbon & Cicilan.",
+                ['type' => 'approval', 'kind' => 'cash_advance'],
+            ));
         }
 
         return response()->json($body, $status >= 500 ? 503 : $status);
