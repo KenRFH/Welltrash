@@ -459,7 +459,15 @@ class OperatorApiTest extends TestCase
         $ask = fn () => $this->withHeader('Authorization', 'Bearer ' . $user->createToken('t')->plainTextToken)
             ->postJson('/api/operator/hr/cash-advance', ['amount' => 300000, 'tenor' => 3, 'note' => 'Servis motor']);
 
+        $director = $this->createOperator(['email' => 'dir@welltrash.test', 'role' => 'director']);
+        $coordinator = $this->createOperator(['email' => 'coord@welltrash.test', 'role' => 'coordinator']);
         $ask()->assertCreated()->assertJsonPath('message', 'Pengajuan cicilan terkirim. Menunggu persetujuan Direktur.');
+        app(\Illuminate\Support\Defer\DeferredCallbackCollection::class)->invoke();
+        $notice = $director->notifications()->first()?->data;
+        $this->assertSame('Pengajuan cicilan baru', $notice['title'] ?? null);
+        $this->assertStringContainsString('Rp300.000 · 3× Rp100.000/bln', $notice['body']);
+        $this->assertSame(0, $coordinator->notifications()->count(), 'only the Director tier approves kasbon');
+
         $ask()->assertStatus(422)->assertJsonPath('message', 'Melebihi batas kasbon. Sisa batas Anda Rp0');
         \Illuminate\Support\Facades\Http::assertSent(fn ($req) => $req['employee_code'] === 'WT-009' && $req['tenor'] === 3 && $req->hasHeader('X-HRIS-KEY', 'test-key'));
 
