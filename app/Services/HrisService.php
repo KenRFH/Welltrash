@@ -377,6 +377,37 @@ class HrisService
     }
 
     /**
+     * Forward an employee's kasbon (tenor 1) or cicilan (tenor 2–6) request to HRIS, where the Director approves it.
+     * Returns HRIS's status and JSON so its validation message (e.g. over the limit) reaches the app.
+     */
+    public function requestCashAdvance(string $employeeCode, float $amount, int $tenor, string $note): array
+    {
+        if (!$this->isConfigured()) {
+            return [503, ['success' => false, 'message' => 'HRIS belum dikonfigurasi.']];
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'X-HRIS-KEY' => $this->apiKey,
+                'Accept'     => 'application/json',
+            ])->timeout($this->timeout)->post("{$this->baseUrl}/api/v1/internal/cash-advances", [
+                'employee_code' => $employeeCode,
+                'amount'        => $amount,
+                'tenor'         => $tenor,
+                'note'          => $note,
+            ]);
+
+            if ($response->serverError()) {
+                Log::warning("HrisService requestCashAdvance {$employeeCode} gagal ({$response->status()}): " . $response->body());
+            }
+            return [$response->status(), $response->json() ?? ['success' => false, 'message' => 'Respons HRIS tidak valid.']];
+        } catch (\Throwable $e) {
+            Log::warning("HrisService requestCashAdvance {$employeeCode} connection error: " . $e->getMessage());
+            return [503, ['success' => false, 'message' => 'Data HRIS sedang tidak dapat diakses. Coba lagi nanti.']];
+        }
+    }
+
+    /**
      * Retrieve employee detail from HRIS by identifier (ID or employee code).
      */
     public function fetchEmployee(string $identifier): ?array
