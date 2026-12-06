@@ -54,7 +54,7 @@ export const EditorialPlaceholderIllustration: React.FC<{
             {/* Bottom Label Badge */}
             <g transform="translate(60, 168)">
                 <rect width="200" height="20" rx="2" fill={dark ? "#0A291A" : "#FFFFFF"} stroke={strokeColor} strokeWidth="0.8" />
-                <text x="100" y="13" fill={subColor} fontSize="7" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">
+                <text x="100" y="13" fill={subColor} fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">
                     {label}
                 </text>
             </g>

@@ -37,7 +37,7 @@ export default {
             fontFamily: {
                 sans: ['"DM Sans"', ...defaultTheme.fontFamily.sans],
                 serif: ['"Instrument Serif"', ...defaultTheme.fontFamily.serif],
-                mono: ['"DM Mono"', ...defaultTheme.fontFamily.mono],
+                mono: ['"IBM Plex Mono"', ...defaultTheme.fontFamily.mono],
             },
             maxWidth: {
                 '1440': '1440px',

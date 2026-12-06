@@ -57,16 +57,16 @@ export const CorporateWasteIllustration: React.FC<{ className?: string }> = ({ c
             <rect x="270" y="118" width="16" height="32" rx="2" fill="#164E33" stroke="#0A291A" strokeWidth="1.2" />
             <rect x="268" y="115" width="20" height="4" rx="1" fill="#0A291A" />
             <circle cx="278" cy="130" r="3" fill="#9EFF00" />
-            <text x="278" y="144" fill="#FFFFFF" fontSize="6" fontFamily="DM Mono" textAnchor="middle">ORG</text>
+            <text x="278" y="144" fill="#FFFFFF" fontSize="6" fontFamily="IBM Plex Mono, monospace" textAnchor="middle">ORG</text>
 
             <rect x="292" y="118" width="16" height="32" rx="2" fill="#FFFFFF" stroke="#164E33" strokeWidth="1.2" />
             <rect x="290" y="115" width="20" height="4" rx="1" fill="#164E33" />
             <circle cx="300" cy="130" r="3" fill="#164E33" />
-            <text x="300" y="144" fill="#164E33" fontSize="6" fontFamily="DM Mono" textAnchor="middle" fontWeight="bold">REC</text>
+            <text x="300" y="144" fill="#164E33" fontSize="6" fontFamily="IBM Plex Mono, monospace" textAnchor="middle" fontWeight="bold">REC</text>
 
             <rect x="314" y="122" width="16" height="28" rx="2" fill="#E3ECE5" stroke="#526057" strokeWidth="1.2" />
             <rect x="312" y="119" width="20" height="4" rx="1" fill="#526057" />
-            <text x="322" y="142" fill="#526057" fontSize="6" fontFamily="DM Mono" textAnchor="middle">RES</text>
+            <text x="322" y="142" fill="#526057" fontSize="6" fontFamily="IBM Plex Mono, monospace" textAnchor="middle">RES</text>
 
             {/* Scheduled Dispatch Badge */}
             <g transform="translate(180, 20)">
@@ -76,7 +76,7 @@ export const CorporateWasteIllustration: React.FC<{ className?: string }> = ({ c
                 <text x="28" y="15" fill="#FFFFFF" fontSize="8" fontFamily="DM Sans" fontWeight="700">
                     JADWAL TERATUR
                 </text>
-                <text x="28" y="24" fill="#9EFF00" fontSize="7.5" fontFamily="DM Mono">
+                <text x="28" y="24" fill="#9EFF00" fontSize="7.5" fontFamily="IBM Plex Mono, monospace">
                     06:00 &amp; 19:00 WIB
                 </text>
             </g>
@@ -135,7 +135,7 @@ export const IndustrialWasteIllustration: React.FC<{ className?: string }> = ({ 
                 <text x="14" y="16" fill="#0A291A" fontSize="8" fontFamily="DM Sans" fontWeight="800">
                     NON-B3 INDUSTRI RESMI
                 </text>
-                <text x="14" y="26" fill="#526057" fontSize="7" fontFamily="DM Mono">
+                <text x="14" y="26" fill="#526057" fontSize="7" fontFamily="IBM Plex Mono, monospace">
                     SOP &amp; MANIFEST RESMI
                 </text>
             </g>
@@ -144,7 +144,7 @@ export const IndustrialWasteIllustration: React.FC<{ className?: string }> = ({ 
             <g transform="translate(225, 68)">
                 <rect width="100" height="24" rx="2" fill="#0A291A" stroke="#164E33" strokeWidth="1" />
                 <circle cx="10" cy="12" r="3" fill="#9EFF00" />
-                <text x="20" y="16" fill="#9EFF00" fontSize="8.5" fontFamily="DM Mono" fontWeight="700">
+                <text x="20" y="16" fill="#9EFF00" fontSize="8.5" fontFamily="IBM Plex Mono, monospace" fontWeight="700">
                     2.450 KG NETTO
                 </text>
             </g>
@@ -194,7 +194,7 @@ export const RecyclableRecoveryIllustration: React.FC<{ className?: string }> = 
                 <rect width="105" height="40" rx="2" fill="#FFFFFF" stroke="#164E33" strokeWidth="1.2" />
                 <circle cx="16" cy="20" r="6" fill="#E3ECE5" stroke="#164E33" strokeWidth="1" />
                 <text x="28" y="17" fill="#0A291A" fontSize="7.5" fontFamily="DM Sans" fontWeight="700">FRAKSI ORGANIK</text>
-                <text x="28" y="27" fill="#526057" fontSize="7" fontFamily="DM Mono">BSF &amp; Kompos</text>
+                <text x="28" y="27" fill="#526057" fontSize="7" fontFamily="IBM Plex Mono, monospace">BSF &amp; Kompos</text>
             </g>
 
             {/* Stream 2: Plastik */}
@@ -202,7 +202,7 @@ export const RecyclableRecoveryIllustration: React.FC<{ className?: string }> = 
                 <rect width="105" height="40" rx="2" fill="#FFFFFF" stroke="#164E33" strokeWidth="1.2" />
                 <circle cx="16" cy="20" r="6" fill="#E3ECE5" stroke="#164E33" strokeWidth="1" />
                 <text x="28" y="17" fill="#0A291A" fontSize="7.5" fontFamily="DM Sans" fontWeight="700">POLYMER / PLASTIK</text>
-                <text x="28" y="27" fill="#526057" fontSize="7" fontFamily="DM Mono">Flake &amp; Pelet</text>
+                <text x="28" y="27" fill="#526057" fontSize="7" fontFamily="IBM Plex Mono, monospace">Flake &amp; Pelet</text>
             </g>
 
             {/* Stream 3: Kertas */}
@@ -210,13 +210,13 @@ export const RecyclableRecoveryIllustration: React.FC<{ className?: string }> = 
                 <rect width="105" height="40" rx="2" fill="#FFFFFF" stroke="#164E33" strokeWidth="1.2" />
                 <circle cx="16" cy="20" r="6" fill="#9EFF00" stroke="#0A291A" strokeWidth="1" />
                 <text x="28" y="17" fill="#0A291A" fontSize="7.5" fontFamily="DM Sans" fontWeight="700">KERTAS &amp; KARTON</text>
-                <text x="28" y="27" fill="#526057" fontSize="7" fontFamily="DM Mono">Baling Paper</text>
+                <text x="28" y="27" fill="#526057" fontSize="7" fontFamily="IBM Plex Mono, monospace">Baling Paper</text>
             </g>
 
             {/* Bottom Tag */}
             <g transform="translate(105, 150)">
                 <rect width="150" height="22" rx="2" fill="#0A291A" stroke="#9EFF00" strokeWidth="0.8" />
-                <text x="75" y="14" fill="#9EFF00" fontSize="7.5" fontFamily="DM Mono" fontWeight="700" textAnchor="middle">
+                <text x="75" y="14" fill="#9EFF00" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" fontWeight="700" textAnchor="middle">
                     REDUKSI RESIDU HINGGA 85%
                 </text>
             </g>

@@ -26,7 +26,7 @@ export const EcosystemArchitectureIllustration: React.FC<{ className?: string }>
             <g transform="translate(24, 20)">
                 <rect width="180" height="26" rx="2" fill="#0A291A" />
                 <circle cx="14" cy="13" r="3" fill="#9EFF00" />
-                <text x="24" y="17" fill="#FFFFFF" fontSize="8" fontFamily="DM Mono" fontWeight="bold">
+                <text x="24" y="17" fill="#FFFFFF" fontSize="8" fontFamily="IBM Plex Mono, monospace" fontWeight="bold">
                     WELLTRASH CLOSED-LOOP
                 </text>
             </g>
@@ -48,7 +48,7 @@ export const EcosystemArchitectureIllustration: React.FC<{ className?: string }>
                 <text x="56" y="44" fill="#526057" fontSize="8" fontFamily="DM Sans">
                     Hotel, Gedung Kantor, F&amp;B, Rumah Sakit &amp; Fasilitas Manufaktur
                 </text>
-                <text x="56" y="58" fill="#164E33" fontSize="7.5" fontFamily="DM Mono" fontWeight="600">
+                <text x="56" y="58" fill="#164E33" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" fontWeight="600">
                     STATUS: Pemilahan Terpisah Di Sumber
                 </text>
             </g>
@@ -74,7 +74,7 @@ export const EcosystemArchitectureIllustration: React.FC<{ className?: string }>
                 <text x="56" y="44" fill="#526057" fontSize="8" fontFamily="DM Sans">
                     Armada tertutup, tim APD lengkap, &amp; manifest tonase digital
                 </text>
-                <text x="56" y="58" fill="#164E33" fontSize="7.5" fontFamily="DM Mono" fontWeight="600">
+                <text x="56" y="58" fill="#164E33" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" fontWeight="600">
                     RITASE: Sesuai Kontrak SLA Bisnis
                 </text>
             </g>
@@ -99,7 +99,7 @@ export const EcosystemArchitectureIllustration: React.FC<{ className?: string }>
                 </text>
                 <g transform="translate(56, 54)">
                     <rect width="145" height="18" rx="2" fill="#164E33" />
-                    <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">
+                    <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">
                         REDUKSI TPA PAKUSARI &gt;85%
                     </text>
                 </g>
@@ -110,7 +110,7 @@ export const EcosystemArchitectureIllustration: React.FC<{ className?: string }>
             <polygon points="426,93 418,97 426,101" fill="#0A291A" />
             <g transform="translate(365, 395)">
                 <rect width="75" height="18" rx="2" fill="#0A291A" stroke="#9EFF00" strokeWidth="1" />
-                <text x="37" y="12" fill="#9EFF00" fontSize="6.5" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">
+                <text x="37" y="12" fill="#9EFF00" fontSize="6.5" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">
                     ESG LOOP OK
                 </text>
             </g>
@@ -128,7 +128,7 @@ export const EcosystemArchitectureIllustration: React.FC<{ className?: string }>
                 <text x="56" y="44" fill="#526057" fontSize="8" fontFamily="DM Sans">
                     Dokumen resmi siap audit DLH &amp; penilaian kepatuhan regulasi
                 </text>
-                <text x="56" y="58" fill="#164E33" fontSize="7.5" fontFamily="DM Mono" fontWeight="bold">
+                <text x="56" y="58" fill="#164E33" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" fontWeight="bold">
                     VERIFIED EMISSION &amp; TONNAGE DATA
                 </text>
             </g>

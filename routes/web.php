@@ -56,8 +56,8 @@ Route::get('/tentang-kami', function () {
 
 Route::get('/layanan', function () {
     $meta = [
-        'title'       => 'Harga & Paket Jasa Angkut Sampah Jember | WellTrash',
-        'description' => 'Paket jasa angkut sampah di Jember mulai Rp500.000 per penjemputan: on-demand, klaster perumahan, hingga paket rutin bisnis dan industri dengan MOU resmi.',
+        'title'       => 'Layanan Penjemputan & Pengelolaan Sampah Jember | WellTrash',
+        'description' => 'Layanan WellTrash di Jember: penjemputan dan pengelolaan sampah terjadwal untuk bisnis dan hunian, penjemputan sampah acara, serta pengelolaan produk retur. Konsultasi dan survei lokasi via WhatsApp.',
     ];
     return Inertia::render('Services', [
         'canLogin' => Route::has('login'),
