@@ -47,7 +47,7 @@ export const Step1AssessmentIllustration: React.FC<{ className?: string }> = ({ 
                 <line x1="79" y1="30" x2="85" y2="30" stroke="#0A291A" strokeWidth="1.2" />
                 <line x1="79" y1="85" x2="85" y2="85" stroke="#0A291A" strokeWidth="1.2" />
                 <rect x="22" y="55" width="46" height="24" fill="#9EFF00" fillOpacity="0.4" stroke="#164E33" strokeWidth="1" />
-                <text x="45" y="70" fill="#0A291A" fontSize="7" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">VOL. 660L</text>
+                <text x="45" y="70" fill="#0A291A" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">VOL. 660L</text>
                 <circle cx="45" cy="42" r="6" fill="none" stroke="#0A291A" strokeWidth="1" strokeDasharray="2 2" />
                 <circle cx="45" cy="42" r="2" fill="#9EFF00" />
             </g>
@@ -55,7 +55,7 @@ export const Step1AssessmentIllustration: React.FC<{ className?: string }> = ({ 
             {/* Bottom Status Tag */}
             <g transform="translate(45, 105)">
                 <rect width="145" height="18" rx="2" fill="#0A291A" />
-                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="DM Mono" fontWeight="600" textAnchor="middle">
+                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="600" textAnchor="middle">
                     AUDIT TIMBULAN &amp; MATERIAL
                 </text>
             </g>
@@ -96,13 +96,13 @@ export const Step2SchedulingIllustration: React.FC<{ className?: string }> = ({ 
 
             {/* Active Pickup Days */}
             <rect x="49" y="42" width="15" height="14" rx="2" fill="#9EFF00" stroke="#0A291A" strokeWidth="1" />
-            <text x="56" y="52" fill="#0A291A" fontSize="7" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">SEN</text>
+            <text x="56" y="52" fill="#0A291A" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">SEN</text>
 
             <rect x="91" y="42" width="15" height="14" rx="2" fill="#9EFF00" stroke="#0A291A" strokeWidth="1" />
-            <text x="98" y="52" fill="#0A291A" fontSize="7" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">RAB</text>
+            <text x="98" y="52" fill="#0A291A" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">RAB</text>
 
             <rect x="70" y="63" width="15" height="14" rx="2" fill="#9EFF00" stroke="#0A291A" strokeWidth="1" />
-            <text x="77" y="73" fill="#0A291A" fontSize="7" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">JUM</text>
+            <text x="77" y="73" fill="#0A291A" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">JUM</text>
 
             {/* GPS Route Waypoint Diagram */}
             <g transform="translate(130, 20)">
@@ -114,13 +114,13 @@ export const Step2SchedulingIllustration: React.FC<{ className?: string }> = ({ 
                 <circle cx="85" cy="45" r="8" fill="#0A291A" stroke="#9EFF00" strokeWidth="1.5" />
                 <path d="M 85 41 L 88 47 L 82 47 Z" fill="#9EFF00" />
                 <rect x="30" y="72" width="65" height="18" rx="2" fill="#E3ECE5" stroke="#164E33" strokeWidth="1" />
-                <text x="62" y="84" fill="#0A291A" fontSize="6.5" fontFamily="DM Mono" fontWeight="700" textAnchor="middle">GEOFENCE OK</text>
+                <text x="62" y="84" fill="#0A291A" fontSize="6.5" fontFamily="IBM Plex Mono, monospace" fontWeight="700" textAnchor="middle">GEOFENCE OK</text>
             </g>
 
             {/* Bottom Status Tag */}
             <g transform="translate(45, 105)">
                 <rect width="145" height="18" rx="2" fill="#0A291A" />
-                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="DM Mono" fontWeight="600" textAnchor="middle">
+                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="600" textAnchor="middle">
                     RUTE &amp; DISPATCH TEROPTIMASI
                 </text>
             </g>
@@ -170,7 +170,7 @@ export const Step3CollectionIllustration: React.FC<{ className?: string }> = ({ 
                 <rect width="52" height="42" rx="2" fill="#FFFFFF" stroke="#164E33" strokeWidth="1.2" />
                 <circle cx="26" cy="16" r="8" fill="#9EFF00" stroke="#0A291A" strokeWidth="1" />
                 <path d="M 22 16 L 25 19 L 30 13" stroke="#0A291A" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                <text x="26" y="34" fill="#0A291A" fontSize="6.5" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">
+                <text x="26" y="34" fill="#0A291A" fontSize="6.5" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">
                     APD &amp; SOP OK
                 </text>
             </g>
@@ -178,7 +178,7 @@ export const Step3CollectionIllustration: React.FC<{ className?: string }> = ({ 
             {/* Bottom Status Tag */}
             <g transform="translate(45, 105)">
                 <rect width="145" height="18" rx="2" fill="#0A291A" />
-                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="DM Mono" fontWeight="600" textAnchor="middle">
+                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="600" textAnchor="middle">
                     PENJEMPUTAN TEPAT WAKTU
                 </text>
             </g>
@@ -216,8 +216,8 @@ export const Step4ReportingIllustration: React.FC<{ className?: string }> = ({ c
             <rect x="78" y="44" width="8" height="28" fill="#164E33" />
             <line x1="38" y1="72" x2="92" y2="72" stroke="#0A291A" strokeWidth="1" />
 
-            <text x="42" y="84" fill="#0A291A" fontSize="6.5" fontFamily="DM Mono" fontWeight="bold">8.420 KG</text>
-            <text x="42" y="92" fill="#526057" fontSize="5.5" fontFamily="DM Mono">92.4% TERPILIH</text>
+            <text x="42" y="84" fill="#0A291A" fontSize="6.5" fontFamily="IBM Plex Mono, monospace" fontWeight="bold">8.420 KG</text>
+            <text x="42" y="92" fill="#526057" fontSize="5.5" fontFamily="IBM Plex Mono, monospace">92.4% TERPILIH</text>
 
             {/* Verified Digital Seal */}
             <g transform="translate(135, 25)">
@@ -225,12 +225,12 @@ export const Step4ReportingIllustration: React.FC<{ className?: string }> = ({ c
                 <circle cx="45" cy="40" r="26" fill="#FFFFFF" stroke="#0A291A" strokeWidth="1.4" />
                 <circle cx="45" cy="40" r="18" fill="#0A291A" />
                 <path d="M 40 40 L 43 43 L 50 36" stroke="#9EFF00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                <text x="45" y="62" fill="#164E33" fontSize="6" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">
+                <text x="45" y="62" fill="#164E33" fontSize="6" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">
                     AUDITED
                 </text>
 
                 <rect x="25" y="72" width="40" height="16" rx="2" fill="#FFFFFF" stroke="#0A291A" strokeWidth="1" />
-                <text x="45" y="83" fill="#0A291A" fontSize="6.5" fontFamily="DM Mono" fontWeight="bold" textAnchor="middle">
+                <text x="45" y="83" fill="#0A291A" fontSize="6.5" fontFamily="IBM Plex Mono, monospace" fontWeight="bold" textAnchor="middle">
                     QR VERIFIED
                 </text>
             </g>
@@ -238,7 +238,7 @@ export const Step4ReportingIllustration: React.FC<{ className?: string }> = ({ c
             {/* Bottom Status Tag */}
             <g transform="translate(45, 105)">
                 <rect width="145" height="18" rx="2" fill="#0A291A" />
-                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="DM Mono" fontWeight="600" textAnchor="middle">
+                <text x="72" y="12" fill="#9EFF00" fontSize="7" fontFamily="IBM Plex Mono, monospace" fontWeight="600" textAnchor="middle">
                     REKAPITULASI SIAP AUDIT
                 </text>
             </g>
