@@ -23,7 +23,6 @@
                 'image'      => asset('og-image.jpg'),
                 'telephone'  => '+62819848706',
                 'email'      => 'new.welltrashjember@gmail.com',
-                'priceRange' => 'Rp500.000 - Rp5.200.000',
                 'address'    => [
                     '@type'           => 'PostalAddress',
                     'streetAddress'   => 'Baratan Wetan, Baratan, Kec. Patrang',

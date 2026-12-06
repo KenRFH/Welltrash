@@ -10,11 +10,11 @@ interface FaqItem {
 const faqData: FaqItem[] = [
     {
         q: "Berapa harga jasa angkut sampah WellTrash di Jember?",
-        a: "Paket Request (on-demand) mulai Rp500.000 per penjemputan, Paket Klaster Residensial mulai Rp1.000.000 per bulan, dan paket rutin bisnis mulai Rp2.500.000 per bulan (Reguler), Rp3.200.000 (Prime), hingga Rp5.200.000 (Industri Premium+). Harga akhir menyesuaikan volume sampah dan jarak lokasi setelah asesmen.",
+        a: "Biaya disesuaikan dengan volume sampah, frekuensi penjemputan, dan jarak lokasi. Hubungi tim kami via WhatsApp untuk survei lokasi dan penawaran resmi sesuai kebutuhan Anda.",
     },
     {
         q: "Apakah WellTrash melayani pengangkutan sampah rumah tangga atau perumahan?",
-        a: "Ya. Untuk kawasan perumahan dan klaster hunian tersedia Paket Klaster Residensial dengan penjemputan rutin, sedangkan kebutuhan sesekali atau mendadak dapat memakai Paket Request (on-demand). Hubungi tim kami via WhatsApp untuk cek jangkauan lokasi Anda.",
+        a: "Ya. Layanan Penjemputan & Pengelolaan Sampah juga melayani kawasan perumahan dan klaster hunian dengan jadwal rutin. Untuk kebutuhan acara tersedia layanan Penjemputan Sampah Acara. Hubungi tim kami via WhatsApp untuk cek jangkauan lokasi Anda.",
     },
     {
         q: "Apa model kemitraan pengelolaan limbah yang disediakan WellTrash?",
@@ -30,7 +30,7 @@ const faqData: FaqItem[] = [
     },
     {
         q: "Apa saja pilihan frekuensi pengangkutan sampah?",
-        a: "Kami menyediakan opsi frekuensi yang fleksibel, mulai dari Paket Reguler (2–3x seminggu), Paket Prime (4–5x seminggu), hingga Paket Premium+ (hingga 7x seminggu / setiap hari) dengan armada terdedikasi.",
+        a: "Frekuensi penjemputan fleksibel, dari beberapa kali seminggu hingga setiap hari, disesuaikan dengan volume sampah lokasi Anda setelah survei.",
     },
     {
         q: "Bagaimana proses pengolahan limbah setelah pengangkutan?",
