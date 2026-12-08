@@ -58,6 +58,7 @@ const services = [
             "Penjemputan produk retur, rusak, atau kedaluwarsa dari gudang maupun toko Anda, lalu dipilah dan diolah di WellTrash Farm sehingga tidak kembali beredar di pasaran.",
         features: [
             "Penjemputan dari gudang, toko, atau pabrik",
+            "Pembongkaran produk langsung di tempat",
             "Produk dipastikan tidak beredar kembali",
             "Kemasan & isi dipilah untuk daur ulang",
             "Dokumentasi foto & berat setiap penjemputan",

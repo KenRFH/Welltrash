@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import Welltrash_logo from "../assets/img/logowelltrash.webp";
-import ThemeToggle from "./ThemeToggle";
 import { Menu, X, User, LayoutDashboard } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -94,8 +93,6 @@ const Navbar: React.FC<NavbarProps> = ({ dark = false }) => {
 
                 {/* Desktop Action Buttons */}
                 <div className="hidden md:flex items-center gap-3">
-                    <ThemeToggle />
-
                     {user ? (
                         <Link
                             href="/dashboard"
@@ -129,8 +126,6 @@ const Navbar: React.FC<NavbarProps> = ({ dark = false }) => {
 
                 {/* Mobile Menu Button */}
                 <div className="flex items-center gap-2 md:hidden">
-                    <ThemeToggle />
-
                     <button
                         type="button"
                         onClick={() => setIsOpen(!isOpen)}
