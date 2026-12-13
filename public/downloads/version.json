@@ -1,11 +1,11 @@
 {
-  "version_name": "1.5.17",
-  "version_code": 27,
-  "title": "Pembaruan Welltrash v1.5.17 Tersedia",
-  "changelog": "• Ajukan kasbon (dipotong penuh gajian berikutnya) atau cicilan dengan tenor 2–6 bulan dari menu Slip Gaji & Kasbon\n• Lihat status pengajuan: menunggu persetujuan, sisa cicilan, lunas\n• Jumlah hari hadir pecahan tampil sesuai HRD (misal 21,875 hari)",
+  "version_name": "1.5.18",
+  "version_code": 28,
+  "title": "Pembaruan Welltrash v1.5.18 Tersedia",
+  "changelog": "• Layar baru untuk Koordinator MDU: stok gudang material daur ulang, catat hasil pilah dan penjualan, riwayat\n• Form jual mengisi harga acuan otomatis dan menolak berat melebihi stok",
   "apk_url": "https://welltrash.com/downloads/welltrash-cleanup-operator.apk",
   "force_update": false,
-  "release_date": "2026-12-05",
-  "size_bytes": 17910670,
-  "sha256": "b25627c68c3a6de6b774244e9953f35a1a3fd736a0e18ec13f52e55e4323af7e"
+  "release_date": "2026-12-13",
+  "size_bytes": 17938770,
+  "sha256": "01ccdf9d53f3c8a04452e4d5e009f6163edd3db1702747364f247577f25eaf7e"
 }
