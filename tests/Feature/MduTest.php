@@ -90,4 +90,54 @@ class MduTest extends TestCase
         $this->api($this->user('manager'))->postJson('/api/mdu/movements', $adjust)->assertCreated()->assertJsonPath('stock_kg', 15);
         $this->api($this->user('director'))->postJson('/api/mdu/movements', ['kg' => -20] + $adjust)->assertStatus(422);
     }
+
+    public function test_mdu_coordinator_cannot_open_any_other_admin_page(): void
+    {
+        $mdu = $this->user('mdu_coordinator');
+        $this->actingAs($mdu)->get('/dashboard')->assertRedirect(route('admin.mdu.index'));
+
+        foreach (\Route::getRoutes() as $r) {
+            $name = (string) $r->getName();
+            if (! in_array('GET', $r->methods()) || ! str_starts_with($name, 'admin.') || str_contains($r->uri(), '{') || ! in_array('auth', $r->gatherMiddleware())) {
+                continue;
+            }
+            $status = $this->actingAs($mdu)->get('/' . $r->uri())->getStatusCode();
+            str_starts_with($name, 'admin.mdu.')
+                ? $this->assertSame(200, $status, $name)
+                : $this->assertSame(403, $status, $name);
+        }
+    }
+
+    public function test_web_panel_books_lists_exports_and_deletes(): void
+    {
+        $mdu = $this->user('mdu_coordinator');
+        $manager = $this->user('manager');
+        $pet = MduMaterial::where('name', 'PET Bening')->first();
+
+        $this->actingAs($mdu)->post('/admin/mdu/buyers', ['name' => 'CV Dluwang', 'phone' => '0812'])->assertSessionHasNoErrors();
+        $this->actingAs($mdu)->post("/admin/mdu/materials/{$pet->id}", ['name' => 'PET Bening', 'price_per_kg' => 4000, 'is_active' => true])->assertSessionHasNoErrors();
+        $this->assertSame(4000, $pet->fresh()->price_per_kg);
+        $buyer = MduBuyer::firstWhere('name', 'CV Dluwang');
+
+        $this->actingAs($mdu)->post('/admin/mdu/movements', ['type' => 'sort', 'mdu_material_id' => $pet->id, 'kg' => 50])->assertSessionHas('success');
+        $this->actingAs($mdu)->post('/admin/mdu/movements', ['type' => 'sale', 'mdu_material_id' => $pet->id, 'kg' => 30, 'mdu_buyer_id' => $buyer->id, 'price_per_kg' => 4000])->assertSessionHasNoErrors();
+
+        $this->actingAs($mdu)->get('/admin/mdu')->assertOk()->assertInertia(fn ($p) => $p
+            ->component('Admin/Mdu/Index')
+            ->where('totals.revenue', 120000)
+            ->where('movements.total', 2)
+            ->where('canAdjust', false));
+        $this->actingAs($mdu)->get('/admin/mdu?type=sale')->assertInertia(fn ($p) => $p->where('movements.total', 1));
+
+        $csv = $this->actingAs($mdu)->get('/admin/mdu/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString('CV Dluwang', $csv);
+        $this->assertStringContainsString('120000', $csv);
+
+        // The sort's 50 kg were partly sold: deleting it would leave negative stock.
+        [$sale, $sort] = [\App\Models\MduMovement::where('type', 'sale')->first(), \App\Models\MduMovement::where('type', 'sort')->first()];
+        $this->actingAs($mdu)->delete("/admin/mdu/movements/{$sale->id}")->assertForbidden();
+        $this->actingAs($manager)->delete("/admin/mdu/movements/{$sort->id}")->assertSessionHasErrors('kg');
+        $this->actingAs($manager)->delete("/admin/mdu/movements/{$sale->id}")->assertSessionHas('success');
+        $this->assertSame(50.0, $pet->stock());
+    }
 }

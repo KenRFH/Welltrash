@@ -12,11 +12,17 @@ class MduMaterial extends Model
     protected $casts = [
         'price_per_kg' => 'integer',
         'is_active'    => 'boolean',
+        'stock_kg'     => 'float', // from withStock()
     ];
 
     public function movements(): HasMany
     {
         return $this->hasMany(MduMovement::class);
+    }
+
+    public function scopeWithStock($query)
+    {
+        return $query->withSum('movements as stock_kg', 'kg');
     }
 
     public function stock(): float

@@ -70,8 +70,8 @@ class User extends Authenticatable
             $this->hasRole(self::OPS_ROLES) => route('admin.dashboard'),
             $this->role === 'web_admin'     => route('admin.companies.index'),
             $this->role === 'CleanUP'       => route('cleanup.dashboard'),
-            // shortcut: MDU web panel comes in fase 2; until then MDU works from the app.
-            in_array($this->role, ['staff', 'mdu_coordinator'], true) => route('app.download'),
+            $this->role === 'mdu_coordinator' => route('admin.mdu.index'),
+            $this->role === 'staff'         => route('app.download'),
             default                         => route('company.dashboard'),
         };
     }

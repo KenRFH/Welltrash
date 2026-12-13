@@ -146,6 +146,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AdminVehicleController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\Admin\MduController;
 
 /*
 |--------------------------------------------------------------------------
@@ -154,7 +155,7 @@ use App\Http\Controllers\InvoiceController;
 */
 
 // Tiers follow HRIS levels (see User::OPS_ROLES / COMMERCIAL_ROLES / ACCOUNT_ROLES).
-Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admin'])])
+Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admin', 'mdu_coordinator'])])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -217,6 +218,17 @@ Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admi
         Route::get('/monitoring-map', [AdminController::class, 'monitoringMap'])->name('monitoring.map');
         Route::get('/cleanups/live-locations', [AdminController::class, 'liveLocations'])->name('cleanups.liveLocations');
         Route::get('/monitoring-map/evidence', [AdminController::class, 'downloadEvidence'])->name('monitoring.evidence');
+      });
+
+      // Div. MDU (Material Daur Ulang): Koordinator MDU + Manager ke atas
+      Route::middleware('role:' . implode(',', User::MDU_ROLES))->prefix('mdu')->name('mdu.')->group(function () {
+        Route::get('/', [MduController::class, 'index'])->name('index');
+        Route::get('/export', [MduController::class, 'export'])->name('export');
+        Route::post('/movements', [MduController::class, 'store'])->name('movements.store');
+        Route::delete('/movements/{movement}', [MduController::class, 'destroy'])->middleware('role:' . implode(',', User::COMMERCIAL_ROLES))->name('movements.destroy');
+        Route::get('/master', [MduController::class, 'master'])->name('master');
+        Route::post('/materials/{material?}', [MduController::class, 'saveMaterial'])->name('materials.save');
+        Route::post('/buyers/{buyer?}', [MduController::class, 'saveBuyer'])->name('buyers.save');
       });
 
       // Operasional: semua tingkat admin termasuk Koordinator
