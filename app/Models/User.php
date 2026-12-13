@@ -24,10 +24,11 @@ class User extends Authenticatable
     public const MITRA_ROLES = [...self::COMMERCIAL_ROLES, 'web_admin'];                // data mitra, invoice & laporan per mitra (incl. Public Relation)
     public const ACCOUNT_ROLES = ['superadmin', 'director'];                            // + kelola akun, target bulanan
     public const FIELD_ROLES = ['CleanUP', 'staff', ...self::OPS_ROLES];              // may run pickups, fleet & GPS writes in the app
-    public const APP_ROLES = [...self::FIELD_ROLES, 'web_admin'];                      // may sign in to the mobile app (PR: watch-only)
+    public const MDU_ROLES = [...self::COMMERCIAL_ROLES, 'mdu_coordinator'];          // Div. MDU: stok material daur ulang & penjualan
+    public const APP_ROLES = [...self::FIELD_ROLES, 'web_admin', 'mdu_coordinator'];   // may sign in to the mobile app (PR: watch-only)
     public const MONITOR_ROLES = [...self::OPS_ROLES, 'web_admin'];                    // read-only crew GPS + mitra list
-    public const INTERNAL_ROLES = [...self::OPS_ROLES, 'staff'];                       // managed in HRIS only (read-only here)
-    public const MANAGEMENT_ROLES = [...self::OPS_ROLES, 'web_admin'];                 // HRIS "Manajemen" (incl. coordinator): clock in from anywhere
+    public const INTERNAL_ROLES = [...self::OPS_ROLES, 'mdu_coordinator', 'staff'];                       // managed in HRIS only (read-only here)
+    public const MANAGEMENT_ROLES = [...self::OPS_ROLES, 'mdu_coordinator', 'web_admin'];                 // HRIS "Manajemen" (incl. coordinator): clock in from anywhere
 
     /** HRIS access level → Welltrash role. company (mitra) is local only; superadmin is an HRIS root account. */
     public const HRIS_ROLE_MAP = [
@@ -45,15 +46,21 @@ class User extends Authenticatable
         'director'    => 'Direktur',
         'manager'     => 'Manager / GM',
         'coordinator' => 'Koordinator',
+        'mdu_coordinator' => 'Koordinator MDU',
         'web_admin'   => 'Public Relation',
         'staff'       => 'Staf',
         'CleanUP'     => 'Kru CleanUP',
         'company'     => 'Mitra',
     ];
 
-    public static function roleFromHris(?string $level): string
+    /** A coordinator whose HRIS division or position names MDU / Daur Ulang only gets the MDU menu. */
+    public static function roleFromHris(?string $level, ?string $division = null, ?string $position = null): string
     {
-        return self::HRIS_ROLE_MAP[strtolower((string) $level)] ?? 'CleanUP';
+        $role = self::HRIS_ROLE_MAP[strtolower((string) $level)] ?? 'CleanUP';
+
+        return $role === 'coordinator' && preg_match('/\bmdu\b|daur\s*ulang/i', "{$division} {$position}")
+            ? 'mdu_coordinator'
+            : $role;
     }
 
     /** Landing page after login. Staf has no web panel: they use the mobile app. */
@@ -63,7 +70,8 @@ class User extends Authenticatable
             $this->hasRole(self::OPS_ROLES) => route('admin.dashboard'),
             $this->role === 'web_admin'     => route('admin.companies.index'),
             $this->role === 'CleanUP'       => route('cleanup.dashboard'),
-            $this->role === 'staff'         => route('app.download'),
+            // shortcut: MDU web panel comes in fase 2; until then MDU works from the app.
+            in_array($this->role, ['staff', 'mdu_coordinator'], true) => route('app.download'),
             default                         => route('company.dashboard'),
         };
     }
