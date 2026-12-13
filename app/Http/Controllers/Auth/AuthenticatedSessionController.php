@@ -48,7 +48,7 @@ class AuthenticatedSessionController extends Controller
 
         // Portal admin (/admin/login) khusus untuk staf internal
         if ($request->is('admin/*')) {
-            if (!$user->hasRole([...\App\Models\User::OPS_ROLES, 'web_admin', 'CleanUP', 'staff'])) {
+            if (!$user->hasRole(\App\Models\User::APP_ROLES)) { // every internal role
                 Auth::logout();
 
                 return back()->withErrors([

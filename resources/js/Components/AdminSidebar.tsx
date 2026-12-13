@@ -16,9 +16,11 @@ import {
     MapPin,
     CarFront,
     Globe,
+    Recycle,
+    ListChecks,
 } from 'lucide-react';
 
-export type AdminActiveTab = 'dashboard' | 'companies' | 'pending' | 'cancellations' | 'accounts' | 'attendance' | 'invoices' | 'map' | 'vehicles' | 'website';
+export type AdminActiveTab = 'dashboard' | 'companies' | 'pending' | 'cancellations' | 'accounts' | 'attendance' | 'invoices' | 'map' | 'vehicles' | 'website' | 'mdu' | 'mdu-master';
 
 interface Props {
     active: AdminActiveTab;
@@ -26,16 +28,18 @@ interface Props {
     onClose?: () => void;
 }
 
-// Mirrors User::OPS_ROLES / MITRA_ROLES / ACCOUNT_ROLES on the server, which is what actually enforces access.
+// Mirrors User::OPS_ROLES / MITRA_ROLES / ACCOUNT_ROLES / MDU_ROLES on the server, which is what actually enforces access.
 const OPS_ROLES = ['superadmin', 'director', 'manager', 'coordinator'];
 const MITRA_ROLES = ['superadmin', 'director', 'manager', 'web_admin'];
 const ACCOUNT_ROLES = ['superadmin', 'director'];
+const MDU_ROLES = ['superadmin', 'director', 'manager', 'mdu_coordinator'];
 
 export default function AdminSidebar({ active, isMobileOpen = false, onClose }: Props) {
     const role = usePage<PageProps>().props.auth.user.role;
     const commercial = MITRA_ROLES.includes(role);
     const ops = OPS_ROLES.includes(role);
-    const home = ops ? route('admin.dashboard') : route('admin.companies.index');
+    const mdu = MDU_ROLES.includes(role);
+    const home = ops ? route('admin.dashboard') : role === 'mdu_coordinator' ? route('admin.mdu.index') : route('admin.companies.index');
     const navItem = (tab: AdminActiveTab, href: string, label: string, Icon: React.ComponentType<{ className?: string }>) => {
         const isActive = active === tab;
         return (
@@ -122,6 +126,7 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                         </div>
                         )}
 
+                        {(ops || role === 'web_admin') && (
                         <div>
                             <div className="px-3 mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                                 Operasional
@@ -132,6 +137,19 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                                 {ops && navItem('attendance', route('admin.attendance.index'), 'Absensi CleanUP', CalendarCheck2)}
                             </div>
                         </div>
+                        )}
+
+                        {mdu && (
+                        <div>
+                            <div className="px-3 mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                Material Daur Ulang
+                            </div>
+                            <div className="space-y-1">
+                                {navItem('mdu', route('admin.mdu.index'), 'Stok & Penjualan', Recycle)}
+                                {navItem('mdu-master', route('admin.mdu.master'), 'Material & Pembeli', ListChecks)}
+                            </div>
+                        </div>
+                        )}
 
                         {commercial && (
                         <div>

@@ -101,7 +101,7 @@ class HrisService
         $user = $this->findLocalUser($empCode, $email, $name);
 
         // HRIS is the source of truth: access.level carries "superadmin" for root accounts, role the position level.
-        $mappedRole = User::roleFromHris($hrisUser['access']['level'] ?? $hrisUser['role'] ?? null);
+        $mappedRole = User::roleFromHris($hrisUser['access']['level'] ?? $hrisUser['role'] ?? null, $emp['division'] ?? null, $emp['position'] ?? null);
 
         if ($owner = $this->takenBy($user, 'email', $email)) {
             Log::warning("HRIS sync: email {$email} sudah dipakai akun #{$owner->id}, email lokal dipertahankan.");
@@ -190,7 +190,7 @@ class HrisService
                 // HRIS sends is_user_active=false for employees with no HRIS login; that is "no account there", not "blocked".
                 $blockedInHris = ($member['has_user_account'] ?? true) && !($member['is_user_active'] ?? true);
                 $isActive = $employed && !$blockedInHris;
-                $role = User::roleFromHris($member['role'] ?? null);
+                $role = User::roleFromHris($member['role'] ?? null, $member['division'] ?? null, $member['position'] ?? null);
 
                 $existing = $this->findLocalUser($empCode, $email, $name);
                 if (!$employed && !$existing) {

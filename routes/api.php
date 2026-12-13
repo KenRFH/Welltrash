@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Models\Company;
 use App\Http\Controllers\Api\OperatorApiController;
 use App\Http\Controllers\Api\AdminApiController;
+use App\Http\Controllers\Api\MduApiController;
 use App\Models\User;
 
 Route::get('/mitra', function (Request $request) {
@@ -86,6 +87,13 @@ Route::prefix('operator')->group(function () {
         Route::post('/attendance/overtime/clock-out', [OperatorApiController::class, 'clockOutOvertime'])->name('api.operator.overtime.clockOut');
         Route::post('/leave-request', [OperatorApiController::class, 'storeLeaveRequest'])->name('api.operator.leave.store');
     });
+});
+
+// Div. MDU (Material Daur Ulang): stock, sorting & sales. Koordinator MDU + Manager ke atas.
+Route::prefix('mdu')->middleware(['auth:sanctum', 'role:' . implode(',', User::MDU_ROLES)])->group(function () {
+    Route::get('/summary', [MduApiController::class, 'summary'])->name('api.mdu.summary');
+    Route::get('/movements', [MduApiController::class, 'movements'])->name('api.mdu.movements');
+    Route::post('/movements', [MduApiController::class, 'store'])->middleware('throttle:60,1')->name('api.mdu.movements.store');
 });
 
 // Read-only monitoring shared by the admin screens and the Public Relation (web_admin) screens
