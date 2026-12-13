@@ -136,7 +136,7 @@ class MduTest extends TestCase
         // The sort's 50 kg were partly sold: deleting it would leave negative stock.
         [$sale, $sort] = [\App\Models\MduMovement::where('type', 'sale')->first(), \App\Models\MduMovement::where('type', 'sort')->first()];
         $this->actingAs($mdu)->delete("/admin/mdu/movements/{$sale->id}")->assertForbidden();
-        $this->actingAs($manager)->delete("/admin/mdu/movements/{$sort->id}")->assertSessionHasErrors('kg');
+        $this->actingAs($manager)->delete("/admin/mdu/movements/{$sort->id}")->assertSessionHas('error', 'Stok PET Bening tinggal 20 kg.');
         $this->actingAs($manager)->delete("/admin/mdu/movements/{$sale->id}")->assertSessionHas('success');
         $this->assertSame(50.0, $pet->stock());
     }

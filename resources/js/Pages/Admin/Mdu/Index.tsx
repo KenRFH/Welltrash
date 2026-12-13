@@ -10,6 +10,7 @@ type MovementType = 'sort' | 'sale' | 'adjust';
 interface Movement {
     id: number; date: string; type: MovementType; kg: number; price_per_kg: number | null; note: string | null; photo_url: string | null;
     material: Named | null; buyer: Named | null; user: Named | null;
+    finance_synced_at: string | null; finance_error: string | null;
 }
 interface PageLink { url: string | null; label: string; active: boolean }
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
     movements: { data: Movement[]; links: PageLink[]; current_page: number; last_page: number; total: number };
     filters: { month: string; type: '' | MovementType; material: number | '' };
     canAdjust: boolean;
+    financeEnabled: boolean;
 }
 
 const TYPE_LABEL: Record<MovementType, string> = { sort: 'Pilah', sale: 'Jual', adjust: 'Koreksi' };
@@ -30,7 +32,7 @@ const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID');
 const field = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white';
 const today = () => new Date().toLocaleDateString('en-CA');
 
-export default function Index({ materials, buyers, totals, movements, filters, canAdjust }: Props) {
+export default function Index({ materials, buyers, totals, movements, filters, canAdjust, financeEnabled }: Props) {
     const [open, setOpen] = useState(false);
     const form = useForm({
         type: 'sort' as MovementType, mdu_material_id: '', kg: '', mdu_buyer_id: '', price_per_kg: '',
@@ -154,7 +156,15 @@ export default function Index({ materials, buyers, totals, movements, filters, c
                                         <td className={`py-3 px-4 text-right tabular-nums font-semibold ${m.kg < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{m.kg > 0 ? '+' : ''}{kg(m.kg)}</td>
                                         <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
                                             {m.type === 'sale' && m.price_per_kg ? (
-                                                <><div className="font-semibold">{rp(Math.round(-m.kg * m.price_per_kg))}</div><div className="text-[11px] text-slate-400">@{rp(m.price_per_kg)}</div></>
+                                                <>
+                                                    <div className="font-semibold">{rp(Math.round(-m.kg * m.price_per_kg))}</div>
+                                                    <div className="text-[11px] text-slate-400">@{rp(m.price_per_kg)}</div>
+                                                    {financeEnabled && (
+                                                        <div className={`text-[11px] font-semibold whitespace-normal max-w-[180px] ml-auto ${m.finance_synced_at ? 'text-emerald-700' : m.finance_error ? 'text-rose-600' : 'text-slate-400'}`}>
+                                                            {m.finance_synced_at ? 'Masuk Finance' : m.finance_error ?? 'Menunggu Finance'}
+                                                        </div>
+                                                    )}
+                                                </>
                                             ) : '–'}
                                         </td>
                                         <td className="py-3 px-4 max-w-[260px]">

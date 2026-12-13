@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +24,7 @@ class MduMovement extends Model
         'date'         => 'date:Y-m-d',
         'kg'           => 'float',
         'price_per_kg' => 'integer',
+        'finance_synced_at' => 'datetime',
     ];
 
     protected $appends = ['photo_url'];
@@ -96,6 +99,10 @@ class MduMovement extends Model
         if ($request->hasFile('photo')) {
             $movement->update(['photo_path' => $request->file('photo')->store('mdu', 'public')]);
         }
+        if ($isSale) {
+            $id = $movement->id;
+            dispatch(fn () => static::find($id)?->pushToFinance())->afterResponse(); // the user never waits on Finance
+        }
 
         return $movement;
     }
@@ -118,9 +125,20 @@ class MduMovement extends Model
         });
     }
 
-    /** Remove a wrong entry; refused when the stock it added has already been sold. */
+    /**
+     * Remove a wrong entry; refused when the stock it added has already been sold, or when a sale
+     * cannot be taken out of Finance (period closed / unreachable) so both books stay equal.
+     */
     public function remove(): void
     {
+        if ($this->type === 'sale' && static::financeConfigured()) {
+            // Always asked, even when never confirmed: a push whose reply was lost may still be there.
+            $res = $this->financeCall(fn ($http) => $http->delete(config('services.finance.url') . "/api/mdu-sales/{$this->id}"));
+            if (! $res?->successful()) {
+                throw ValidationException::withMessages(['movement' => 'Tidak bisa dihapus: ' . $this->financeErrorFrom($res)]);
+            }
+        }
+
         DB::transaction(function () {
             static::guardStock($this->mdu_material_id, -$this->kg);
             $this->delete();
@@ -128,6 +146,60 @@ class MduMovement extends Model
         if ($this->photo_path) {
             Storage::disk('public')->delete($this->photo_path);
         }
+    }
+
+    public static function financeConfigured(): bool
+    {
+        return config('services.finance.url') !== '' && (string) config('services.finance.api_key') !== '';
+    }
+
+    /** Send this sale to Finance as revenue. Returns null when booked there, else the reason (also stored). */
+    public function pushToFinance(): ?string
+    {
+        if ($this->type !== 'sale' || ! static::financeConfigured()) {
+            return null;
+        }
+        $this->loadMissing(['material', 'buyer']);
+
+        $res = $this->financeCall(fn ($http) => $http->put(config('services.finance.url') . '/api/mdu-sales', [
+            'ref'          => $this->id,
+            'date'         => $this->date->toDateString(),
+            'material'     => $this->material->name,
+            'buyer'        => $this->buyer?->name,
+            'kg'           => -$this->kg,
+            'price_per_kg' => $this->price_per_kg,
+            'note'         => $this->note,
+            'photo_url'    => $this->photo_url,
+        ]));
+        $error = $res?->successful() ? null : $this->financeErrorFrom($res);
+
+        $this->forceFill(['finance_synced_at' => $error ? null : now(), 'finance_error' => $error])->saveQuietly();
+        if ($error) {
+            Log::warning("MDU sale #{$this->id} → Finance: {$error}");
+        }
+
+        return $error;
+    }
+
+    /** null when Finance could not be reached at all. */
+    private function financeCall(callable $send): ?\Illuminate\Http\Client\Response
+    {
+        try {
+            return $send(Http::withHeaders(['X-API-KEY' => (string) config('services.finance.api_key')])->acceptJson()->timeout(10));
+        } catch (\Throwable $e) {
+            Log::warning("MDU → Finance tidak terjangkau: {$e->getMessage()}");
+            return null;
+        }
+    }
+
+    private function financeErrorFrom(?\Illuminate\Http\Client\Response $res): string
+    {
+        return match (true) {
+            $res === null              => 'Finance tidak terjangkau, coba lagi nanti.',
+            $res->status() === 409     => (string) ($res->json('message') ?: 'Periode Finance sudah dikunci.'),
+            $res->status() === 401     => 'API key Finance tidak cocok.',
+            default                    => "Finance menolak (HTTP {$res->status()}).",
+        };
     }
 
     private static function guardStock(int $materialId, float $delta): void

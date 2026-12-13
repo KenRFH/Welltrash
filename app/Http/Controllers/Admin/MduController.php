@@ -30,6 +30,7 @@ class MduController extends Controller
             'movements' => $this->ledger($filters, $month)->paginate(50)->withQueryString(),
             'filters'   => $filters,
             'canAdjust' => $request->user()->hasRole(User::COMMERCIAL_ROLES),
+            'financeEnabled' => MduMovement::financeConfigured(),
         ]);
     }
 
@@ -59,7 +60,11 @@ class MduController extends Controller
 
     public function destroy(MduMovement $movement): RedirectResponse
     {
-        $movement->remove();
+        try {
+            $movement->remove();
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->with('error', collect($e->errors())->flatten()->first()); // shown by the page toast
+        }
 
         return back()->with('success', 'Catatan dihapus.');
     }

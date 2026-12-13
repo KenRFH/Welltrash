@@ -62,6 +62,12 @@ return [
         'radius_m' => (float) env('ATTENDANCE_RADIUS_M', 5000), // CleanUP crew only; management has no radius
     ],
 
+    // finance.welltrash.com: Div. MDU sales are pushed there as revenue (same key as WELLTRASH_API_KEY over there).
+    'finance' => [
+        'url'     => rtrim((string) env('FINANCE_API_URL', ''), '/'),
+        'api_key' => env('FINANCE_API_KEY', ''),
+    ],
+
     'hris' => [
         'url'     => rtrim(env('HRIS_API_URL', 'http://127.0.0.1:8000'), '/'),
         'api_key' => env('HRIS_API_KEY', ''),
