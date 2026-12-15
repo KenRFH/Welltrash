@@ -226,7 +226,11 @@ class RoleTierTest extends TestCase
         $leave2 = \App\Models\LeaveRequest::create(['user_id' => $crew->id, 'date' => today()->addDay(), 'type' => 'izin', 'reason' => 'x', 'status' => 'pending']);
         [$c1, $c2, $c3] = [$mk(), $mk(), $mk()];
 
-        $this->api($coord)->postJson("/api/admin/attendance/overtime/{$ot->id}/review", ['status' => 'approved'])->assertOk();
+        // Lembur is approved above coordinator: refused for the coordinator, hidden from their lists and pushes.
+        $this->api($coord)->postJson("/api/admin/attendance/overtime/{$ot->id}/review", ['status' => 'approved'])->assertForbidden();
+        $this->assertNotContains('overtime', array_column($this->api($coord)->getJson('/api/admin/approvals')->json('data'), 'type'));
+        $this->assertContains('overtime', array_column($this->api($mgr)->getJson('/api/admin/approvals')->json('data'), 'type'));
+        $this->api($mgr)->postJson("/api/admin/attendance/overtime/{$ot->id}/review", ['status' => 'approved'])->assertOk();
         $this->api($coord)->postJson("/api/admin/attendance/leave/{$leave->id}/review", ['status' => 'rejected'])->assertOk();
         $this->api($mgr)->postJson("/api/admin/companies/{$c1->id}/review", ['status' => 'approved'])->assertOk();
         $this->app['auth']->forgetGuards();
@@ -234,7 +238,7 @@ class RoleTierTest extends TestCase
         $this->actingAs($mgr)->patch(route('admin.companies.approve', $c2))->assertRedirect();
         $this->actingAs($mgr)->post(route('admin.companies.reject', $c3), ['rejection_reason' => 'x'])->assertRedirect();
 
-        foreach ([[$ot, $coord], [$leave, $coord], [$leave2, $coord], [$c1, $mgr], [$c2, $mgr], [$c3, $mgr]] as [$model, $by]) {
+        foreach ([[$ot, $mgr], [$leave, $coord], [$leave2, $coord], [$c1, $mgr], [$c2, $mgr], [$c3, $mgr]] as [$model, $by]) {
             $fresh = $model->fresh();
             $this->assertSame($by->id, $fresh->reviewed_by, class_basename($model) . " #{$model->id}");
             $this->assertNotNull($fresh->reviewed_at);

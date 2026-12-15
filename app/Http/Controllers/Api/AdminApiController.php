@@ -40,7 +40,7 @@ class AdminApiController extends Controller
             'kg_organik'        => round((float) $done->sum('organic_weight'), 2),
             'kg_anorganik'      => round((float) $done->sum('anorganic_weight'), 2),
             'kg_residu'         => round((float) $done->sum('residue_weight'), 2),
-            'pending_approvals' => OvertimeRequest::where('status', 'pending')->count()
+            'pending_approvals' => ($request->user()->hasRole(User::OVERTIME_REVIEW_ROLES) ? OvertimeRequest::where('status', 'pending')->count() : 0)
                 + LeaveRequest::where('status', 'pending')->count()
                 + ($commercial ? Company::where('subscription_status', 'pending')->count() : 0),
             'executive'         => $this->executiveSummary($commercial),
@@ -180,7 +180,7 @@ class AdminApiController extends Controller
 
     public function approvals(Request $request): JsonResponse
     {
-        $overtime = OvertimeRequest::with('user:id,name')->where('status', 'pending')->orderBy('date')->get()
+        $overtime = ! $request->user()->hasRole(User::OVERTIME_REVIEW_ROLES) ? collect() : OvertimeRequest::with('user:id,name')->where('status', 'pending')->orderBy('date')->get()
             ->map(fn ($o) => [
                 'id'             => $o->id,
                 'type'           => 'overtime',
@@ -221,6 +221,7 @@ class AdminApiController extends Controller
 
     public function reviewOvertime(Request $request, OvertimeRequest $overtimeRequest): JsonResponse
     {
+        abort_unless($request->user()->hasRole(User::OVERTIME_REVIEW_ROLES), 403, 'Lembur disetujui oleh Manager ke atas.');
         $data = $request->validate(['status' => 'required|in:approved,rejected', 'admin_note' => 'nullable|string|max:500']);
         $overtimeRequest->review($request->user(), ['status' => $data['status'], 'admin_note' => $data['admin_note'] ?? null]);
 

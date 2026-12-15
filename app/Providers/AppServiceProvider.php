@@ -43,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
         });
         OvertimeRequest::created(function (OvertimeRequest $o) use ($push, $when) {
             if (($o->status ?? 'pending') === 'pending') {
-                $push(User::OPS_ROLES, 'Pengajuan lembur baru', trim(($o->user?->name ?? 'Kru') . " · {$when($o->date)}\n{$o->reason}"), ['type' => 'approval', 'kind' => 'overtime']);
+                $push(User::OVERTIME_REVIEW_ROLES, 'Pengajuan lembur baru', trim(($o->user?->name ?? 'Kru') . " · {$when($o->date)}\n{$o->reason}"), ['type' => 'approval', 'kind' => 'overtime']);
             }
         });
         Company::created(function (Company $c) use ($push) {
