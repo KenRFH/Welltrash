@@ -86,7 +86,9 @@ class AttendanceController extends Controller
             $overtimeRequestQuery->where('user_id', $selectedCleanupId);
         }
 
-        $overtimeRequests = $overtimeRequestQuery->get();
+        // Lembur is approved above coordinator: coordinators don't get the request list.
+        $canReviewOvertime = $request->user()->hasRole(User::OVERTIME_REVIEW_ROLES);
+        $overtimeRequests = $canReviewOvertime ? $overtimeRequestQuery->get() : collect();
         // ──────────────────────────────────────────────────────────────
 
         return Inertia::render('Admin/Attendance/Index', [
@@ -95,6 +97,7 @@ class AttendanceController extends Controller
             'overtimes'         => $overtimes,
             'leaveRequests'     => $leaveRequests,
             'overtimeRequests'  => $overtimeRequests,
+            'canReviewOvertime' => $canReviewOvertime,
             'selectedCleanupId' => $selectedCleanupId ? (int) $selectedCleanupId : null,
             'selectedDate'      => $selectedDate,
             'dailyRate'         => DAILY_RATE,
@@ -142,6 +145,7 @@ class AttendanceController extends Controller
      */
     public function reviewOvertime(Request $request, OvertimeRequest $overtimeRequest)
     {
+        abort_unless($request->user()->hasRole(User::OVERTIME_REVIEW_ROLES), 403, 'Lembur disetujui oleh Manager ke atas.');
         $request->validate([
             'status'     => 'required|in:approved,rejected',
             'admin_note' => 'nullable|string|max:500',

@@ -116,6 +116,7 @@ interface Props {
     overtimes: PaginatedData<Attendance>;
     leaveRequests: LeaveRequest[];
     overtimeRequests: OvertimeRequest[];
+    canReviewOvertime: boolean; // lembur is approved by Manager and above, not coordinators
     selectedCleanupId: number | null;
     selectedDate: string;
     dailyRate: number;
@@ -146,6 +147,7 @@ export default function AttendanceIndex({
     overtimes,
     leaveRequests,
     overtimeRequests,
+    canReviewOvertime,
     selectedCleanupId,
     selectedDate,
     dailyRate,
@@ -300,7 +302,7 @@ export default function AttendanceIndex({
                         ['lembur', 'Rekap Lembur', overtimes.total, 0],
                         ['izin', 'Pengajuan Izin / Sakit', leaveRequests.length, pendingLeaveCount],
                         ['permohonan-lembur', 'Permohonan Lembur', overtimeRequests.length, pendingOvertimeCount],
-                    ] as const).map(([key, label, count, pending]) => (
+                    ] as const).filter(([key]) => key !== 'permohonan-lembur' || canReviewOvertime).map(([key, label, count, pending]) => (
                         <button key={key} type="button" onClick={() => setActiveTab(key)} aria-pressed={activeTab === key} className="adm-seg-item">
                             {label} <span className="adm-seg-count">{count}</span>
                             {pending > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-semibold text-white" aria-label={`${pending} menunggu`}>{pending}</span>}
