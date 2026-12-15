@@ -21,10 +21,12 @@ class AdminAccountController extends Controller
     {
         $cleanups = User::where('role', 'CleanUP')->orderBy('created_at', 'desc')->get();
         $webAdmins = User::where('role', 'web_admin')->orderBy('created_at', 'desc')->get();
-        $companies = User::where('role', 'company')
+        // A partner counts once the registration form made its company profile; before that it's only a sign-up.
+        [$companies, $unregistered] = User::where('role', 'company')
             ->with('company')
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->partition(fn (User $u) => $u->company !== null);
         // Read-only: Superadmin, Direktur, Manager, Koordinator, Staf, highest level first.
         $internals = User::whereIn('role', User::INTERNAL_ROLES)->orderBy('name')->get()
             ->sortBy(fn (User $u) => array_search($u->role, User::INTERNAL_ROLES, true))->values();
@@ -32,7 +34,8 @@ class AdminAccountController extends Controller
         return Inertia::render('Admin/Accounts/Index', [
             'cleanups' => $cleanups,
             'webAdmins' => $webAdmins,
-            'companies' => $companies,
+            'companies' => $companies->values(),
+            'unregistered' => $unregistered->values(),
             'internals' => $internals,
             'roleLabels' => User::ROLE_LABELS,
         ]);

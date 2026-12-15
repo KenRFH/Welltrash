@@ -70,6 +70,7 @@ interface Props {
     cleanups: UserAccount[];
     webAdmins: UserAccount[];
     companies: UserAccount[];
+    unregistered: UserAccount[]; // partner sign-ups that never filled the registration form
     internals: UserAccount[];
     roleLabels: Record<string, string>;
     flash?: {
@@ -81,8 +82,8 @@ interface Props {
 // Internal staff (Superadmin … Staf) come from HRIS: shown read-only, changed in HRIS.
 const isInternal = (u: UserAccount) => !['CleanUP', 'web_admin', 'company'].includes(u.role);
 
-export default function Index({ cleanups, webAdmins, companies, internals, roleLabels, flash }: Props) {
-    const [activeSubTab, setActiveSubTab] = useState<'CleanUP' | 'web_admin' | 'company' | 'internal'>('CleanUP');
+export default function Index({ cleanups, webAdmins, companies, unregistered, internals, roleLabels, flash }: Props) {
+    const [activeSubTab, setActiveSubTab] = useState<'CleanUP' | 'web_admin' | 'company' | 'unregistered' | 'internal'>('CleanUP');
     const [searchQuery, setSearchQuery] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -197,7 +198,7 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
         setData(prev => ({
             ...prev,
             // Internal staff are created in HRIS; from that tab a new local account defaults to CleanUP.
-            role: activeSubTab === 'internal' ? 'CleanUP' : activeSubTab,
+            role: activeSubTab === 'internal' ? 'CleanUP' : activeSubTab === 'unregistered' ? 'company' : activeSubTab,
             latitude: '',
             longitude: '',
             // Most partners are collected daily: preselect every day the default plan (Reguler) allows.
@@ -297,12 +298,13 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
     const totalCleanups = cleanups.length;
     const totalWebAdmins = webAdmins.length;
     const totalCompanies = companies.length;
+    const totalUnregistered = unregistered.length;
     const totalInternals = internals.length;
-    const totalAccounts = totalCleanups + totalWebAdmins + totalCompanies + totalInternals;
+    const totalAccounts = totalCleanups + totalWebAdmins + totalCompanies + totalUnregistered + totalInternals;
 
     // Filtered lists
     const activeList = useMemo(() => {
-        const list = { CleanUP: cleanups, web_admin: webAdmins, company: companies, internal: internals }[activeSubTab];
+        const list = { CleanUP: cleanups, web_admin: webAdmins, company: companies, unregistered, internal: internals }[activeSubTab];
         if (!searchQuery) return list;
         const q = searchQuery.toLowerCase();
         return list.filter(u =>
@@ -310,7 +312,7 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
             u.email.toLowerCase().includes(q) ||
             (u.company?.company_name && u.company.company_name.toLowerCase().includes(q))
         );
-    }, [activeSubTab, cleanups, webAdmins, companies, internals, searchQuery]);
+    }, [activeSubTab, cleanups, webAdmins, companies, unregistered, internals, searchQuery]);
 
     return (
         <AdminLayout
@@ -367,6 +369,7 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
                         rows={[
                             { label: 'CleanUP (driver & kru)', value: totalCleanups },
                             { label: 'Mitra bisnis', value: totalCompanies },
+                            { label: 'Mitra belum daftar', value: totalUnregistered },
                             { label: 'Staf internal', value: totalInternals },
                             { label: 'Public relation', value: totalWebAdmins },
                         ].sort((a, b) => b.value - a.value)}
@@ -380,6 +383,7 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
                             ['CleanUP', 'CleanUP', Truck, totalCleanups],
                             ['web_admin', 'Public Relation', Shield, totalWebAdmins],
                             ['company', 'Mitra Bisnis', Building2, totalCompanies],
+                            ['unregistered', 'Belum Daftar', UserX, totalUnregistered],
                             ['internal', 'Staf Internal', Briefcase, totalInternals],
                         ] as const).map(([key, label, Icon, count]) => (
                             <button key={key} type="button" onClick={() => setActiveSubTab(key)} aria-pressed={activeSubTab === key} className="adm-seg-item">
@@ -413,11 +417,12 @@ export default function Index({ cleanups, webAdmins, companies, internals, roleL
                     <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                         <div>
                             <h2 className="text-sm font-bold text-slate-900">
-                                {{ CleanUP: 'Daftar Personel CleanUP', web_admin: 'Daftar Akun Public Relation', company: 'Daftar Akun Mitra Bisnis', internal: 'Daftar Staf Internal' }[activeSubTab]}
+                                {{ CleanUP: 'Daftar Personel CleanUP', web_admin: 'Daftar Akun Public Relation', company: 'Daftar Akun Mitra Bisnis', unregistered: 'Akun Mitra Belum Daftar', internal: 'Daftar Staf Internal' }[activeSubTab]}
                             </h2>
                             <p className="text-xs text-slate-400 font-medium mt-0.5">
                                 Menampilkan {activeList.length} akun pengguna
                                 {activeSubTab === 'internal' && ' · hanya-baca, jabatan & status mengikuti HRIS'}
+                                {activeSubTab === 'unregistered' && ' · sudah membuat akun, belum mengisi pendaftaran mitra'}
                             </p>
                         </div>
                     </div>
