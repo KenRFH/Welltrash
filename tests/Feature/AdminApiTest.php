@@ -107,6 +107,20 @@ class AdminApiTest extends TestCase
         $this->as($crew)->getJson('/api/admin/companies')->assertForbidden();
     }
 
+    public function test_pickups_for_a_date_list_everyone_who_was_on_the_trip(): void
+    {
+        $pr = $this->user('web_admin', 'pr@welltrash.test');
+        $budi = $this->user('CleanUP', 'budi@welltrash.test', ['name' => 'Budi']);
+        $andi = $this->user('CleanUP', 'andi@welltrash.test', ['name' => 'Andi']);
+        $owner = $this->user('company', 'mitra@welltrash.test');
+        $company = Company::create(['user_id' => $owner->id, 'company_name' => 'PT Mitra', 'pic_name' => 'x', 'address' => 'x', 'phone' => '1', 'business_category' => 'resto', 'subscription_plan' => 'basic', 'subscription_status' => 'active']);
+        $day = Carbon::today()->subDays(3)->toDateString();
+        Pickup::create(['company_id' => $company->id, 'pickup_date' => $day, 'status' => 'completed'])->crew()->attach([$budi->id, $andi->id]);
+
+        $crew = $this->as($pr)->getJson("/api/operator/pickups?date={$day}")->assertOk()->json('pickups.0.crew');
+        $this->assertEqualsCanonicalizing(['Budi', 'Andi'], array_column($crew, 'name'));
+    }
+
     public function test_public_relation_watches_but_cannot_act(): void
     {
         $pr = $this->user('web_admin', 'pr@welltrash.test');

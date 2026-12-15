@@ -297,6 +297,7 @@ class OperatorApiController extends Controller
                 'parentPickup:id,cleanup_id',
                 'parentPickup.cleanup:id,name',
                 'backupPickups:id,parent_pickup_id,status,cleanup_id',
+                'crew:id,name', // everyone on the vehicle, for "dijemput oleh" in the mitra sheet
             ])
             ->whereDate('pickup_date', $targetDate)
             ->get();
