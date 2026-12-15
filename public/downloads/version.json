@@ -1,11 +1,11 @@
 {
-  "version_name": "1.5.19",
-  "version_code": 29,
-  "title": "Pembaruan Welltrash v1.5.19 Tersedia",
-  "changelog": "• Daftar penjemputan diurutkan: Menuju Lokasi paling atas, lalu tugas cadangan dan yang belum dijemput, yang selesai paling bawah\n• Tugas cadangan (sisa sampah) berwarna oranye agar mudah ditemukan\n• Penjemputan yang sudah selesai tampil abu-abu",
+  "version_name": "1.5.20",
+  "version_code": 30,
+  "title": "Pembaruan Welltrash v1.5.20 Tersedia",
+  "changelog": "• Ringkasan mitra menampilkan data per hari: default hari ini, bisa pilih tanggal lain\n• Detail mitra menampilkan semua kru dalam satu mobil yang menjemput\n• Tampilan detail mitra lebih rapi: telepon, WhatsApp, dan Maps dalam satu ketukan",
   "apk_url": "https://welltrash.com/downloads/welltrash-cleanup-operator.apk",
   "force_update": false,
   "release_date": "2026-12-15",
-  "size_bytes": 17945346,
-  "sha256": "99a41077de9acaaff88162d7b2ccd3409d0bfeeb2ca1faa8d39f3ee01638d6d2"
+  "size_bytes": 17964706,
+  "sha256": "c4934ef7a3552e296974f9edb7cf2b650c72aa8263906efb8c69a9602324d818"
 }
