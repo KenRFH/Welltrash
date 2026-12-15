@@ -65,6 +65,29 @@ class PickupRulesTest extends TestCase
         $this->assertSame([$budi->id, 'on_the_way'], [$p->fresh()->cleanup_id, $p->fresh()->status]);
     }
 
+    public function test_crew_can_cancel_on_the_way_and_job_returns_to_queue(): void
+    {
+        [$budi, $andi] = [$this->crew('Budi'), $this->crew('Andi')];
+        $this->clockIn($budi);
+        $this->clockIn($andi);
+        $p = $this->pickup();
+
+        $this->api($budi)->putJson("/api/operator/pickups/{$p->id}/status", ['status' => 'scheduled'])
+            ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'sedang menuju lokasi'));
+
+        $this->api($budi)->putJson("/api/operator/pickups/{$p->id}/status", ['status' => 'on_the_way'])->assertOk();
+        $this->api($andi)->putJson("/api/operator/pickups/{$p->id}/status", ['status' => 'scheduled'])
+            ->assertStatus(422)->assertJsonPath('message', 'Penjemputan ini sedang dikerjakan oleh Budi.');
+
+        $this->api($budi)->putJson("/api/operator/pickups/{$p->id}/status", ['status' => 'scheduled'])->assertOk();
+        $p->refresh();
+        $this->assertSame(['scheduled', null, null], [$p->status, $p->cleanup_id, $p->vehicle_id]);
+        $this->assertCount(0, $p->crew);
+
+        $this->api($andi)->putJson("/api/operator/pickups/{$p->id}/status", ['status' => 'on_the_way'])->assertOk();
+        $this->assertSame($andi->id, $p->fresh()->cleanup_id);
+    }
+
     public function test_finished_jobs_are_final_and_completion_needs_the_submit_form(): void
     {
         Storage::fake('public');
