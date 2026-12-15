@@ -242,6 +242,19 @@ class RoleTierTest extends TestCase
         }
     }
 
+    public function test_accounts_page_lists_partner_sign_ups_without_registration_apart_from_partners(): void
+    {
+        $director = $this->user('director');
+        $registered = User::create(['name' => 'Kampus', 'email' => 'kampus@welltrash.test', 'password' => Hash::make('x'), 'role' => 'company']);
+        Company::create(['user_id' => $registered->id, 'company_name' => 'Universitas Jember', 'pic_name' => 'x', 'address' => 'x', 'phone' => '1', 'business_category' => 'kampus', 'subscription_plan' => 'Reguler', 'subscription_status' => 'pending']);
+        User::create(['name' => 'Baru Daftar', 'email' => 'baru@welltrash.test', 'password' => Hash::make('x'), 'role' => 'company']);
+
+        $this->actingAs($director)->get('/admin/accounts')->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Admin/Accounts/Index')
+                ->has('companies', 1)->where('companies.0.email', 'kampus@welltrash.test')
+                ->has('unregistered', 1)->where('unregistered.0.email', 'baru@welltrash.test'));
+    }
+
     public function test_accounts_page_lists_internal_staff_read_only_and_blocks_changes_to_them(): void
     {
         $director = $this->user('director');
