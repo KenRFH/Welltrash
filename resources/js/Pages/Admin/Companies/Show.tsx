@@ -20,6 +20,7 @@ import {
     X,
 } from 'lucide-react';
 import CompanyLocationPickerModal from '@/Components/CompanyLocationPickerModal';
+import PickupPointsCard, { PickupPoint } from '@/Components/Admin/PickupPointsCard';
 import Modal from '@/Components/Modal';
 import { compressImage } from '@/utils/compressImage';
 
@@ -30,6 +31,7 @@ interface PickupItem {
     remaining_trash_note?: string | null;
     backup_pickups?: { id: number; status: string }[];
     pickup_date: string;
+    pickup_point?: { id: number; name: string } | null;
     status: 'scheduled' | 'on_the_way' | 'completed' | 'failed' | 'missed';
     organic_weight?: number;
     anorganic_weight?: number;
@@ -65,6 +67,7 @@ interface Company {
     created_at: string;
     remaining_days: number | null;
     pickups?: PickupItem[];
+    pickup_points?: PickupPoint[];
 }
 
 interface Props {
@@ -482,6 +485,8 @@ export default function Show({ company, operators }: Props) {
                             </dl>
                         </section>
 
+                        <PickupPointsCard companyId={company.id} companyName={company.company_name} points={company.pickup_points ?? []} />
+
                         {/* Schedule & Service */}
                         <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
                             <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
@@ -579,6 +584,9 @@ export default function Show({ company, operators }: Props) {
                                                         <span className="text-sm font-semibold text-ink">
                                                             {new Date(p.pickup_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
                                                         </span>
+                                                        {p.pickup_point && (
+                                                            <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-paper text-ink border border-slate-200">{p.pickup_point.name}</span>
+                                                        )}
                                                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
                                                             isCompleted ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80' :
                                                             isOtw ? 'bg-amber-50 text-amber-800 border-amber-200/80' :

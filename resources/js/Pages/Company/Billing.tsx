@@ -4,7 +4,10 @@ import { ImagePlus, Info, Menu } from 'lucide-react';
 import CompanySidebar from '@/Components/CompanySidebar';
 import { compressImage } from '@/utils/compressImage';
 
+type Bank = { holder: string; bank: string; account: string };
+
 interface Props {
+    banks: Bank[];
     company: {
         id: number;
         company_name: string;
@@ -18,7 +21,7 @@ interface Props {
     };
 }
 
-export default function Billing({ auth, company }: Props) {
+export default function Billing({ auth, company, banks }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         payment_evidence: null as File | null,
     });
@@ -69,7 +72,7 @@ export default function Billing({ auth, company }: Props) {
     };
 
     return (
-        <div className="flex h-screen bg-[#F8FAFC] font-sans">
+        <div className="flex h-screen bg-paper font-sans">
             <Head title="Tagihan" />
 
             <CompanySidebar 
@@ -81,9 +84,8 @@ export default function Billing({ auth, company }: Props) {
             />
 
             <div className="flex-1 flex flex-col overflow-hidden relative">
-                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-green-50 to-emerald-50 opacity-50 rounded-full blur-3xl -mr-48 -mt-48 pointer-events-none"></div>
 
-                <header className="h-24 flex items-center justify-between px-6 sm:px-10 bg-white/60 backdrop-blur-md border-b border-gray-100 z-10 sticky top-0">
+                <header className="h-24 flex items-center justify-between px-6 sm:px-10 bg-white border-b border-slate-200 z-10 sticky top-0">
                     <div className="flex items-center gap-4 flex-1">
                         <button 
                             onClick={() => setIsSidebarOpen(true)}
@@ -91,7 +93,7 @@ export default function Billing({ auth, company }: Props) {
                         >
                             <Menu className="w-6 h-6" />
                         </button>
-                        <h1 className="text-2xl font-bold tracking-tight text-gray-900 hidden sm:block">Tagihan & Perpanjangan</h1>
+                        <h1 className="text-2xl font-medium tracking-tight text-gray-900 hidden sm:block">Tagihan & Perpanjangan</h1>
                     </div>
                 </header>
 
@@ -99,29 +101,29 @@ export default function Billing({ auth, company }: Props) {
                     <div className="max-w-4xl mx-auto space-y-6">
                         
                         {/* Payment Upload Card */}
-                        <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100 relative z-10">
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">Aktivasi Kemitraan</h3>
+                        <div className="bg-white rounded-lg p-8 shadow-sm border border-gray-100 relative z-10">
+                            <h3 className="text-xl font-medium text-gray-900 mb-2">Aktivasi Kemitraan</h3>
                             <p className="text-gray-500 font-medium text-sm mb-6">Silakan unggah bukti pembayaran Anda di bawah ini untuk diverifikasi oleh admin.</p>
                             
                             <form onSubmit={handleUpload} className="space-y-6">
                                 <div className="space-y-2">
-                                    <label className="block text-sm font-bold text-gray-700">Bukti Pembayaran (JPG/PNG/PDF, Max 2MB)</label>
+                                    <label className="block text-sm font-medium text-gray-700">Bukti Pembayaran (JPG/PNG/PDF, Max 2MB)</label>
                                     
-                                    <div className={`mt-2 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-2xl transition-colors ${previewUrl ? 'border-green-300 bg-green-50/30' : 'border-gray-300 hover:border-green-400 hover:bg-green-50/10'}`}>
+                                    <div className={`mt-2 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg transition-colors ${previewUrl ? 'border-green-300 bg-green-50/30' : 'border-gray-300 hover:border-green-400 hover:bg-green-50/10'}`}>
                                         <div className="space-y-1 text-center w-full">
                                             {previewUrl ? (
                                                 <div className="mb-4">
-                                                    <img src={previewUrl} alt="Preview" className="mx-auto h-32 object-contain rounded-lg shadow-sm" />
+                                                    <img src={previewUrl} alt="Preview" className="mx-auto h-32 object-contain rounded-md shadow-sm" />
                                                 </div>
                                             ) : (
-                                                <ImagePlus className="mx-auto h-12 w-12 text-gray-400 mb-3" strokeWidth={1.5} />
+                                                <ImagePlus className="mx-auto h-12 w-12 text-gray-500 mb-3" strokeWidth={1.5} />
                                             )}
                                             
                                             <div className="flex text-sm text-gray-600 justify-center">
                                                 <button 
                                                     type="button"
                                                     onClick={() => fileInputRef.current?.click()}
-                                                    className="relative cursor-pointer bg-white rounded-md font-bold text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
+                                                    className="relative cursor-pointer bg-white rounded-md font-medium text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
                                                 >
                                                     {data.payment_evidence ? 'Ganti file' : 'Unggah file'}
                                                 </button>
@@ -145,7 +147,7 @@ export default function Billing({ auth, company }: Props) {
                                 <button 
                                     type="submit" 
                                     disabled={processing || !data.payment_evidence}
-                                    className="w-full flex justify-center py-3.5 px-4 border border-transparent rounded-2xl shadow-sm xl:text-base text-sm font-bold text-white bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                    className="w-full flex justify-center py-3.5 px-4 border border-transparent rounded-md text-sm font-medium text-white bg-green-deep hover:bg-green-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-green-deep disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                     {processing ? 'Mengunggah...' : 'Kirim Bukti Pembayaran'}
                                 </button>
@@ -154,25 +156,21 @@ export default function Billing({ auth, company }: Props) {
                         </div>
 
                         {/* Payment Info Card */}
-                        <div className="md:col-span-3 bg-blue-50/50 rounded-3xl p-8 border border-blue-100 flex items-start space-x-4">
-                            <div className="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                <Info className="w-5 h-5 text-blue-600" />
+                        <div className="md:col-span-3 bg-paper rounded-lg p-5 sm:p-8 border border-slate-200 flex items-start gap-4">
+                            <div className="flex-shrink-0 w-10 h-10 bg-white border border-slate-200 rounded-md flex items-center justify-center">
+                                <Info className="w-5 h-5 text-slate-500" />
                             </div>
                             <div>
-                                <h4 className="text-lg font-bold text-blue-900">Informasi Pembayaran Rekening</h4>
-                                <p className="text-blue-800/80 mt-1 mb-3 text-sm">Silakan transfer sesuai dengan paket langganan Anda ke rekening berikut:</p>
-                                <div className="space-y-2 text-sm">
-                                    <div className="flex items-center justify-between bg-white/60 p-3 rounded-xl border border-blue-100">
-                                        <span className="font-bold text-gray-700">Bank BCA</span>
-                                        <span className="font-bold text-blue-900 font-mono tracking-wider">1234 5678 90</span>
-                                        <span className="text-gray-500 text-xs">a.n PT WellTrash</span>
-                                    </div>
-                                    <div className="flex items-center justify-between bg-white/60 p-3 rounded-xl border border-blue-100">
-                                        <span className="font-bold text-gray-700">Bank Mandiri</span>
-                                        <span className="font-bold text-blue-900 font-mono tracking-wider">098 765 432 1</span>
-                                        <span className="text-gray-500 text-xs">a.n PT WellTrash</span>
-                                    </div>
-                                </div>
+                                <h4 className="text-base font-semibold text-ink">Rekening pembayaran</h4>
+                                <p className="text-slate-600 mt-1 mb-3 text-sm">Transfer sesuai paket langganan Anda ke rekening resmi berikut</p>
+                                <dl className="space-y-2 text-sm">
+                                    {banks.map((b) => (
+                                        <div key={b.account} className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-md border border-slate-200">
+                                            <dt className="text-slate-600">{b.bank} · a.n {b.holder}</dt>
+                                            <dd className="font-jakarta tabular-nums font-medium text-ink select-all">{b.account}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
                             </div>
                         </div>
 

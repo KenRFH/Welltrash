@@ -51,6 +51,7 @@ class CleanUPController extends Controller
         // Fetch pre-generated pickups for that specific date
         $pickups = Pickup::with([
                 'company',
+                'pickupPoint:id,name,address,latitude,longitude',
                 'cleanup',
                 'vehicle',
                 'parentPickup:id,cleanup_id',
@@ -289,7 +290,7 @@ class CleanUPController extends Controller
     {
         $cleanup = Auth::user();
 
-        $pickups = Pickup::with('company', 'crew:id,name')
+        $pickups = Pickup::with('company', 'pickupPoint:id,name,address,latitude,longitude', 'crew:id,name')
             ->whereRelation('crew', 'users.id', $cleanup->id)
             ->whereIn('status', ['completed', 'failed'])
             ->orderBy('pickup_date', 'desc')

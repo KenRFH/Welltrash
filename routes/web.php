@@ -195,6 +195,9 @@ Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admi
 
         Route::get('/companies/{company}', [AdminController::class, 'showCompany'])->name('companies.show');
         Route::patch('/companies/{company}/coordinates', [AdminController::class, 'updateCoordinates'])->name('companies.updateCoordinates');
+        Route::post('/companies/{company}/points', [\App\Http\Controllers\Admin\PickupPointController::class, 'store'])->name('companies.points.store');
+        Route::patch('/companies/{company}/points/{point}', [\App\Http\Controllers\Admin\PickupPointController::class, 'update'])->name('companies.points.update');
+        Route::delete('/companies/{company}/points/{point}', [\App\Http\Controllers\Admin\PickupPointController::class, 'destroy'])->name('companies.points.destroy');
         Route::post('/pickups/{pickup}/complete', [AdminController::class, 'completePickup'])->name('pickups.complete');
         Route::post('/pickups/{pickup}/backup', [AdminController::class, 'createBackupPickup'])->name('pickups.backup');
         Route::post('/pickups/{pickup}/resend-report', [AdminController::class, 'resendPickupReport'])->name('pickups.resendReport');
@@ -308,6 +311,8 @@ Route::middleware(['auth', 'role:company'])
         Route::get('/mitra', [CompanyController::class, 'mitra'])->name('mitra');
 
         Route::post('/mitra/upgrade', [CompanyController::class, 'upgradeService'])->name('mitra.upgrade');
+        Route::post('/mitra/logo', [CompanyController::class, 'updateLogo'])->name('mitra.logo');
+        Route::patch('/mitra/coordinates', [CompanyController::class, 'updateCoordinates'])->name('mitra.coordinates');
 
         Route::get('/billing', [CompanyController::class, 'billing'])->name('billing');
 

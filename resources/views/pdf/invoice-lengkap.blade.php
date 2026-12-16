@@ -265,7 +265,7 @@
             <td class="center">{{ $d->format('d/m/Y') }}</td>
             <td class="center">{{ $p->updated_at?->format('H.i') ?? '-' }}</td>
             <td class="center">{{ ($p->vehicle ?? $p->cleanup?->vehicle)?->license_plate ?? '-' }}</td>
-            <td class="center">{{ strtoupper($company->company_name) }}</td>
+            <td class="center">{{ strtoupper($company->company_name) }}{{ $p->pickupPoint ? ' — ' . strtoupper($p->pickupPoint->name) : '' }}</td>
             <td class="right">{{ $kg($netto($p)) }}</td>
         </tr>
     @empty
@@ -273,6 +273,20 @@
     @endforelse
     <tr class="total"><td colspan="5" class="center">TOTAL PENIMBANGAN</td><td class="right">{{ $kg($pickups->sum($netto)) }}</td></tr>
 </table>
+@php $byPoint = $pickups->filter(fn ($p) => $p->pickupPoint)->groupBy(fn ($p) => $p->pickupPoint->name); @endphp
+@if($byPoint->isNotEmpty())
+<table class="grid blue log" style="margin-top:8px">
+    <tr><th>Titik Penjemputan</th><th style="width:14%">Ritase</th><th style="width:14%">Trashbag</th><th style="width:14%">Netto (Kg)</th></tr>
+    @foreach($byPoint as $name => $rows)
+        <tr>
+            <td>{{ strtoupper($name) }}</td>
+            <td class="center">{{ $rows->count() }}</td>
+            <td class="center">{{ (int) $rows->sum('trash_bag_count') }}</td>
+            <td class="right">{{ $kg($rows->sum($netto)) }}</td>
+        </tr>
+    @endforeach
+</table>
+@endif
 <table class="sign" style="margin-top:8px"><tr><td style="width:50%"></td><td>
     {{ $co['city'] }}, {{ $pe->isoFormat('D MMMM YYYY') }}<br>{{ $co['name'] }}
     <div style="height:44px"></div>
@@ -291,7 +305,7 @@
                 @foreach($row as $ph)
                     <td>
                         <img src="{{ $ph['src'] }}" style="{{ $ph['portrait'] ? 'height:47mm' : 'width:42mm' }}">
-                        <div class="cap">{{ Carbon::parse($ph['date'])->locale('id')->isoFormat('D MMM YYYY') }}</div>
+                        <div class="cap">{{ Carbon::parse($ph['date'])->locale('id')->isoFormat('D MMM YYYY') }}{{ !empty($ph['point']) ? ' · ' . $ph['point'] : '' }}</div>
                     </td>
                 @endforeach
                 @for($i = $row->count(); $i < 4; $i++)<td></td>@endfor

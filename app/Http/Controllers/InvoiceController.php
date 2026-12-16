@@ -110,6 +110,7 @@ class InvoiceController extends Controller
                 'is_sunday'        => Carbon::parse($p->pickup_date)->isSunday(),
                 'time'             => $p->updated_at?->format('H.i') ?? '-',
                 'plate'            => ($p->vehicle ?? $p->cleanup?->vehicle)?->license_plate ?? '-',
+                'point'            => $p->pickupPoint?->name,
                 'organic_weight'   => round((float) ($p->organic_weight ?? 0), 1),
                 'anorganic_weight' => round((float) ($p->anorganic_weight ?? 0), 1),
                 'residue_weight'   => round((float) ($p->residue_weight ?? 0), 1),
@@ -406,6 +407,7 @@ class InvoiceController extends Controller
         return Inertia::render('Company/Invoices', [
             'company'       => $company,
             'invoices'      => $invoices,
+            'banks'         => config('company.banks'),
         ]);
     }
 
@@ -555,7 +557,7 @@ class InvoiceController extends Controller
         return Company::with(['pickups' => function ($q) use ($start, $end) {
             $q->where('status', 'completed')
               ->whereBetween('pickup_date', [$start, $end])
-              ->with(['vehicle:id,license_plate', 'cleanup:id,vehicle_id', 'cleanup.vehicle:id,license_plate'])
+              ->with(['pickupPoint:id,name', 'vehicle:id,license_plate', 'cleanup:id,vehicle_id', 'cleanup.vehicle:id,license_plate'])
               ->orderBy('pickup_date')
               ->orderBy('updated_at');
         }])->findOrFail($companyId);
@@ -568,10 +570,10 @@ class InvoiceController extends Controller
     private function generatePdf(Invoice $invoice, Company $company)
     {
         $pickups = $company->pickups->sortBy(['pickup_date', 'updated_at'])->values()
-            ->load(['vehicle:id,license_plate', 'cleanup:id,vehicle_id', 'cleanup.vehicle:id,license_plate']);
+            ->load(['pickupPoint:id,name', 'vehicle:id,license_plate', 'cleanup:id,vehicle_id', 'cleanup.vehicle:id,license_plate']);
 
         $photos = $pickups->filter(fn ($p) => $p->evidence_pickup_path)
-            ->map(fn ($p) => $this->photoThumb($p->evidence_pickup_path) + ['date' => $p->pickup_date])
+            ->map(fn ($p) => $this->photoThumb($p->evidence_pickup_path) + ['date' => $p->pickup_date, 'point' => $p->pickupPoint?->name])
             ->filter(fn ($p) => $p['src'])
             ->values();
 

@@ -159,7 +159,7 @@ export default function Register({ auth }: any) {
     };
 
     return (
-        <div className="flex h-screen bg-[#F8FAFC] font-sans">
+        <div className="flex h-screen bg-paper font-sans">
             <Head title="Pendaftaran Mitra" />
 
             {/* Sidebar Component (Locked) */}
@@ -174,7 +174,7 @@ export default function Register({ auth }: any) {
             <div className="flex-1 flex flex-col overflow-hidden relative">
                 
                 {/* Top Navbar */}
-                <header className="h-20 flex items-center justify-between px-6 sm:px-10 bg-white/60 backdrop-blur-md border-b border-gray-100 z-10 sticky top-0">
+                <header className="h-20 flex items-center justify-between px-6 sm:px-10 bg-white/60 border-b border-gray-100 z-10 sticky top-0">
                     {/* Mobile Menu Toggle & Search Bar */}
                     <div className="flex items-center gap-4 flex-1 max-w-md">
                         {/* Mobile Menu Toggle */}
@@ -190,7 +190,7 @@ export default function Register({ auth }: any) {
                             </span>
                             <input
                                 type="text"
-                                className="block w-full pl-10 pr-3 py-2 border-0 bg-white/80 rounded-lg text-sm placeholder-gray-400 focus:ring-0 shadow-sm"
+                                className="block w-full pl-10 pr-3 py-2 border-0 bg-white/80 rounded-md text-sm placeholder-gray-400 focus:ring-0 shadow-sm"
                                 placeholder="Cari"
                                 disabled
                             />
@@ -202,12 +202,12 @@ export default function Register({ auth }: any) {
                         
                         {/* User Profile */}
                         <div className="flex items-center space-x-3">
-                            <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center overflow-hidden">
+                            <div className="w-10 h-10 rounded-md bg-green-100 flex items-center justify-center overflow-hidden">
                                 <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(auth?.user?.name || 'User')}&background=e0e7ff&color=4f46e5`} alt="Profile" className="w-full h-full object-cover" />
                             </div>
                             <div className="hidden md:flex flex-col">
-                                <span className="text-sm font-bold text-gray-800 leading-none">{auth?.user?.name || 'User'}</span>
-                                <span className="text-[10px] text-gray-500 uppercase tracking-wider mt-1">{data.company_name || 'PT. SPPG'}</span>
+                                <span className="text-sm font-medium text-gray-800 leading-none">{auth?.user?.name || 'User'}</span>
+                                <span className="text-[11px] text-gray-500 mt-1">{data.company_name || 'PT. SPPG'}</span>
                             </div>
                         </div>
                     </div>
@@ -217,19 +217,19 @@ export default function Register({ auth }: any) {
                 <main className="flex-1 overflow-y-auto p-6 sm:p-10 relative z-10">
                     
                     {/* Form Card */}
-                    <div className="bg-white rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-gray-100 p-8 max-w-4xl">
+                    <div className="bg-white rounded-md shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-gray-100 p-8 max-w-4xl">
                         
                         <form onSubmit={submit} encType="multipart/form-data" className="space-y-6">
                             
                             {/* Nama Perusahaan */}
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">Nama Perusahaan</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Nama Perusahaan</label>
                                 <input
                                     type="text"
                                     value={data.company_name}
                                     onChange={e => setData('company_name', e.target.value)}
                                     placeholder="Nama Perusahaan"
-                                    className="w-full bg-gray-50 border-0 rounded-lg py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
+                                    className="w-full bg-gray-50 border-0 rounded-md py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
                                     required
                                 />
                                 {errors.company_name && <p className="text-xs text-red-500 mt-1">{errors.company_name}</p>}
@@ -237,13 +237,13 @@ export default function Register({ auth }: any) {
 
                             {/* Nama PIC */}
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">Nama PIC / Penanggung Jawab</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Nama PIC / Penanggung Jawab</label>
                                 <input
                                     type="text"
                                     value={data.pic_name}
                                     onChange={e => setData('pic_name', e.target.value)}
                                     placeholder="Nama Penanggung Jawab"
-                                    className="w-full bg-gray-50 border-0 rounded-lg py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
+                                    className="w-full bg-gray-50 border-0 rounded-md py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
                                     required
                                 />
                                 {errors.pic_name && <p className="text-xs text-red-500 mt-1">{errors.pic_name}</p>}
@@ -252,15 +252,15 @@ export default function Register({ auth }: any) {
                             {/* Alamat Perusahaan */}
                             <div>
                                 <div className="flex items-center justify-between mb-1.5">
-                                    <label className="block text-sm font-bold text-gray-700">Alamat Perusahaan</label>
-                                    <span className="text-[11px] text-gray-400">Titik jemput armada CleanUP</span>
+                                    <label className="block text-sm font-medium text-gray-700">Alamat Perusahaan</label>
+                                    <span className="text-[11px] text-gray-500">Titik jemput armada CleanUP</span>
                                 </div>
                                 <input
                                     type="text"
                                     value={data.address}
                                     onChange={e => setData('address', e.target.value)}
                                     placeholder="Contoh: Jl. Gajah Mada No. 104, Kaliwates, Jember"
-                                    className="w-full bg-gray-50 border-0 rounded-lg py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
+                                    className="w-full bg-gray-50 border-0 rounded-md py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
                                     required
                                 />
                                 {errors.address && <p className="text-xs text-red-500 mt-1">{errors.address}</p>}
@@ -271,7 +271,7 @@ export default function Register({ auth }: any) {
                                         type="button"
                                         onClick={handleGetGeolocation}
                                         disabled={isLocating}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 transition-colors disabled:opacity-50"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 transition-colors disabled:opacity-50"
                                     >
                                         <Navigation className="w-3.5 h-3.5" />
                                         {isLocating ? 'Mendeteksi GPS...' : 'Gunakan Lokasi Saat Ini (GPS)'}
@@ -281,7 +281,7 @@ export default function Register({ auth }: any) {
                                         type="button"
                                         onClick={handleGeocodeAddress}
                                         disabled={isGeocoding || !data.address.trim()}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors disabled:opacity-50"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors disabled:opacity-50"
                                     >
                                         <Search className="w-3.5 h-3.5" />
                                         {isGeocoding ? 'Mencari Koordinat...' : 'Cari Titik dari Alamat'}
@@ -290,7 +290,7 @@ export default function Register({ auth }: any) {
 
                                 {/* Active Coordinate Indicator */}
                                 {data.latitude && data.longitude ? (
-                                    <div className="mt-2.5 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-800">
+                                    <div className="mt-2.5 p-2.5 rounded-md bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs text-emerald-800">
                                         <div className="flex items-center gap-2">
                                             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                                             <span>
@@ -306,7 +306,7 @@ export default function Register({ auth }: any) {
                                         </button>
                                     </div>
                                 ) : (
-                                    <p className="mt-1.5 text-[11px] text-gray-400">
+                                    <p className="mt-1.5 text-[11px] text-gray-500">
                                         *Jika tombol tidak ditekan, sistem otomatis memperkirakan koordinat dari alamat Anda di Jember.
                                     </p>
                                 )}
@@ -314,13 +314,13 @@ export default function Register({ auth }: any) {
 
                             {/* Nomer WA PIC */}
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">Nomer WA PIC</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Nomer WA PIC</label>
                                 <input
                                     type="tel"
                                     value={data.phone}
                                     onChange={e => setData('phone', e.target.value)}
                                     placeholder="Nomer WA PIC"
-                                    className="w-full bg-gray-50 border-0 rounded-lg py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
+                                    className="w-full bg-gray-50 border-0 rounded-md py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
                                     required
                                 />
                                 {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone}</p>}
@@ -328,20 +328,20 @@ export default function Register({ auth }: any) {
 
                             {/* Email PIC */}
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">Email PIC</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Email PIC</label>
                                 <input
                                     type="email"
                                     defaultValue={auth?.user?.email || ''}
                                     placeholder="Email PIC"
-                                    className="w-full bg-gray-50 border-0 rounded-lg py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
+                                    className="w-full bg-gray-50 border-0 rounded-md py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
                                     disabled
                                 />
                             </div>
 
                             {/* Pilih Paket Langganan */}
                             <div className="pt-2 pb-4">
-                                <label className="block text-sm font-bold text-gray-700 mb-4">Pilih Paket Langganan</label>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <label className="block text-sm font-medium text-gray-700 mb-4">Pilih Paket Langganan</label>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {packagesData.map((pkg) => {
                                         const isSelected = data.subscription_plan === pkg.id;
                                         
@@ -378,24 +378,24 @@ export default function Register({ auth }: any) {
                                                         return { ...prevData, subscription_plan: pkg.id, pickup_schedule: newSchedule };
                                                     });
                                                 }}
-                                                className={`relative rounded-2xl p-6 cursor-pointer transition-all flex flex-col h-full border ${cardStyles}`}
+                                                className={`relative rounded-lg p-5 cursor-pointer transition-colors flex flex-col h-full border ${cardStyles}`}
                                             >
                                                 {pkg.isPopular && (
-                                                    <div className="absolute -top-3 left-6 bg-teal-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                                                    <div className="absolute -top-3 left-6 bg-teal-500 text-white text-[11px] font-medium px-3 py-1 rounded-md">
                                                         TERPOPULER
                                                     </div>
                                                 )}
                                                 
-                                                <h3 className={`text-xl font-bold mb-2 ${pkg.isPopular ? 'mt-2' : ''} ${titleStyles}`}>
+                                                <h3 className={`text-xl font-medium mb-2 ${pkg.isPopular ? 'mt-2' : ''} ${titleStyles}`}>
                                                     {pkg.name}
                                                 </h3>
-                                                <p className={`text-sm mb-6 min-h-[40px] ${pkg.isPopular ? 'text-gray-400' : 'text-gray-500'}`}>
+                                                <p className={`text-sm mb-6 min-h-[40px] ${pkg.isPopular ? 'text-gray-500' : 'text-gray-500'}`}>
                                                     {pkg.desc}
                                                 </p>
                                                 
                                                 <div className="mb-6 flex flex-col sm:flex-row sm:items-baseline">
-                                                    <span className={`text-2xl font-black ${titleStyles}`}>{pkg.price}</span>
-                                                    <span className={`text-sm font-medium sm:ml-1 ${pkg.isPopular ? 'text-gray-400' : 'text-gray-500'}`}>
+                                                    <span className={`text-2xl font-semibold ${titleStyles}`}>{pkg.price}</span>
+                                                    <span className={`text-sm font-medium sm:ml-1 ${pkg.isPopular ? 'text-gray-500' : 'text-gray-500'}`}>
                                                         {pkg.period}
                                                     </span>
                                                 </div>
@@ -409,7 +409,7 @@ export default function Register({ auth }: any) {
                                                     ))}
                                                 </ul>
                                                 
-                                                <div className={`w-full py-3 rounded-lg text-center font-bold text-sm transition-colors mt-auto ${btnStyles}`}>
+                                                <div className={`w-full py-3 rounded-md text-center font-medium text-sm transition-colors mt-auto ${btnStyles}`}>
                                                     Pilih {pkg.id}
                                                 </div>
                                             </div>
@@ -421,20 +421,20 @@ export default function Register({ auth }: any) {
 
                             {/* Jadwal Penjemputan */}
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1">
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
                                     Jadwal Penjemputan
                                     {data.subscription_plan !== 'Request' && (
-                                        <span className="ml-2 text-xs font-normal text-gray-400">
+                                        <span className="ml-2 text-xs font-normal text-gray-500">
                                             ({data.pickup_schedule.length}/{getMaxDays(data.subscription_plan)} hari dipilih)
                                         </span>
                                     )}
                                 </label>
                                 {data.subscription_plan === 'Request' ? (
-                                    <p className="text-sm text-gray-400 bg-gray-50 rounded-lg px-4 py-3">
+                                    <p className="text-sm text-gray-500 bg-gray-50 rounded-md px-4 py-3">
                                         Paket By Call tidak memerlukan jadwal tetap — tim kami akan merespons setiap panggilan Anda.
                                     </p>
                                 ) : (
-                                    <div className="p-3 bg-gray-50 rounded-lg">
+                                    <div className="p-3 bg-gray-50 rounded-md">
                                         <div className="flex flex-wrap gap-2">
                                             {daysOfWeek.map((day) => {
                                                 const maxDays = getMaxDays(data.subscription_plan);
@@ -470,13 +470,13 @@ export default function Register({ auth }: any) {
 
                             {/* Kategori Bisnis */}
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">Kategori Bisnis</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Kategori Bisnis</label>
                                 <div className="space-y-3">
                                     <div className="relative">
                                         <select
                                             value={isCustomCategory ? 'Lainnya' : data.business_category}
                                             onChange={handleCategoryChange}
-                                            className="w-full bg-gray-50 border-0 rounded-lg py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors appearance-none"
+                                            className="w-full bg-gray-50 border-0 rounded-md py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors appearance-none"
                                             required
                                         >
                                             <option value="" disabled hidden>Pilih Kategori Bisnis</option>
@@ -485,7 +485,7 @@ export default function Register({ auth }: any) {
                                             ))}
                                             <option value="Lainnya">Lainnya (Isi Sendiri)</option>
                                         </select>
-                                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400">
+                                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
                                             <ChevronDown className="h-5 w-5" />
                                         </div>
                                     </div>
@@ -496,7 +496,7 @@ export default function Register({ auth }: any) {
                                             value={data.business_category}
                                             onChange={e => setData('business_category', e.target.value)}
                                             placeholder="Masukkan kategori bisnis Anda"
-                                            className="w-full bg-gray-50 border-0 rounded-lg py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
+                                            className="w-full bg-gray-50 border-0 rounded-md py-3 px-4 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 transition-colors"
                                             required
                                         />
                                     )}
@@ -507,9 +507,9 @@ export default function Register({ auth }: any) {
                             <hr className="border-gray-100 my-8" />
                             
                             {/* MoU Download Section */}
-                            <div className="bg-orange-50 border border-orange-100 rounded-xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div className="bg-orange-50 border border-orange-100 rounded-md p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                                 <div>
-                                    <h4 className="font-bold text-orange-800 mb-1">Template MoU (Memorandum of Understanding)</h4>
+                                    <h4 className="font-medium text-orange-800 mb-1">Template MoU (Memorandum of Understanding)</h4>
                                     <p className="text-sm text-orange-700">
                                         Silakan unduh, baca dengan seksama, tandatangani, dan unggah kembali dokumen MoU ini.
                                     </p>
@@ -517,7 +517,7 @@ export default function Register({ auth }: any) {
                                 <a 
                                     href="/downloads/mou_template.pdf" 
                                     target="_blank" 
-                                    className="shrink-0 bg-white border border-orange-200 text-orange-600 hover:bg-orange-100 hover:border-orange-300 font-bold py-2 px-4 rounded-lg text-sm flex items-center transition-colors shadow-sm"
+                                    className="shrink-0 bg-white border border-orange-200 text-orange-600 hover:bg-orange-100 hover:border-orange-300 font-medium py-2 px-4 rounded-md text-sm flex items-center transition-colors shadow-sm"
                                 >
                                     <Download className="w-4 h-4 mr-2" />
                                     Unduh Template
@@ -525,11 +525,11 @@ export default function Register({ auth }: any) {
                             </div>
                             
                             {/* Registration Flow Information */}
-                            <div className="bg-teal-50 border border-teal-100 rounded-xl p-5 mb-6">
+                            <div className="bg-teal-50 border border-teal-100 rounded-md p-5 mb-6">
                                 <div className="flex items-start">
                                     <Info className="w-5 h-5 text-teal-600 mt-0.5 mr-3 shrink-0" />
                                     <div>
-                                        <h4 className="font-bold text-teal-800 mb-2">Informasi Alur Pendaftaran</h4>
+                                        <h4 className="font-medium text-teal-800 mb-2">Informasi Alur Pendaftaran</h4>
                                         <p className="text-sm text-teal-700">
                                             Anda <strong>tidak perlu melakukan pembayaran</strong> pada tahap ini. Setelah mengirimkan formulir, tim admin kami akan meninjau pendaftaran Anda. Jika disetujui, Anda akan diarahkan ke halaman tagihan untuk melakukan pembayaran sesuai paket yang dipilih guna mengaktifkan akun kemitraan.
                                         </p>
@@ -538,11 +538,11 @@ export default function Register({ auth }: any) {
                             </div>
 
                             {/* Partnership Period Info */}
-                            <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-6">
+                            <div className="bg-blue-50 border border-blue-100 rounded-md p-5 mb-6">
                                 <div className="flex items-start">
                                     <Info className="w-5 h-5 text-blue-600 mt-0.5 mr-3 shrink-0" />
                                     <div>
-                                        <h4 className="font-bold text-blue-800 mb-1">Informasi Aktivasi Kemitraan</h4>
+                                        <h4 className="font-medium text-blue-800 mb-1">Informasi Aktivasi Kemitraan</h4>
                                         <p className="text-sm text-blue-700">
                                             Akun kemitraan Anda akan aktif setelah diverifikasi dan diaktifkan oleh admin. Anda dapat memantau status kemitraan melalui halaman profil setelah pendaftaran Anda disetujui.
                                         </p>
@@ -553,12 +553,12 @@ export default function Register({ auth }: any) {
                             {/* File Uploads for existing backend support */}
                             <div className="space-y-4">
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-1.5">MOU yang Telah Ditandatangani (PDF)</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">MOU yang Telah Ditandatangani (PDF)</label>
                                     <input
                                         type="file"
                                         accept="application/pdf"
                                         onChange={(e) => setData('signed_mou', e.target.files ? e.target.files[0] : null)}
-                                        className="w-full bg-gray-50 border border-gray-200 rounded-lg py-2 px-3 text-sm text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+                                        className="w-full bg-gray-50 border border-gray-200 rounded-md py-2 px-3 text-sm text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
                                         required
                                     />
                                     {errors.signed_mou && <p className="text-xs text-red-500 mt-1">{errors.signed_mou}</p>}
@@ -571,14 +571,14 @@ export default function Register({ auth }: any) {
                                     href="https://wa.me/62819848706" 
                                     target="_blank" 
                                     rel="noreferrer"
-                                    className="px-8 py-3 rounded-lg border border-teal-600 text-teal-700 font-bold hover:bg-teal-50 transition-colors text-sm"
+                                    className="px-8 py-3 rounded-md border border-teal-600 text-teal-700 font-medium hover:bg-teal-50 transition-colors text-sm"
                                 >
                                     Konsultasi WA
                                 </a>
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className={`px-8 py-3 rounded-lg bg-teal-700 text-white font-bold hover:bg-teal-800 transition-colors text-sm ${processing ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                    className={`px-8 py-3 rounded-md bg-teal-700 text-white font-medium hover:bg-teal-800 transition-colors text-sm ${processing ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
                                     {processing ? 'Memproses...' : 'Kirim Jawaban'}
                                 </button>

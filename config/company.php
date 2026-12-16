@@ -14,8 +14,8 @@ return [
     'instagram' => 'welltrash.jember',
     'youtube'  => 'welltrash.jember',
     'whatsapp' => '0811-988-706 / 082140 7777 40',
+    // The single official account for every mitra payment (invoice PDF, Invoices, Billing, AwaitingPayment).
     'banks' => [
-        ['holder' => 'PT. REPUBLIK LARVA NUSANTARA', 'bank' => 'Bank BRI', 'account' => '002101002893560'],
-        ['holder' => 'PT Sarana Utama Welltrash', 'bank' => 'BANK MANDIRI', 'account' => '143-00-3598547-0'],
+        ['holder' => 'PT Sarana Utama Welltrash', 'bank' => 'Bank Mandiri', 'account' => '1430035985470'],
     ],
 ];

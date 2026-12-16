@@ -14,6 +14,7 @@ interface Pickup {
     evidence_pickup_path: string | null;
     cancellation_reason: string | null;
     pickup_date: string;
+    pickup_point?: { id: number; name: string; address: string | null } | null;
     company: {
         id: number;
         company_name: string;
@@ -106,10 +107,10 @@ export default function History({ pickups, auth }: Props) {
                                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 border-b border-gray-50 pb-6">
                                             <div>
                                                 <span className="text-xs font-bold text-gray-400 block mb-1">{dateStr}</span>
-                                                <h3 className="text-xl font-extrabold text-gray-900 leading-tight mb-2 group-hover:text-green-700 transition-colors">{pickup.company.company_name}</h3>
+                                                <h3 className="text-xl font-extrabold text-gray-900 leading-tight mb-2 group-hover:text-green-700 transition-colors">{pickup.company.company_name}{pickup.pickup_point ? ` — ${pickup.pickup_point.name}` : ''}</h3>
                                                 <div className="flex items-start text-xs text-gray-500 font-medium">
                                                     <MapPin className="w-4 h-4 mr-1 text-gray-400 mt-0.5 flex-shrink-0" />
-                                                    <span className="line-clamp-2 leading-relaxed">{pickup.company.address}</span>
+                                                    <span className="line-clamp-2 leading-relaxed">{pickup.pickup_point?.address || pickup.company.address}</span>
                                                 </div>
                                             </div>
                                             <div className="mt-4 sm:mt-0 flex-shrink-0">

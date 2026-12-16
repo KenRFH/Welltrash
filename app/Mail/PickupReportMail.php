@@ -21,7 +21,7 @@ class PickupReportMail extends Mailable
 
     public function __construct(public Pickup $pickup)
     {
-        $this->pickup->loadMissing(['company', 'cleanup', 'vehicle']);
+        $this->pickup->loadMissing(['company', 'pickupPoint', 'cleanup', 'vehicle']);
         $this->previousPickups = $this->pickup->previousCompletedPickups();
         $this->combinedTotals = $this->previousPickups->isNotEmpty()
             ? $this->pickup->combinedTotalsWithPrevious($this->previousPickups)
@@ -32,7 +32,7 @@ class PickupReportMail extends Mailable
     {
         $suffix = $this->previousPickups->isNotEmpty() ? ' (Backup & Total Gabungan)' : '';
 
-        return new Envelope(subject: 'Laporan Penjemputan Sampah ' . $this->dateLabel() . $suffix . ' · ' . $this->pickup->company->company_name);
+        return new Envelope(subject: 'Laporan Penjemputan Sampah ' . $this->dateLabel() . $suffix . ' · ' . $this->pickup->company->company_name . ($this->pickup->pickupPoint ? ' — ' . $this->pickup->pickupPoint->name : ''));
     }
 
     public function content(): Content

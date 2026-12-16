@@ -28,9 +28,10 @@ class AdminController extends Controller
     {
         $company->load([
             'user',
+            'pickupPoints',
             'pickups' => function ($q) {
                 // History only: generated future schedules (a month ahead) would otherwise fill all 20 rows.
-                $q->with(['cleanup:id,name', 'backupPickups:id,parent_pickup_id,status'])
+                $q->with(['cleanup:id,name', 'pickupPoint:id,name', 'backupPickups:id,parent_pickup_id,status'])
                     ->whereDate('pickup_date', '<=', Carbon::today())
                     ->orderByDesc('pickup_date')
                     ->orderByDesc('id')
@@ -328,7 +329,7 @@ class AdminController extends Controller
                 'pickups' => function ($q) use ($today) {
                     $q->whereDate('pickup_date', $today)
                       ->whereIn('status', ['on_the_way', 'scheduled'])
-                      ->with('company:id,company_name,address,latitude,longitude');
+                      ->with(['company:id,company_name,address,latitude,longitude', 'pickupPoint:id,name,address,latitude,longitude']);
                 },
             ])
             ->get()
@@ -359,10 +360,10 @@ class AdminController extends Controller
                     'active_task'      => $activeTask ? [
                         'id'           => $activeTask->id,
                         'status'       => $activeTask->status,
-                        'company_name' => $activeTask->company?->company_name,
-                        'address'      => $activeTask->company?->address,
-                        'dest_lat'     => $activeTask->company?->latitude,
-                        'dest_lng'     => $activeTask->company?->longitude,
+                        'company_name' => $activeTask->destination()['name'],
+                        'address'      => $activeTask->destination()['address'],
+                        'dest_lat'     => $activeTask->destination()['lat'],
+                        'dest_lng'     => $activeTask->destination()['lng'],
                     ] : null,
                 ];
             });
@@ -417,15 +418,15 @@ class AdminController extends Controller
 
         $order = ['on_the_way' => 0, 'scheduled' => 1, 'completed' => 2, 'failed' => 3, 'missed' => 4];
         $pickups = Pickup::whereDate('pickup_date', $date)
-            ->with(['company:id,company_name,address,latitude,longitude', 'cleanup:id,name,vehicle_id', 'cleanup.vehicle:id,license_plate', 'vehicle:id,license_plate', 'crew:id,name'])
+            ->with(['company:id,company_name,address,latitude,longitude', 'pickupPoint:id,name,address,latitude,longitude', 'cleanup:id,name,vehicle_id', 'cleanup.vehicle:id,license_plate', 'vehicle:id,license_plate', 'crew:id,name'])
             ->get()
             ->sortBy(fn ($p) => [$order[$p->status] ?? 9, $p->company?->company_name])
             ->values()
             ->map(fn ($p) => [
                 'id'            => $p->id,
                 'company_id'    => $p->company_id,
-                'company_name'  => $p->company?->company_name,
-                'address'       => $p->company?->address,
+                'company_name'  => $p->destination()['name'],
+                'address'       => $p->destination()['address'],
                 'status'        => $p->status,
                 'is_backup'     => (bool) $p->parent_pickup_id,
                 'crew'          => $p->crew->pluck('name')->sort()->values(),

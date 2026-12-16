@@ -12,6 +12,7 @@ class Pickup extends Model
 {
     protected $fillable = [
         'company_id',
+        'pickup_point_id',
         'parent_pickup_id',
         'cleanup_id',
         'vehicle_id',
@@ -169,6 +170,7 @@ class Pickup extends Model
 
         return self::create([
             'company_id'           => $this->company_id,
+            'pickup_point_id'      => $this->pickup_point_id,
             'parent_pickup_id'     => $this->id,
             'cleanup_id'           => $cleanupId,
             'pickup_date'          => Carbon::parse($this->pickup_date)->toDateString(),
@@ -260,6 +262,29 @@ class Pickup extends Model
     public function company()
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function pickupPoint()
+    {
+        return $this->belongsTo(PickupPoint::class);
+    }
+
+    /**
+     * Where the crew goes: the pickup point when it has one (its coordinates only when both are set), else the partner.
+     * Needs company and pickupPoint loaded.
+     */
+    public function destination(): array
+    {
+        $c = $this->company;
+        $pt = $this->pickupPoint;
+        $ptHasCoords = $pt && $pt->latitude !== null && $pt->longitude !== null;
+
+        return [
+            'name'    => trim(($c?->company_name ?? '') . ($pt ? ' — ' . $pt->name : '')),
+            'address' => $pt?->address ?: $c?->address,
+            'lat'     => $ptHasCoords ? $pt->latitude : $c?->latitude,
+            'lng'     => $ptHasCoords ? $pt->longitude : $c?->longitude,
+        ];
     }
 
     public function cleanup()
