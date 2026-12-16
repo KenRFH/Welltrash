@@ -292,6 +292,7 @@ class OperatorApiController extends Controller
 
         $pickups = Pickup::with([
                 'company:id,company_name,pic_name,phone,address,latitude,longitude,subscription_plan,business_category',
+                'pickupPoint:id,name,address,latitude,longitude',
                 'cleanup:id,name',
                 'vehicle:id,name,license_plate',
                 'parentPickup:id,cleanup_id',
@@ -353,7 +354,7 @@ class OperatorApiController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Status jadwal pickup berhasil diperbarui.',
-            'pickup'  => $pickup->fresh(['company']),
+            'pickup'  => $pickup->fresh(['company', 'pickupPoint:id,name,address,latitude,longitude']),
         ]);
     }
     /**
@@ -454,8 +455,8 @@ class OperatorApiController extends Controller
                 ? 'Pengambilan sampah direkam & tugas backup untuk sisa sampah telah dibuat.'
                 : 'Berhasil merekam pengambilan sampah!',
             'pickup_id'     => $pickup->id,
-            'pickup'        => $pickup->fresh(['company']),
-            'backup_pickup' => $backup?->load('company'),
+            'pickup'        => $pickup->fresh(['company', 'pickupPoint:id,name,address,latitude,longitude']),
+            'backup_pickup' => $backup?->load(['company', 'pickupPoint:id,name,address,latitude,longitude']),
         ]);
     }
 
@@ -466,6 +467,7 @@ class OperatorApiController extends Controller
     {
         $pickups = Pickup::with([
                 'company:id,company_name,pic_name,address',
+                'pickupPoint:id,name,address',
                 'cleanup:id,name',
                 'crew:id,name',
                 'vehicle:id,name,license_plate',

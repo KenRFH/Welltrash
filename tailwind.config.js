@@ -38,6 +38,7 @@ export default {
                 sans: ['"DM Sans"', ...defaultTheme.fontFamily.sans],
                 serif: ['"Instrument Serif"', ...defaultTheme.fontFamily.serif],
                 mono: ['"IBM Plex Mono"', ...defaultTheme.fontFamily.mono],
+                jakarta: ['"Plus Jakarta Sans"', ...defaultTheme.fontFamily.sans],
             },
             maxWidth: {
                 '1440': '1440px',

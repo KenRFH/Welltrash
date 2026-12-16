@@ -33,6 +33,7 @@ class CompanyController extends Controller
 
         if ($user->company->subscription_status === 'approved') {
             return Inertia::render('Company/AwaitingPayment', [
+                'banks' => config('company.banks'),
                 'company' => $user->company
             ]);
         }
@@ -80,8 +81,64 @@ class CompanyController extends Controller
             $weeklyStatistics[$weekIndex]['anorganic'] += $pickup->anorganic_weight ?? 0;
         }
 
+        $kgExpr = \Illuminate\Support\Facades\DB::raw('COALESCE(organic_weight,0) + COALESCE(anorganic_weight,0) + COALESCE(residue_weight,0)');
+        $monthKg = fn ($date) => (float) $company->pickups()->where('status', 'completed')
+            ->whereYear('pickup_date', $date->year)->whereMonth('pickup_date', $date->month)->sum($kgExpr);
+
+        $upcoming = $company->pickups()
+            ->whereIn('status', ['scheduled', 'on_the_way'])
+            ->whereDate('pickup_date', '>=', \Carbon\Carbon::today())
+            ->orderBy('pickup_date')->orderBy('pickup_point_id')->limit(3)
+            ->with('pickupPoint:id,name')
+            ->get(['id', 'pickup_date', 'status', 'pickup_point_id']);
+
+        $recent = $company->pickups()
+            ->where('status', 'completed')
+            ->orderByDesc('pickup_date')->limit(5)
+            ->with('pickupPoint:id,name')
+            ->get(['id', 'pickup_date', 'pickup_point_id', 'organic_weight', 'anorganic_weight', 'residue_weight', 'trash_bag_count']);
+
+        // Per-point totals for this month (only partners with several pickup points)
+        $pointsSummary = $company->pickupPoints()->get(['id', 'name', 'is_active'])
+            ->map(function ($pt) use ($company, $kgExpr) {
+                $q = fn () => $company->pickups()->where('pickup_point_id', $pt->id)->where('status', 'completed')
+                    ->whereYear('pickup_date', now()->year)->whereMonth('pickup_date', now()->month);
+
+                return [
+                    'id'     => $pt->id,
+                    'name'   => $pt->name,
+                    'active' => $pt->is_active,
+                    'trips'  => $q()->count(),
+                    'kg'     => round((float) $q()->sum($kgExpr), 1),
+                    'bags'   => (int) $q()->sum('trash_bag_count'),
+                ];
+            })
+            ->filter(fn ($row) => $row['active'] || $row['trips'] > 0) // inactive points only while they have data
+            ->values();
+
+        // Trashbag per bulan, 6 bulan terakhir (termasuk bulan ini)
+        $from = \Carbon\Carbon::now()->startOfMonth()->subMonthsNoOverflow(5);
+        $bagsByMonth = $company->pickups()
+            ->where('status', 'completed')
+            ->whereDate('pickup_date', '>=', $from)
+            ->get(['pickup_date', 'trash_bag_count'])
+            ->groupBy(fn ($p) => \Carbon\Carbon::parse($p->pickup_date)->format('Y-m'))
+            ->map(fn ($g) => (int) $g->sum('trash_bag_count'));
+        $monthlyTrashBags = collect(range(0, 5))->map(function ($i) use ($from, $bagsByMonth) {
+            $m = $from->copy()->addMonthsNoOverflow($i);
+            return ['month' => $m->format('Y-m'), 'bags' => $bagsByMonth[$m->format('Y-m')] ?? 0];
+        })->values();
+
         return Inertia::render('Company/Dashboard', [
             'company' => $company,
+            'monthly_trash_bags' => $monthlyTrashBags,
+            'points_summary' => $pointsSummary,
+            'month_kg' => [
+                'this' => $monthKg(\Carbon\Carbon::now()),
+                'last' => $monthKg(\Carbon\Carbon::now()->subMonthNoOverflow()),
+            ],
+            'upcoming' => $upcoming,
+            'recent' => $recent,
             'statistics' => [
                 'total_organic' => $totalOrganic,
                 'total_anorganic' => $totalAnorganic,
@@ -146,7 +203,7 @@ class CompanyController extends Controller
         }
 
 
-        $pickups = $company->pickups()->with('cleanup')
+        $pickups = $company->pickups()->with(['cleanup', 'pickupPoint:id,name'])
             ->where(function ($query) {
                 $query->whereDate('pickup_date', '<', \Carbon\Carbon::today()->toDateString())
                       ->orWhereIn('status', ['completed', 'failed']);
@@ -289,9 +346,10 @@ class CompanyController extends Controller
 
         // Fetch their current schedule and the pickups generated for them
         $company = $user->company;
-        $pickups = $company->pickups()
+        $pickups = $company->pickups()->with('pickupPoint:id,name')
             ->whereDate('pickup_date', '>=', \Carbon\Carbon::today()->toDateString())
             ->orderBy('pickup_date', 'asc')
+            ->orderBy('pickup_point_id')
             ->paginate(10);
 
         return Inertia::render('Company/Schedule', [
@@ -327,17 +385,8 @@ class CompanyController extends Controller
             'pickup_schedule' => $request->pickup_schedule
         ]);
 
-        // 2. Clear out future UNCOMPLETED regular pickups (preserve active backup dispatches)
-        $company->pickups()
-            ->whereDate('pickup_date', '>=', \Carbon\Carbon::today()->toDateString())
-            ->where('status', 'scheduled')
-            ->whereNull('parent_pickup_id')
-            ->delete();
-
-        // 3. Regenerate future scheduled pickups based on new schedule
-        \Illuminate\Support\Facades\Artisan::call('pickups:generate', [
-            '--company' => $company->id
-        ]);
+        // 2. Rebuild upcoming not-started pickups from the new schedule (backup trips are kept)
+        $company->regenerateUpcomingPickups();
 
         return back()->with('success', 'Jadwal berhasil diperbarui dan jadwal pengambilan mendatang telah disesuaikan.');
     }
@@ -365,7 +414,51 @@ class CompanyController extends Controller
  
         return Inertia::render('Company/Mitra', [
             'company' => $company,
+            'pickup_points' => $company->pickupPoints()->where('is_active', true)->get(['id', 'name', 'address', 'latitude', 'longitude']),
+            'email' => $user->email,
         ]);
+    }
+
+    public function updateLogo(Request $request)
+    {
+        $company = Auth::user()->company;
+        abort_unless($company, 404);
+
+        $request->validate([
+            'logo' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'logo.image' => 'File harus berupa gambar.',
+            'logo.mimes' => 'Format gambar harus JPG, PNG, atau WEBP.',
+            'logo.max' => 'Ukuran gambar maksimal 2 MB.',
+        ]);
+
+        $old = $company->logo_path;
+        $company->update(['logo_path' => $request->file('logo')->store('company-logos', 'public')]);
+        if ($old) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+        }
+
+        return back()->with('success', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function updateCoordinates(Request $request)
+    {
+        $company = Auth::user()->company;
+        abort_unless($company, 404);
+
+        $validated = $request->validate([
+            'latitude'  => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
+        // 'manual' keeps the geocoder from overwriting a point the mitra chose
+        $company->update([
+            'latitude'           => (float) $validated['latitude'],
+            'longitude'          => (float) $validated['longitude'],
+            'coordinates_source' => 'manual',
+        ]);
+
+        return back()->with('success', 'Titik koordinat penjemputan berhasil diperbarui.');
     }
 
     public function upgradeService(Request $request)
@@ -399,6 +492,7 @@ class CompanyController extends Controller
  
         return Inertia::render('Company/Billing', [
             'company' => $company,
+            'banks' => config('company.banks'),
         ]);
     }
 
@@ -515,12 +609,12 @@ class CompanyController extends Controller
                 'type'          => $assignedVehicle->type,
                 'capacity'      => $assignedVehicle->capacity,
             ] : null,
-            'destination' => [
-                'company_name' => $company->company_name,
-                'address'      => $company->address,
-                'lat'          => $company->latitude,
-                'lng'          => $company->longitude,
-            ],
+            'destination' => (fn ($d) => [
+                'company_name' => $d['name'],
+                'address'      => $d['address'],
+                'lat'          => $d['lat'],
+                'lng'          => $d['lng'],
+            ])($activePickup->setRelation('company', $company)->loadMissing('pickupPoint')->destination()),
         ]);
     }
 }

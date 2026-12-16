@@ -43,6 +43,7 @@ interface Pickup {
     trash_bag_count?: number | null;
     evidence_pickup_path?: string | null;
     pickup_date: string;
+    pickup_point?: { id: number; name: string; address: string | null } | null;
     parent_pickup?: {
         id: number;
         cleanup?: { id: number; name: string } | null;
@@ -272,7 +273,7 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
         }
 
         const activePickup = pickups.find(p => p.id === pickupId);
-        const companyName = activePickup?.company?.company_name || 'Mitra';
+        const companyName = (activePickup?.company?.company_name || 'Mitra') + (activePickup?.pickup_point ? ` — ${activePickup.pickup_point.name}` : '');
 
         setIsSubmitting(true);
         const numericPickupId = Number(pickupId);
@@ -624,6 +625,11 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
                                         <div className="flex justify-between items-start mb-4">
                                             <div className="pr-2">
                                                 <h3 className="text-[17px] font-bold text-gray-900 leading-tight mb-1.5">{pickup.company.company_name}</h3>
+                                                {pickup.pickup_point && (
+                                                    <div className="mb-1.5 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-md bg-green-50 text-green-800 border border-green-200">
+                                                        Titik: {pickup.pickup_point.name}
+                                                    </div>
+                                                )}
                                                 {pickup.parent_pickup_id && (
                                                     <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                                                         <span>Backup Sisa Sampah</span>
@@ -643,7 +649,7 @@ export default function Dashboard({ daysOfWeek, selectedDay, targetDate, isToday
                                                     </div>
                                                 )}
                                                 <div className="text-sm text-gray-500 leading-snug">
-                                                    <span className="line-clamp-2">{pickup.company.address}</span>
+                                                    <span className="line-clamp-2">{pickup.pickup_point?.address || pickup.company.address}</span>
                                                 </div>
                                                 {/* CleanUP badge — shown when pickup has been handled */}
                                                 {pickup.cleanup && (

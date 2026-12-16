@@ -404,6 +404,9 @@
                 <td class="center">{{ $loop->iteration }}</td>
                 <td>
                     {{ \Carbon\Carbon::parse($pickup->pickup_date)->isoFormat('D MMM YYYY') }}
+                    @if($pickup->pickupPoint)
+                        <div style="font-size:8px; color:#475569;">{{ $pickup->pickupPoint->name }}</div>
+                    @endif
                     @if($pickup->parent_pickup_id)
                         <div style="font-size:8px; color:#b45309; font-weight:700;">Backup Sisa</div>
                     @endif

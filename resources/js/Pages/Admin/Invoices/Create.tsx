@@ -44,6 +44,7 @@ interface PickupSummaryRow {
     is_sunday: boolean;
     time: string;
     plate: string;
+    point?: string | null;
     organic_weight: number;
     anorganic_weight: number;
     residue_weight: number;
@@ -1091,7 +1092,10 @@ export default function InvoicesCreate({ companies, selectedCompanyId, nextNumbe
                                                             summary.pickups.map((p, idx) => (
                                                                 <tr key={p.id} className={p.is_sunday ? 'bg-amber-50/70' : ''}>
                                                                     <td className="px-4 py-2 text-slate-500">{idx + 1}</td>
-                                                                    <td className="px-3 py-2 font-medium text-ink">{p.pickup_date}</td>
+                                                                    <td className="px-3 py-2 font-medium text-ink">
+                                                                        {p.pickup_date}
+                                                                        {p.point && <span className="block text-xs font-normal text-slate-500">{p.point}</span>}
+                                                                    </td>
                                                                     <td className="px-3 py-2 text-slate-600">{p.time}</td>
                                                                     <td className="px-3 py-2 font-medium text-slate-700">{p.plate}</td>
                                                                     <td className="px-3 py-2 text-right">{kg(p.organic_weight)}</td>

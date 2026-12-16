@@ -3,10 +3,8 @@ import { Head, useForm, Link } from '@inertiajs/react';
 import CompanyLayout from '@/Layouts/CompanyLayout';
 import CompanyTrackingCard from '@/Components/CompanyTrackingCard';
 import {
-    CalendarDays,
     Check,
     Clock,
-    AlertCircle,
     Truck,
     Info,
     ChevronLeft,
@@ -27,6 +25,7 @@ interface Pickup {
     residue_weight: number | null;
     trash_bag_count?: number | null;
     cancellation_reason: string | null;
+    pickup_point?: { id: number; name: string } | null;
 }
 
 interface Company {
@@ -110,31 +109,21 @@ export default function Schedule({ company, pickups }: Props) {
 
 
             {/* 1. SCHEDULE CONFIGURATION CARD */}
-            <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/80 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                            <CalendarDays className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">
-                                Pengaturan Hari Rutin Penjemputan
-                            </h3>
-                            <p className="text-xs text-slate-400">
-                                Pilih hari operasional saat armada WellTrash CleanUP datang ke lokasi drop point bisnis Anda.
-                            </p>
-                        </div>
+            <section className="bg-white rounded-lg p-4 sm:p-5 border border-slate-200/80 shadow-2xs">
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 className="text-sm font-semibold text-slate-900">Hari rutin penjemputan</h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Pilih hari armada CleanUP datang ke drop point Anda
+                        </p>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                            {data.pickup_schedule.length} dari {maxDays} Hari Dipilih
-                        </span>
-                    </div>
+                    <span className="shrink-0 text-xs text-slate-500 font-jakarta tabular-nums">
+                        {data.pickup_schedule.length}/{maxDays} hari
+                    </span>
                 </div>
 
-                <form onSubmit={submit} className="mt-6">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+                <form onSubmit={submit} className="mt-4">
+                    <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
                         {DAYS_OF_WEEK.map((day) => {
                             const isSelected = data.pickup_schedule.includes(day);
                             return (
@@ -142,233 +131,198 @@ export default function Schedule({ company, pickups }: Props) {
                                     type="button"
                                     key={day}
                                     onClick={() => toggleDay(day)}
-                                    className={`p-3.5 sm:p-4 rounded-xl text-center border transition-all duration-200 flex flex-col items-center justify-center gap-2 cursor-pointer ${
+                                    aria-pressed={isSelected}
+                                    aria-label={day}
+                                    className={`h-12 sm:h-14 rounded-md border flex flex-col items-center justify-center gap-1 text-xs transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-deep ${
                                         isSelected
-                                            ? 'bg-emerald-50 border-emerald-500 text-emerald-900 shadow-2xs font-extrabold'
-                                            : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-slate-50/50 font-medium'
+                                            ? 'bg-green-deep border-green-deep text-white font-medium'
+                                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                                     }`}
                                 >
-                                    <div
-                                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-                                            isSelected
-                                                ? 'bg-emerald-600 text-white'
-                                                : 'border border-slate-300'
-                                        }`}
-                                    >
-                                        {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-                                    </div>
-                                    <span className="text-xs">{day}</span>
+                                    <span className="sm:hidden">{day.slice(0, 3)}</span>
+                                    <span className="hidden sm:inline">{day}</span>
+                                    <span
+                                        className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-lime' : 'bg-slate-200'}`}
+                                        aria-hidden
+                                    />
                                 </button>
                             );
                         })}
                     </div>
 
                     {errors.pickup_schedule && (
-                        <p className="text-xs text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-100 mb-4">
+                        <p className="text-xs text-rose-600 bg-rose-50 p-3 rounded-md border border-rose-100 mt-3">
                             {errors.pickup_schedule}
                         </p>
                     )}
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100">
-                        <p className="text-[11px] text-slate-400">
-                            Perubahan jadwal akan diterapkan otomatis pada siklus agenda armada mulai minggu berikutnya.
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-100">
+                        <p className="text-[11px] text-slate-500">
+                            Perubahan berlaku mulai siklus agenda minggu berikutnya
                         </p>
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-50 cursor-pointer"
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 rounded-md bg-green-deep hover:bg-green-forest text-white text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
                         >
                             <Save className="w-3.5 h-3.5" />
-                            <span>{processing ? 'Menyimpan...' : 'Simpan Jadwal Rutin'}</span>
+                            <span>{processing ? 'Menyimpan…' : 'Simpan jadwal'}</span>
                         </button>
                     </div>
                 </form>
-            </div>
+            </section>
 
-            {/* 2. SOP & PANDUAN PENGAMBILAN INFOGRAPHIC */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-                <div className="bg-white rounded-2xl p-4.5 border border-slate-200/80 shadow-2xs flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <Clock className="w-4 h-4" />
-                    </div>
-                    <div>
-                        <h4 className="text-xs font-bold text-slate-900">Jam Operasional Ritase</h4>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                            Armada CleanUP beroperasi antara pukul <strong>07:00 – 15:00 WIB</strong> pada hari yang telah dipilih.
-                        </p>
-                    </div>
-                </div>
+            {/* 2. SOP PENGAMBILAN */}
+            <ul className="bg-white rounded-lg border border-slate-200/80 shadow-2xs mt-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 sm:grid sm:grid-cols-3">
+                {[
+                    { icon: Clock, title: 'Jam operasional', body: 'Armada datang pukul 07:00–15:00 WIB pada hari terpilih' },
+                    { icon: Info, title: 'Pisahkan di drop point', body: 'Siapkan wadah organik dan anorganik sebelum armada tiba' },
+                    { icon: Truck, title: 'Timbang dan foto', body: 'Driver menimbang dan memotret setiap penjemputan' },
+                ].map(({ icon: Icon, title, body }) => (
+                    <li key={title} className="flex items-start gap-3 p-3 sm:p-4">
+                        <Icon className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" aria-hidden />
+                        <div>
+                            <h4 className="text-xs font-medium text-slate-900">{title}</h4>
+                            <p className="text-[11px] text-slate-500 mt-0.5">{body}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
 
-                <div className="bg-white rounded-2xl p-4.5 border border-slate-200/80 shadow-2xs flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <Info className="w-4 h-4" />
-                    </div>
+            {/* 3. AGENDA */}
+            <section className="bg-white rounded-lg border border-slate-200/80 shadow-2xs overflow-hidden mt-4">
+                <div className="px-4 py-3 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-2">
                     <div>
-                        <h4 className="text-xs font-bold text-slate-900">Pemisahan di Drop Point</h4>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                            Pisahkan wadah organik dan anorganik sebelum armada tiba untuk efisiensi penimbangan.
-                        </p>
+                        <h3 className="text-sm font-semibold text-slate-900">Agenda penjemputan</h3>
+                        <p className="hidden sm:block text-xs text-slate-500">Jadwal armada CleanUP yang sudah direncanakan</p>
                     </div>
-                </div>
-
-                <div className="bg-white rounded-2xl p-4.5 border border-slate-200/80 shadow-2xs flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-                        <Truck className="w-4 h-4" />
-                    </div>
-                    <div>
-                        <h4 className="text-xs font-bold text-slate-900">Verifikasi Timbangan Digital</h4>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                            Setiap penjemputan ditimbang dan difoto oleh driver secara realtime ke sistem WellTrash.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {/* 3. AGENDA & UPCOMING PICKUPS TABLE */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden mt-6">
-                <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">
-                            Agenda Penjemputan Terjadwal
-                        </h3>
-                        <p className="text-xs text-slate-400">
-                            Daftar jadwal penjemputan armada CleanUP yang terencana
-                        </p>
-                    </div>
-                    <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-lg self-start sm:self-auto">
-                        Total {pickups.total} Agenda
-                    </span>
+                    <span className="text-xs text-slate-500 font-jakarta tabular-nums">{pickups.total} agenda</span>
                 </div>
 
                 {pickups.data.length === 0 ? (
-                    <div className="py-16 text-center">
-                        <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
-                            <CalendarCheck className="w-6 h-6" />
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-700">Belum Ada Agenda</h4>
-                        <p className="text-xs text-slate-400 mt-1">Sistem belum membuat agenda ritase untuk perusahaan Anda.</p>
+                    <div className="py-12 text-center">
+                        <CalendarCheck className="w-6 h-6 text-slate-400 mx-auto mb-2" aria-hidden />
+                        <h4 className="text-sm font-medium text-slate-700">Belum ada agenda</h4>
+                        <p className="text-xs text-slate-500 mt-1">Agenda akan dibuat otomatis dari hari rutin Anda</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                                    <th className="py-3 px-5">Tanggal</th>
-                                    <th className="py-3 px-5">Status Armada</th>
-                                    <th className="py-3 px-5 text-center">Organik</th>
-                                    <th className="py-3 px-5 text-center">Anorganik</th>
-                                    <th className="py-3 px-5 text-center">Residu</th>
-                                    <th className="py-3 px-5">Catatan</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs">
-                                {pickups.data.map((pickup) => {
-                                    const isCompleted = pickup.status === 'completed';
-                                    const isFailed = pickup.status === 'failed';
-                                    const isOnTheWay = pickup.status === 'on_the_way';
+                    <>
+                        {/* Mobile: card list */}
+                        <ul className="sm:hidden divide-y divide-slate-100">
+                            {pickups.data.map((pickup) => {
+                                const done = pickup.status === 'completed';
+                                const d = new Date(pickup.pickup_date);
+                                return (
+                                    <li key={pickup.id} className="flex items-start gap-3 px-4 py-3">
+                                        <div className="w-11 shrink-0 rounded-md bg-paper text-center py-1.5">
+                                            <div className="text-[11px] text-slate-500 leading-none">
+                                                {d.toLocaleDateString('id-ID', { weekday: 'short' })}
+                                            </div>
+                                            <div className="text-base font-semibold text-ink font-jakarta tabular-nums leading-tight">
+                                                {d.getDate()}
+                                            </div>
+                                            <div className="text-[11px] text-slate-500 leading-none">
+                                                {d.toLocaleDateString('id-ID', { month: 'short' })}
+                                            </div>
+                                        </div>
+                                        <div className="min-w-0 flex-1 space-y-1">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {pickup.pickup_point && (
+                                                    <span className="text-xs font-medium text-ink">{pickup.pickup_point.name}</span>
+                                                )}
+                                                <StatusBadge status={pickup.status} />
+                                                {pickup.parent_pickup_id && (
+                                                    <span className="px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                        Backup
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {done ? (
+                                                <p className="text-xs text-slate-600 font-jakarta tabular-nums">
+                                                    {Number(pickup.organic_weight || 0)} / {Number(pickup.anorganic_weight || 0)} /{' '}
+                                                    {Number(pickup.residue_weight || 0)} kg
+                                                    {pickup.trash_bag_count ? ` · ${pickup.trash_bag_count} trashbag` : ''}
+                                                    <span className="block text-[11px] text-slate-500 font-sans">Organik / anorganik / residu</span>
+                                                </p>
+                                            ) : (
+                                                <p className="text-xs text-slate-500">{agendaNote(pickup)}</p>
+                                            )}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
 
-                                    return (
-                                        <tr key={pickup.id} className="hover:bg-slate-50/50 transition-colors">
-                                            <td className="py-3.5 px-5 font-semibold text-slate-800">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <span>{formatDateIndo(pickup.pickup_date)}</span>
-                                                    {pickup.parent_pickup_id && (
-                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                            Backup
+                        {/* Desktop: table */}
+                        <div className="hidden sm:block overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-medium text-slate-500">
+                                        <th className="py-3 px-5">Tanggal</th>
+                                        <th className="py-3 px-5">Status</th>
+                                        <th className="py-3 px-5 text-right">Organik</th>
+                                        <th className="py-3 px-5 text-right">Anorganik</th>
+                                        <th className="py-3 px-5 text-right">Residu</th>
+                                        <th className="py-3 px-5">Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 text-xs">
+                                    {pickups.data.map((pickup) => {
+                                        const done = pickup.status === 'completed';
+                                        const w = (v: number | null) =>
+                                            done ? `${Number(v || 0)} kg` : <span className="text-slate-300">–</span>;
+                                        return (
+                                            <tr key={pickup.id} className="hover:bg-slate-50/50 transition-colors">
+                                                <td className="py-3 px-5 font-medium text-slate-800">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span>{formatDateIndo(pickup.pickup_date)}</span>
+                                                        {pickup.pickup_point && (
+                                                            <span className="px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-paper text-ink border border-slate-200">
+                                                                {pickup.pickup_point.name}
+                                                            </span>
+                                                        )}
+                                                        {pickup.parent_pickup_id && (
+                                                            <span className="px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                                Backup
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td className="py-3 px-5"><StatusBadge status={pickup.status} /></td>
+                                                <td className="py-3 px-5 text-right font-jakarta tabular-nums text-slate-700">{w(pickup.organic_weight)}</td>
+                                                <td className="py-3 px-5 text-right font-jakarta tabular-nums text-slate-700">{w(pickup.anorganic_weight)}</td>
+                                                <td className="py-3 px-5 text-right font-jakarta tabular-nums text-slate-700">{w(pickup.residue_weight)}</td>
+                                                <td className="py-3 px-5 text-slate-500">
+                                                    {done ? (
+                                                        <span className="flex flex-wrap items-center gap-1.5">
+                                                            {pickup.trash_bag_count ? (
+                                                                <span className="font-jakarta tabular-nums">{pickup.trash_bag_count} trashbag</span>
+                                                            ) : (
+                                                                <span>Selesai</span>
+                                                            )}
+                                                            {pickup.has_remaining_trash && (
+                                                                <span className="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-md font-medium">
+                                                                    Ada sisa, backup dijadwalkan
+                                                                </span>
+                                                            )}
                                                         </span>
+                                                    ) : (
+                                                        <span className={pickup.status === 'failed' ? 'text-rose-600' : ''}>{agendaNote(pickup)}</span>
                                                     )}
-                                                </div>
-                                            </td>
-                                            <td className="py-3.5 px-5">
-                                                {isCompleted ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                        <Check className="w-3 h-3 text-emerald-600" /> Selesai
-                                                    </span>
-                                                ) : isOnTheWay ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
-                                                        <Truck className="w-3 h-3 text-amber-600" /> Menuju Lokasi
-                                                    </span>
-                                                ) : isFailed ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                        Batal / Gagal
-                                                    </span>
-                                                ) : pickup.status === 'missed' ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                        Tidak Terambil
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                                                        <Clock className="w-3 h-3 text-slate-400" /> Terjadwal
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="py-3.5 px-5 text-center font-mono font-semibold">
-                                                {isCompleted ? (
-                                                    <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-100">
-                                                        {pickup.organic_weight} kg
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-slate-300">-</span>
-                                                )}
-                                            </td>
-                                            <td className="py-3.5 px-5 text-center font-mono font-semibold">
-                                                {isCompleted ? (
-                                                    <span className="text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-100">
-                                                        {pickup.anorganic_weight} kg
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-slate-300">-</span>
-                                                )}
-                                            </td>
-                                            <td className="py-3.5 px-5 text-center font-mono font-semibold">
-                                                {isCompleted ? (
-                                                    <span className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                                                        {pickup.residue_weight} kg
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-slate-300">-</span>
-                                                )}
-                                            </td>
-                                            <td className="py-3.5 px-5 text-slate-500">
-                                                {isFailed && pickup.cancellation_reason ? (
-                                                    <span className="text-rose-600 font-medium">
-                                                        {pickup.cancellation_reason}
-                                                    </span>
-                                                ) : isCompleted ? (
-                                                    <span className="text-emerald-700 font-medium flex flex-wrap items-center gap-1.5">
-                                                        <span>Selesai</span>
-                                                        {pickup.trash_bag_count && Number(pickup.trash_bag_count) > 0 && (
-                                                            <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-bold">
-                                                                {pickup.trash_bag_count} TB
-                                                            </span>
-                                                        )}
-                                                        {pickup.has_remaining_trash && (
-                                                            <span className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-bold">
-                                                                Ada sisa (backup dijadwalkan)
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-slate-400">
-                                                        {pickup.parent_pickup_id && pickup.remaining_trash_note
-                                                            ? `Backup: ${pickup.remaining_trash_note}`
-                                                            : 'Menunggu jadwal'}
-                                                    </span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
                 )}
-            </div>
-
+            </section>
 
             {/* PAGINATION */}
             {pickups.last_page > 1 && (
-                <div className="flex items-center justify-between mt-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                <div className="flex items-center justify-between mt-4 bg-white p-4 rounded-lg border border-slate-200/80 shadow-2xs">
                     <span className="text-xs text-slate-500 font-medium">
                         Halaman <strong>{pickups.current_page}</strong> dari <strong>{pickups.last_page}</strong>
                     </span>
@@ -382,7 +336,7 @@ export default function Schedule({ company, pickups }: Props) {
                                 return (
                                     <span
                                         key={i}
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold text-slate-300 cursor-not-allowed"
+                                        className="w-8 h-8 rounded-md flex items-center justify-center text-xs font-semibold text-slate-300 cursor-not-allowed"
                                     >
                                         {content}
                                     </span>
@@ -393,9 +347,9 @@ export default function Schedule({ company, pickups }: Props) {
                                 <Link
                                     key={i}
                                     href={link.url}
-                                    className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all ${
+                                    className={`w-8 h-8 rounded-md flex items-center justify-center text-xs font-medium transition-colors ${
                                         link.active
-                                            ? 'bg-emerald-600 text-white shadow-xs'
+                                            ? 'bg-green-deep text-white'
                                             : 'text-slate-600 hover:bg-slate-100'
                                     }`}
                                 >
@@ -410,3 +364,29 @@ export default function Schedule({ company, pickups }: Props) {
     );
 }
 
+
+function agendaNote(p: Pickup): string {
+    if (p.status === 'failed' && p.cancellation_reason) return p.cancellation_reason;
+    if (p.parent_pickup_id && p.remaining_trash_note) return `Backup: ${p.remaining_trash_note}`;
+    if (p.status === 'on_the_way') return 'Armada sedang menuju lokasi';
+    return 'Menunggu jadwal';
+}
+
+const STATUS: Record<Pickup['status'], { label: string; cls: string }> = {
+    completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    on_the_way: { label: 'Menuju lokasi', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+    failed: { label: 'Batal', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+    missed: { label: 'Tidak terambil', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+    scheduled: { label: 'Terjadwal', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+};
+
+function StatusBadge({ status }: { status: Pickup['status'] }) {
+    const s = STATUS[status] ?? STATUS.scheduled;
+    return (
+        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${s.cls}`}>
+            {status === 'on_the_way' && <Truck className="w-3 h-3" aria-hidden />}
+            {status === 'completed' && <Check className="w-3 h-3" aria-hidden />}
+            {s.label}
+        </span>
+    );
+}

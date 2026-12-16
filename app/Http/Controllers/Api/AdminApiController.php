@@ -135,7 +135,7 @@ class AdminApiController extends Controller
                 'attendances' => fn ($q) => $q->whereDate('date', $today)->latest('id'),
                 'pickups' => fn ($q) => $q->whereDate('pickup_date', $today)
                     ->whereIn('status', ['on_the_way', 'scheduled'])
-                    ->with('company:id,company_name,address'),
+                    ->with(['company:id,company_name,address', 'pickupPoint:id,name,address']),
             ])
             ->orderBy('name')
             ->get()
@@ -150,8 +150,8 @@ class AdminApiController extends Controller
                     'name'                 => $u->name,
                     'phone'                => '',
                     'status'               => $task?->status === 'on_the_way' ? 'on_the_way' : ($working ? 'standby' : 'offline'),
-                    'current_task_company' => $task?->company?->company_name,
-                    'current_task_address' => $task?->company?->address,
+                    'current_task_company' => $task?->destination()['name'],
+                    'current_task_address' => $task?->destination()['address'],
                     'vehicle_name'         => $u->vehicle?->name,
                     'vehicle_plate'        => $u->vehicle?->license_plate,
                     'lat'                  => $u->current_lat ?? $att?->clock_in_lat,

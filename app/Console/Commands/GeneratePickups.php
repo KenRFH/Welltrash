@@ -50,13 +50,16 @@ class GeneratePickups extends Command
             $schedule = $company->pickup_schedule ?? [];
             if (empty($schedule)) continue;
 
-            // Fetch all existing pickup dates within the range in a single query
-            $existingDates = \App\Models\Pickup::where('company_id', $company->id)
+            // One pickup per active point per day; a partner without points gets one pickup (point = null).
+            $pointIds = $company->pickupPoints()->where('is_active', true)->pluck('id')->all() ?: [null];
+
+            // Existing date|point keys in range, in a single query (backups are extra trips, not the daily slot)
+            $existing = \App\Models\Pickup::where('company_id', $company->id)
+                ->whereNull('parent_pickup_id')
                 ->whereBetween('pickup_date', [$startDate->toDateString(), $endDate->toDateString()])
-                ->pluck('pickup_date')
-                ->map(fn($d) => \Carbon\Carbon::parse($d)->toDateString())
-                ->flip()
-                ->toArray();
+                ->get(['pickup_date', 'pickup_point_id'])
+                ->mapWithKeys(fn ($p) => [\Carbon\Carbon::parse($p->pickup_date)->toDateString() . '|' . $p->pickup_point_id => true])
+                ->all();
 
             $newPickups = [];
 
@@ -66,16 +69,21 @@ class GeneratePickups extends Command
                 $dayIndo = $englishToIndo[$date->englishDayOfWeek] ?? null;
                 $dateStr = $date->toDateString();
 
-                // If this day matches their schedule and does not exist yet
-                if ($dayIndo && in_array($dayIndo, $schedule) && !isset($existingDates[$dateStr])) {
+                if (!$dayIndo || !in_array($dayIndo, $schedule)) continue;
+
+                foreach ($pointIds as $pointId) {
+                    $key = $dateStr . '|' . $pointId;
+                    if (isset($existing[$key])) continue;
+
                     $newPickups[] = [
                         'company_id' => $company->id,
+                        'pickup_point_id' => $pointId,
                         'pickup_date' => $dateStr,
                         'status' => 'scheduled',
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
-                    $existingDates[$dateStr] = true;
+                    $existing[$key] = true;
                     $pickupsCreated++;
                 }
             }

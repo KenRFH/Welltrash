@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import CompanyLayout from '@/Layouts/CompanyLayout';
+import LottieAnim from '@/Components/LottieAnim';
 import {
     Camera,
     Video,
     Calendar,
     FileText,
-    Sparkles,
     CheckCircle2,
     X,
     ChevronLeft,
@@ -64,57 +64,52 @@ export default function Activities({ auth, company, activities, plan }: Props) {
             userName={auth.user?.name}
         >
             {/* 1. FACILITY & CIRCULAR DOWNSTREAM INFOGRAPHIC */}
-            <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-slate-950 text-white rounded-2xl p-6 sm:p-7 border border-emerald-950 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="bg-white rounded-lg p-4 sm:p-5 border border-slate-200">
                 <div className="relative z-10">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-5 border-b border-white/10">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-5 border-b border-slate-100">
                         <div>
-                            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-2">
-                                <Sparkles className="w-3 h-3 text-emerald-400" />
-                                <span>WellTrash Farm Hub &bull; Jember MRF</span>
-                            </div>
-                            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
-                                Alur Hilir Pemanfaatan Sampah Mitra
+                            <h2 className="text-base sm:text-lg font-semibold text-ink">
+                                Ke mana sampah Anda diproses
                             </h2>
-                            <p className="text-xs text-slate-300 mt-1 max-w-2xl">
-                                Setiap kilogram material yang dijemput dari bisnis Anda diproses transparan melalui 3 siklus ekonomi sirkuler.
+                            <p className="text-sm text-slate-500 mt-1 max-w-2xl">
+                                Material yang dijemput dari bisnis Anda diproses di WellTrash Farm, Baratan Wetan, Jember
                             </p>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1.5 rounded-xl">
-                                {activities.total} Dokumentasi Tersimpan
+                            <span className="text-sm text-slate-600">
+                                <span className="font-jakarta tabular-nums text-ink">{activities.total}</span> dokumentasi
                             </span>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                        <div className="bg-white/5 backdrop-blur-xs rounded-xl p-3.5 border border-white/10">
-                            <div className="flex items-center gap-2 mb-1.5 text-amber-300 font-bold">
+                        <div className="bg-paper rounded-md p-4 border border-slate-200">
+                            <div className="flex items-center gap-2 mb-1.5 text-ink font-medium">
                                 <Leaf className="w-4 h-4" />
-                                <span>1. Biokonversi Maggot BSF</span>
+                                <span>Biokonversi maggot BSF</span>
                             </div>
-                            <p className="text-[11px] text-slate-300 leading-relaxed">
+                            <p className="text-sm text-slate-600 leading-relaxed">
                                 Sampah organik dicacah higienis sebagai pakan larva Black Soldier Fly penghasil protein tinggi.
                             </p>
                         </div>
 
-                        <div className="bg-white/5 backdrop-blur-xs rounded-xl p-3.5 border border-white/10">
-                            <div className="flex items-center gap-2 mb-1.5 text-teal-300 font-bold">
+                        <div className="bg-paper rounded-md p-4 border border-slate-200">
+                            <div className="flex items-center gap-2 mb-1.5 text-ink font-medium">
                                 <Recycle className="w-4 h-4" />
-                                <span>2. Pemilahan Sirkuler</span>
+                                <span>Pemilahan anorganik</span>
                             </div>
-                            <p className="text-[11px] text-slate-300 leading-relaxed">
+                            <p className="text-sm text-slate-600 leading-relaxed">
                                 Anorganik bernilai (kardus, plastik, logam) disortir per kategori dan disalurkan ke industri daur ulang.
                             </p>
                         </div>
 
-                        <div className="bg-white/5 backdrop-blur-xs rounded-xl p-3.5 border border-white/10">
-                            <div className="flex items-center gap-2 mb-1.5 text-emerald-300 font-bold">
+                        <div className="bg-paper rounded-md p-4 border border-slate-200">
+                            <div className="flex items-center gap-2 mb-1.5 text-ink font-medium">
                                 <Sprout className="w-4 h-4" />
-                                <span>3. Pupuk Kasgot Alami</span>
+                                <span>Pupuk kasgot</span>
                             </div>
-                            <p className="text-[11px] text-slate-300 leading-relaxed">
+                            <p className="text-sm text-slate-600 leading-relaxed">
                                 Residu feses maggot (kasgot) diolah menjadi pupuk hayati kaya nutrisi bagi pertanian regeneratif.
                             </p>
                         </div>
@@ -123,23 +118,21 @@ export default function Activities({ auth, company, activities, plan }: Props) {
             </div>
 
             {/* 2. ACTIVITY LOG FEED */}
-            <div className="space-y-4 mt-6">
+            <div className="space-y-4 mt-4">
                 <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">
+                    <h3 className="text-sm font-semibold text-slate-900 tracking-tight">
                         Log Dokumentasi Kegiatan
                     </h3>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-500">
                         Foto & Video Verifikasi Lapangan
                     </span>
                 </div>
 
                 {activities.data.length === 0 ? (
-                    <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/80 shadow-2xs">
-                        <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
-                            <Camera className="w-6 h-6" />
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-700">Belum Ada Dokumentasi Kegiatan</h4>
-                        <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                    <div className="bg-white rounded-lg p-12 text-center border border-slate-200/80 shadow-2xs">
+                        <LottieAnim name="empty-state" className="w-32 h-32 mx-auto" />
+                        <h4 className="text-sm font-medium text-slate-700">Belum ada dokumentasi kegiatan</h4>
+                        <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                             Dokumentasi pemilahan dan biokonversi dari batch sampah perusahaan Anda akan diunggah berkala oleh tim operasional.
                         </p>
                     </div>
@@ -151,7 +144,7 @@ export default function Activities({ auth, company, activities, plan }: Props) {
                             return (
                                 <div
                                     key={act.id}
-                                    className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between hover:shadow-xs transition-shadow"
+                                    className="bg-white rounded-lg border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between hover:shadow-xs transition-shadow"
                                 >
                                     <div>
                                         {act.media_path ? (
@@ -167,34 +160,34 @@ export default function Activities({ auth, company, activities, plan }: Props) {
                                                         <img
                                                             src={`/storage/${act.media_path}`}
                                                             alt="Dokumentasi"
-                                                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                            className="w-full h-full object-cover transition-transform duration-300"
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={() => setSelectedMedia(`/storage/${act.media_path}`)}
                                                             className="absolute inset-0 bg-slate-950/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
                                                         >
-                                                            <span className="px-3 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur-xs text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                                                            <span className="px-3 py-1.5 rounded-md bg-slate-900/80 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm">
                                                                 <Camera className="w-3.5 h-3.5" />
                                                                 Perbesar
                                                             </span>
                                                         </button>
                                                     </>
                                                 )}
-                                                <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-xs flex items-center gap-1">
+                                                <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-900/80 text-white flex items-center gap-1">
                                                     {isVideo ? <Video className="w-3 h-3 text-emerald-400" /> : <Camera className="w-3 h-3 text-emerald-400" />}
                                                     <span>{isVideo ? 'Video' : 'Foto'}</span>
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div className="aspect-video bg-slate-50 flex flex-col items-center justify-center text-slate-400 border-b border-slate-100">
+                                            <div className="aspect-video bg-slate-50 flex flex-col items-center justify-center text-slate-500 border-b border-slate-100">
                                                 <Camera className="w-8 h-8 stroke-1 mb-1" />
                                                 <span className="text-[11px]">Tanpa lampiran media</span>
                                             </div>
                                         )}
 
                                         <div className="p-4 sm:p-5">
-                                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 mb-2">
+                                            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-2">
                                                 <Calendar className="w-3.5 h-3.5 text-emerald-600" />
                                                 <span>{formatDateIndo(act.activity_date)}</span>
                                             </div>
@@ -205,7 +198,7 @@ export default function Activities({ auth, company, activities, plan }: Props) {
                                         </div>
                                     </div>
 
-                                    <div className="px-4 py-3 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                                    <div className="px-4 py-3 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                                         <span>Status: Terverifikasi Batch</span>
                                         <span className="font-semibold text-emerald-700">WellTrash Jember</span>
                                     </div>
@@ -218,7 +211,7 @@ export default function Activities({ auth, company, activities, plan }: Props) {
 
             {/* 3. PAGINATION */}
             {activities.last_page > 1 && (
-                <div className="flex items-center justify-between mt-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                <div className="flex items-center justify-between mt-4 bg-white p-4 rounded-lg border border-slate-200/80 shadow-2xs">
                     <span className="text-xs text-slate-500 font-medium">
                         Halaman <strong>{activities.current_page}</strong> dari <strong>{activities.last_page}</strong>
                     </span>
@@ -232,7 +225,7 @@ export default function Activities({ auth, company, activities, plan }: Props) {
                                 return (
                                     <span
                                         key={i}
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold text-slate-300 cursor-not-allowed"
+                                        className="w-8 h-8 rounded-md flex items-center justify-center text-xs font-semibold text-slate-300 cursor-not-allowed"
                                     >
                                         {content}
                                     </span>
@@ -243,9 +236,9 @@ export default function Activities({ auth, company, activities, plan }: Props) {
                                 <Link
                                     key={i}
                                     href={link.url}
-                                    className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all ${
+                                    className={`w-8 h-8 rounded-md flex items-center justify-center text-xs font-medium transition-colors ${
                                         link.active
-                                            ? 'bg-emerald-600 text-white shadow-xs'
+                                            ? 'bg-green-deep text-white'
                                             : 'text-slate-600 hover:bg-slate-100'
                                     }`}
                                 >
@@ -260,20 +253,20 @@ export default function Activities({ auth, company, activities, plan }: Props) {
             {/* LIGHTBOX MODAL */}
             {selectedMedia && (
                 <div
-                    className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+                    className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4"
                     onClick={() => setSelectedMedia(null)}
                 >
                     <div
-                        className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200"
+                        className="bg-white rounded-lg max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-                            <h4 className="text-xs font-bold text-slate-900">
+                            <h4 className="text-xs font-medium text-slate-900">
                                 Foto Dokumentasi Pemanfaatan Sampah
                             </h4>
                             <button
                                 onClick={() => setSelectedMedia(null)}
-                                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                                className="p-1 rounded-md text-slate-500 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -282,7 +275,7 @@ export default function Activities({ auth, company, activities, plan }: Props) {
                             <img
                                 src={selectedMedia}
                                 alt="Dokumentasi Full"
-                                className="max-h-full max-w-full object-contain rounded-lg"
+                                className="max-h-full max-w-full object-contain rounded-md"
                             />
                         </div>
                         <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
@@ -291,7 +284,7 @@ export default function Activities({ auth, company, activities, plan }: Props) {
                                 href={selectedMedia}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="font-bold text-emerald-700 hover:underline"
+                                className="font-medium text-emerald-700 hover:underline"
                             >
                                 Buka Tab Baru
                             </a>

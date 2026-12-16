@@ -43,7 +43,12 @@
 
     <table class="grid">
         <tr><td class="k">Mitra</td><td><strong>{{ $c->company_name }}</strong></td></tr>
+        @if ($p->pickupPoint)
+        <tr><td class="k">Titik penjemputan</td><td><strong>{{ $p->pickupPoint->name }}</strong></td></tr>
+        <tr><td class="k">Alamat</td><td>{{ $p->pickupPoint->address ?: ($c->address ?: '—') }}</td></tr>
+        @else
         <tr><td class="k">Alamat</td><td>{{ $c->address ?: '—' }}</td></tr>
+        @endif
         <tr><td class="k">Tanggal penjemputan</td><td>{{ $dateLabel }}</td></tr>
         <tr><td class="k">Diselesaikan</td><td>{{ $p->updated_at?->timezone(config('app.timezone'))->format('d/m/Y H.i') }} WIB</td></tr>
         <tr><td class="k">Petugas CleanUP</td><td>{{ $p->cleanup?->name ?: '—' }}</td></tr>

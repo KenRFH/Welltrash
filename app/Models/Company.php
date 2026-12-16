@@ -47,6 +47,7 @@ class Company extends Model
         'user_id',
         'pic_name',
         'company_name',
+        'logo_path',
         'legal_name',
         'representative_name',
         'representative_title',
@@ -84,7 +85,7 @@ class Company extends Model
     public function wasteReportPdf(?string $month = null)
     {
         $pickups = $this->pickups()
-            ->with('cleanup')
+            ->with(['cleanup', 'pickupPoint:id,name'])
             ->where(fn ($q) => $q->whereDate('pickup_date', '<', Carbon::today()->toDateString())
                 ->orWhereIn('status', ['completed', 'failed']))
             ->when($month, fn ($q) => $q->whereBetween('pickup_date', [
@@ -110,6 +111,26 @@ class Company extends Model
     public function pickups()
     {
         return $this->hasMany(Pickup::class);
+    }
+
+    /**
+     * Drop upcoming not-started regular pickups and rebuild them from the schedule and active pickup points
+     * (backup trips are kept). Used after a schedule or pickup-point change.
+     */
+    public function regenerateUpcomingPickups(): void
+    {
+        $this->pickups()
+            ->whereDate('pickup_date', '>=', Carbon::today()->toDateString())
+            ->where('status', 'scheduled')
+            ->whereNull('parent_pickup_id')
+            ->delete();
+
+        \Illuminate\Support\Facades\Artisan::call('pickups:generate', ['--company' => $this->id]);
+    }
+
+    public function pickupPoints()
+    {
+        return $this->hasMany(PickupPoint::class)->orderBy('id');
     }
 
     public function activities()
