@@ -469,6 +469,23 @@ class LiveGpsTrackingTest extends TestCase
         $this->actingAs($admin)->getJson(route('admin.cleanups.liveLocations', ['date' => 'besok']))->assertStatus(422);
     }
 
+    public function test_pickups_list_puts_otw_first_then_latest_handled_with_earliest_at_bottom(): void
+    {
+        $admin = User::factory()->create(['role' => 'director']);
+        $company = $this->makeCompany();
+        $day = '2026-12-03';
+        $at = fn (string $status, string $time) => tap(Pickup::create(['company_id' => $company->id, 'pickup_date' => $day, 'status' => $status]),
+            fn ($p) => Pickup::whereKey($p->id)->update(['updated_at' => "$day $time"]))->id;
+        $sched  = $at('scheduled', '06:00');
+        $early  = $at('completed', '08:00');
+        $failed = $at('failed', '09:30');
+        $otw    = $at('on_the_way', '07:00');
+        $late   = $at('completed', '11:00');
+
+        $ids = collect($this->actingAs($admin)->getJson(route('admin.cleanups.liveLocations', ['date' => $day]))->json('pickups'))->pluck('id')->all();
+        $this->assertSame([$otw, $late, $failed, $early, $sched], $ids);
+    }
+
     public function test_companies_geocode_artisan_command(): void
     {
         Http::fake([

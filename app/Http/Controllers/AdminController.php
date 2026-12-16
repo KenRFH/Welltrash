@@ -416,11 +416,16 @@ class AdminController extends Controller
                 ];
             });
 
-        $order = ['on_the_way' => 0, 'scheduled' => 1, 'completed' => 2, 'failed' => 3, 'missed' => 4];
+        // OTW on top, then handled pickups newest first (earliest at the bottom), then not-yet-handled ones
+        $order = ['on_the_way' => 0, 'completed' => 1, 'failed' => 1, 'scheduled' => 2, 'missed' => 3];
         $pickups = Pickup::whereDate('pickup_date', $date)
             ->with(['company:id,company_name,address,latitude,longitude', 'pickupPoint:id,name,address,latitude,longitude', 'cleanup:id,name,vehicle_id', 'cleanup.vehicle:id,license_plate', 'vehicle:id,license_plate', 'crew:id,name'])
             ->get()
-            ->sortBy(fn ($p) => [$order[$p->status] ?? 9, $p->company?->company_name])
+            ->sortBy(fn ($p) => [
+                $order[$p->status] ?? 9,
+                in_array($p->status, ['scheduled', 'missed'], true) ? 0 : -($p->updated_at?->timestamp ?? 0),
+                $p->destination()['name'],
+            ])
             ->values()
             ->map(fn ($p) => [
                 'id'            => $p->id,
