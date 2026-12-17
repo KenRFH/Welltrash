@@ -26,6 +26,7 @@ interface LeaveRecord {
     id: number;
     date: string;
     type: 'izin' | 'sakit';
+    label: string;
     reason: string;
     status: 'pending' | 'approved' | 'rejected';
     admin_note: string | null;
@@ -56,6 +57,7 @@ interface Props {
     leaveRequests: LeaveRecord[];
     overtimeRequests: OvertimeRecord[];
     todayApprovedOvertime: boolean;
+    izinCategories: Record<string, string>;
     selectedMonth: string;
     summary: Summary;
     auth: { user: { name: string; email: string } };
@@ -84,6 +86,7 @@ export default function CleanUPAttendance({
     leaveRequests,
     overtimeRequests,
     todayApprovedOvertime,
+    izinCategories,
     selectedMonth,
     summary,
     auth,
@@ -97,6 +100,7 @@ export default function CleanUPAttendance({
     const { data, setData, post, processing, errors, reset } = useForm({
         date: new Date().toLocaleDateString('en-CA'),
         type: 'izin' as 'izin' | 'sakit',
+        category: '',
         reason: '',
         proof_image: null as File | null,
     });
@@ -454,12 +458,30 @@ export default function CleanUPAttendance({
                                                 {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type}</p>}
                                             </div>
                                         </div>
+                                        {data.type === 'izin' && (
+                                            <div>
+                                                <label htmlFor="izin-category" className="block text-sm font-bold text-gray-700 mb-1.5">Jenis Izin</label>
+                                                <select
+                                                    id="izin-category"
+                                                    required
+                                                    value={data.category}
+                                                    onChange={e => setData('category', e.target.value)}
+                                                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-amber-100 focus:border-amber-400 transition-all"
+                                                >
+                                                    <option value="" disabled>Pilih jenis izin</option>
+                                                    {Object.entries(izinCategories).map(([key, label]) => (
+                                                        <option key={key} value={key}>Izin {label}</option>
+                                                    ))}
+                                                </select>
+                                                {errors.category && <p className="text-red-500 text-xs mt-1">{errors.category}</p>}
+                                            </div>
+                                        )}
                                         <div>
                                             <label className="block text-sm font-bold text-gray-700 mb-1.5">Keterangan</label>
                                             <textarea
                                                 value={data.reason}
                                                 onChange={e => setData('reason', e.target.value)}
-                                                placeholder={data.type === 'izin' ? 'Cth: Keperluan keluarga, ada acara adat...' : 'Cth: Demam, flu, sakit perut...'}
+                                                placeholder={data.type === 'izin' ? (data.category === 'lainnya' ? 'Tulis jenis izin dan alasannya...' : 'Cth: ada acara adat keluarga...') : 'Cth: Demam, flu, sakit perut...'}
                                                 rows={3}
                                                 className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm resize-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400 transition-all"
                                             />
@@ -523,7 +545,7 @@ export default function CleanUPAttendance({
                                                         </div>
                                                         <div>
                                                             <p className="text-sm font-bold text-gray-900">
-                                                                {leave.type === 'izin' ? 'Izin' : 'Sakit'} — {formatDate(leave.date)}
+                                                                {leave.label} — {formatDate(leave.date)}
                                                             </p>
                                                             <p className="text-xs text-gray-500 mt-0.5">{leave.reason}</p>
                                                         </div>
@@ -676,7 +698,7 @@ export default function CleanUPAttendance({
                                                     <div className="flex items-center gap-3">
                                                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-[10px] font-black flex-shrink-0 ${
                                                             ot.status === 'approved' ? 'bg-green-100 text-green-700'
-                                                            : ot.status === 'rejected' ? 'bg-red-100 text-red-700'
+                                                            : ot.status === 'rejected' ? 'bg-slate-100 text-slate-600'
                                                             : 'bg-indigo-100 text-indigo-700'
                                                         }`}>
                                                             {ot.status === 'approved' ? <Check className="w-4 h-4" /> : ot.status === 'rejected' ? <X className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
@@ -696,7 +718,7 @@ export default function CleanUPAttendance({
                                                             <span className="text-[11px] font-bold text-green-700 bg-green-100 border border-green-200 px-2.5 py-1 rounded-full">Disetujui</span>
                                                         )}
                                                         {ot.status === 'rejected' && (
-                                                            <span className="text-[11px] font-bold text-red-700 bg-red-100 border border-red-200 px-2.5 py-1 rounded-full">Ditolak</span>
+                                                            <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full">Jam Normal</span>
                                                         )}
                                                     </div>
                                                 </div>

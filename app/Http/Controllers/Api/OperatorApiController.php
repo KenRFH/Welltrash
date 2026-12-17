@@ -1003,12 +1003,7 @@ class OperatorApiController extends Controller
      */
     public function storeLeaveRequest(Request $request): JsonResponse
     {
-        $request->validate([
-            'date'        => 'required|date',
-            'type'        => 'required|in:izin,sakit',
-            'reason'      => 'required|string|max:1000',
-            'proof_image' => 'nullable|image|max:5120',
-        ]);
+        $request->validate(LeaveRequest::rules());
 
         $user = $request->user();
         $date = Carbon::parse($request->date)->toDateString();
@@ -1044,6 +1039,7 @@ class OperatorApiController extends Controller
 
         $leave = LeaveRequest::submit($user->id, $date, [
             'type'        => $request->type,
+            'category'    => $request->type === 'izin' ? $request->category : null,
             'reason'      => $request->reason,
             'proof_image' => $proofImagePath,
         ]);

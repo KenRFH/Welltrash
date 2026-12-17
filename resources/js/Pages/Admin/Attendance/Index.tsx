@@ -65,6 +65,8 @@ interface LeaveRequest {
     user_id: number;
     date: string;
     type: 'izin' | 'sakit';
+    category: string | null;
+    label: string;
     reason: string;
     status: 'pending' | 'approved' | 'rejected';
     admin_note: string | null;
@@ -93,12 +95,12 @@ interface OvertimeRequest {
 }
 
 /** "Disetujui oleh Nama · 16 Nov 2026 10.05": who decided, now that several admin tiers can approve. */
-function ReviewedBy({ item }: { item: { status: string; reviewer: { name: string } | null; reviewed_at: string | null } }) {
+function ReviewedBy({ item, rejectedLabel = 'Ditolak' }: { item: { status: string; reviewer: { name: string } | null; reviewed_at: string | null }; rejectedLabel?: string }) {
     if (item.status === 'pending' || !item.reviewer) return null;
     const when = item.reviewed_at ? new Date(item.reviewed_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : null;
     return (
         <p className="text-[11px] text-slate-500">
-            {item.status === 'approved' ? 'Disetujui' : 'Ditolak'} oleh <span className="font-semibold text-slate-700">{item.reviewer.name}</span>
+            {item.status === 'approved' ? 'Disetujui' : rejectedLabel} oleh <span className="font-semibold text-slate-700">{item.reviewer.name}</span>
             {when && <> &middot; {when}</>}
         </p>
     );
@@ -117,6 +119,7 @@ interface Props {
     leaveRequests: LeaveRequest[];
     overtimeRequests: OvertimeRequest[];
     canReviewOvertime: boolean; // lembur is approved by Manager and above, not coordinators
+    izinCategories: Record<string, string>;
     selectedCleanupId: number | null;
     selectedDate: string;
     dailyRate: number;
@@ -148,13 +151,15 @@ export default function AttendanceIndex({
     leaveRequests,
     overtimeRequests,
     canReviewOvertime,
+    izinCategories,
     selectedCleanupId,
     selectedDate,
     dailyRate,
     minWorkHours,
     flash,
 }: Props) {
-    const [activeTab, setActiveTab] = useState<'absensi' | 'lembur' | 'izin' | 'permohonan-lembur'>('absensi');
+    const [activeTab, setActiveTab] = useState<'absensi' | 'lembur' | 'izin' | 'sakit' | 'permohonan-lembur'>('absensi');
+    const [izinCategory, setIzinCategory] = useState<string>('all');
     const [reviewingId, setReviewingId] = useState<number | null>(null);
     const [reviewingOvertimeId, setReviewingOvertimeId] = useState<number | null>(null);
 
@@ -219,6 +224,14 @@ export default function AttendanceIndex({
     // Infographics & Analytics
     const pendingOvertimeCount = overtimeRequests.filter(o => o.status === 'pending').length;
     const pendingLeaveCount = leaveRequests.filter(l => l.status === 'pending').length;
+    const izinRequests = leaveRequests.filter(l => l.type === 'izin');
+    const sakitRequests = leaveRequests.filter(l => l.type === 'sakit');
+    const pendingIzinCount = izinRequests.filter(l => l.status === 'pending').length;
+    const pendingSakitCount = sakitRequests.filter(l => l.status === 'pending').length;
+    // Izin from APKs before categories existed have none; they only show under "Semua".
+    const shownLeaves = activeTab === 'sakit'
+        ? sakitRequests
+        : izinRequests.filter(l => izinCategory === 'all' || l.category === izinCategory);
 
     const totalPresent = attendances.total;
     const qualifiedCount = useMemo(() => {
@@ -257,7 +270,7 @@ export default function AttendanceIndex({
                     <StatCard index={2} tone="info" icon={Layers} label="Akumulasi lembur" value={totalOvertimeHours} unit="jam"
                         note={<span>Total {overtimes.total} sesi lembur</span>} />
                     <StatCard index={3} tone="warn" icon={AlertCircle} label="Perlu tindakan" value={pendingLeaveCount + pendingOvertimeCount} unit="permohonan"
-                        note={pendingLeaveCount + pendingOvertimeCount > 0 ? <span className="font-semibold text-amber-700">{pendingLeaveCount} izin &bull; {pendingOvertimeCount} lembur</span> : <span>Semua permohonan diproses</span>} />
+                        note={pendingLeaveCount + pendingOvertimeCount > 0 ? <span className="font-semibold text-amber-700">{pendingIzinCount} izin &bull; {pendingSakitCount} sakit &bull; {pendingOvertimeCount} lembur</span> : <span>Semua permohonan diproses</span>} />
                 </div>
 
                 {/* 2. Minimalist Filter Bar */}
@@ -300,8 +313,9 @@ export default function AttendanceIndex({
                     {([
                         ['absensi', 'Rekap Kehadiran', attendances.total, 0],
                         ['lembur', 'Rekap Lembur', overtimes.total, 0],
-                        ['izin', 'Pengajuan Izin / Sakit', leaveRequests.length, pendingLeaveCount],
-                        ['permohonan-lembur', 'Permohonan Lembur', overtimeRequests.length, pendingOvertimeCount],
+                        ['izin', 'Pengajuan Izin', izinRequests.length, pendingIzinCount],
+                        ['sakit', 'Pengajuan Sakit', sakitRequests.length, pendingSakitCount],
+                        ['permohonan-lembur', 'Pengajuan Lembur', overtimeRequests.length, pendingOvertimeCount],
                     ] as const).filter(([key]) => key !== 'permohonan-lembur' || canReviewOvertime).map(([key, label, count, pending]) => (
                         <button key={key} type="button" onClick={() => setActiveTab(key)} aria-pressed={activeTab === key} className="adm-seg-item">
                             {label} <span className="adm-seg-count">{count}</span>
@@ -606,30 +620,42 @@ export default function AttendanceIndex({
                 )}
 
                 {/* Leave Requests Tab */}
-                {activeTab === 'izin' && (
+                {(activeTab === 'izin' || activeTab === 'sakit') && (
                     <div className="bg-white rounded-md border border-slate-200/80 shadow-2xs overflow-hidden">
-                        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div className="px-5 py-4 border-b border-slate-100 space-y-3">
                             <div>
-                                <h2 className="text-sm font-bold text-slate-900">Pengajuan Izin & Sakit CleanUP</h2>
+                                <h2 className="text-sm font-bold text-slate-900">{activeTab === 'izin' ? 'Pengajuan Izin' : 'Pengajuan Sakit'}</h2>
                                 <p className="text-xs text-slate-400 font-medium mt-0.5">
-                                    Total {leaveRequests.length} pengajuan tercatat
+                                    Total {shownLeaves.length} pengajuan tercatat
                                 </p>
                             </div>
+                            {activeTab === 'izin' && (
+                                <div className="adm-seg" role="group" aria-label="Jenis izin">
+                                    {[['all', 'Semua'] as const, ...Object.entries(izinCategories)].map(([key, label]) => {
+                                        const count = key === 'all' ? izinRequests.length : izinRequests.filter(l => l.category === key).length;
+                                        return (
+                                            <button key={key} type="button" onClick={() => setIzinCategory(key)} aria-pressed={izinCategory === key} className="adm-seg-item">
+                                                {label} <span className="adm-seg-count">{count}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </div>
 
-                        {leaveRequests.length === 0 ? (
+                        {shownLeaves.length === 0 ? (
                             <div className="p-16 text-center">
                                 <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center mx-auto mb-3 text-slate-400">
                                     <FileText className="w-6 h-6" />
                                 </div>
-                                <h4 className="text-sm font-bold text-slate-800">Tidak ada pengajuan izin atau sakit</h4>
+                                <h4 className="text-sm font-bold text-slate-800">Tidak ada pengajuan {activeTab === 'izin' ? 'izin' : 'sakit'}</h4>
                                 <p className="text-xs text-slate-400 font-medium mt-1">
-                                    Belum ada personel yang mengajukan surat izin atau keterangan sakit.
+                                    {activeTab === 'izin' ? 'Belum ada izin untuk jenis ini.' : 'Belum ada personel yang mengajukan keterangan sakit.'}
                                 </p>
                             </div>
                         ) : (
                             <div className="divide-y divide-slate-100">
-                                {leaveRequests.map((leave) => (
+                                {shownLeaves.map((leave) => (
                                     <div key={leave.id} className="p-5 hover:bg-slate-50/50 transition-colors">
                                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                                             <div className="flex items-start gap-3">
@@ -641,6 +667,8 @@ export default function AttendanceIndex({
                                                 <div className="space-y-1">
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <span className="font-bold text-slate-900 text-xs">{leave.user.name}</span>
+                                                        <span className="text-[11px] text-slate-400 font-medium">&bull;</span>
+                                                        <span className="text-[11px] font-semibold text-slate-700">{leave.label}</span>
                                                         <span className="text-[11px] text-slate-400 font-medium">&bull;</span>
                                                         <span className="text-[11px] text-slate-500 font-medium">{formatDate(leave.date)}</span>
                                                     </div>
@@ -775,7 +803,7 @@ export default function AttendanceIndex({
                                                     {ot.admin_note && (
                                                         <p className="text-[11px] text-slate-400 italic">Catatan Admin: {ot.admin_note}</p>
                                                     )}
-                                                    <ReviewedBy item={ot} />
+                                                    <ReviewedBy item={ot} rejectedLabel="Ditetapkan jam normal" />
                                                 </div>
                                             </div>
 
@@ -799,10 +827,10 @@ export default function AttendanceIndex({
                                                                         onClick={() => submitOvertimeReview(ot.id)}
                                                                         disabled={overtimeReviewProcessing}
                                                                         className={`flex-1 py-1.5 text-xs font-semibold text-white rounded-lg transition-colors ${
-                                                                            overtimeReviewData.status === 'approved' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                                                                            overtimeReviewData.status === 'approved' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-700 hover:bg-slate-800'
                                                                         }`}
                                                                     >
-                                                                        {overtimeReviewData.status === 'approved' ? 'Setujui' : 'Tolak'}
+                                                                        {overtimeReviewData.status === 'approved' ? 'Setujui Lembur' : 'Tetapkan Jam Normal'}
                                                                     </button>
                                                                     <button
                                                                         onClick={() => setReviewingOvertimeId(null)}
@@ -822,9 +850,10 @@ export default function AttendanceIndex({
                                                                 </button>
                                                                 <button
                                                                     onClick={() => openOvertimeReview(ot, 'rejected')}
-                                                                    className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-colors"
+                                                                    title="Tidak lembur: kru bekerja jam normal"
+                                                                    className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
                                                                 >
-                                                                    Tolak
+                                                                    Jam Normal
                                                                 </button>
                                                             </div>
                                                         )}
@@ -838,9 +867,9 @@ export default function AttendanceIndex({
                                                     </span>
                                                 )}
                                                 {ot.status === 'rejected' && (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                                        <XCircle className="w-3.5 h-3.5" />
-                                                        <span>Ditolak</span>
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                                        <Clock className="w-3.5 h-3.5" />
+                                                        <span>Jam Normal</span>
                                                     </span>
                                                 )}
                                             </div>

@@ -69,6 +69,7 @@ class AttendanceController extends Controller
             'leaveRequests'         => $leaveRequests,
             'overtimeRequests'      => $overtimeRequests,
             'todayApprovedOvertime' => $todayApprovedOvertime,
+            'izinCategories'        => LeaveRequest::IZIN_CATEGORIES,
             'selectedMonth'         => $selectedMonth,
             'summary' => [
                 'total_days'           => $attendances->count(),

@@ -196,7 +196,8 @@ class AdminApiController extends Controller
             ->map(fn ($l) => [
                 'id'             => $l->id,
                 'type'           => 'leave',
-                'title'          => $l->type === 'sakit' ? 'Pengajuan Sakit' : 'Pengajuan Izin',
+                'leave_type'     => $l->type, // izin | sakit: the app files them under separate chips
+                'title'          => 'Pengajuan ' . $l->label,
                 'applicant_name' => $l->user?->name ?? '-',
                 'date'           => $l->date?->toDateString(),
                 'reason'         => $l->reason,
