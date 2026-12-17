@@ -421,6 +421,35 @@ class OperatorApiTest extends TestCase
             && str_contains((string) $req['proof_url'], 'leave_requests/'));
     }
 
+    public function test_izin_category_is_saved_labelled_and_sent_to_hris(): void
+    {
+        config(['services.hris.url' => 'https://hris.test', 'services.hris.api_key' => 'test-key']);
+        \Illuminate\Support\Facades\Http::fake(['hris.test/*' => \Illuminate\Support\Facades\Http::response(['success' => true])]);
+
+        $operator = $this->createOperator(['employee_code' => 'WT-001']);
+        $auth = ['Authorization' => 'Bearer ' . $operator->createToken('t')->plainTextToken];
+        $date = Carbon::today()->toDateString();
+
+        $this->postJson('/api/operator/leave-request', ['date' => $date, 'type' => 'izin', 'category' => 'bogus', 'reason' => 'x'], $auth)
+            ->assertStatus(422)->assertJsonValidationErrors('category');
+        // Old APKs send no category: still accepted, shown as plain "Izin".
+        $this->postJson('/api/operator/leave-request', ['date' => Carbon::tomorrow()->toDateString(), 'type' => 'izin', 'reason' => 'x'], $auth)->assertCreated();
+        $this->postJson('/api/operator/leave-request', ['date' => $date, 'type' => 'izin', 'category' => 'duka', 'reason' => 'Kakek wafat'], $auth)->assertCreated();
+
+        $leave = \App\Models\LeaveRequest::whereDate('date', $date)->sole();
+        $this->assertSame('Izin Duka / Keluarga Meninggal', $leave->label);
+        $this->assertSame('Izin', \App\Models\LeaveRequest::whereDate('date', Carbon::tomorrow())->sole()->label);
+
+        $admin = $this->createOperator(['email' => 'admin@welltrash.test', 'role' => 'director']);
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/approvals')
+            ->assertJsonFragment(['title' => 'Pengajuan Izin Duka / Keluarga Meninggal', 'leave_type' => 'izin']);
+        $this->actingAs($admin)->patch(route('admin.attendance.leave.review', $leave), ['status' => 'approved'])->assertRedirect();
+
+        \Illuminate\Support\Facades\Http::assertSent(fn ($req) => $req->url() === 'https://hris.test/api/v1/internal/leave'
+            && $req['type'] === 'izin'
+            && $req['reason'] === '[Izin Duka / Keluarga Meninggal] Kakek wafat');
+    }
+
     public function test_every_role_sees_only_own_hris_attendance_and_salary(): void
     {
         config(['services.hris.url' => 'https://hris.test', 'services.hris.api_key' => 'test-key']);

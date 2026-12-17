@@ -98,6 +98,7 @@ class AttendanceController extends Controller
             'leaveRequests'     => $leaveRequests,
             'overtimeRequests'  => $overtimeRequests,
             'canReviewOvertime' => $canReviewOvertime,
+            'izinCategories'    => LeaveRequest::IZIN_CATEGORIES,
             'selectedCleanupId' => $selectedCleanupId ? (int) $selectedCleanupId : null,
             'selectedDate'      => $selectedDate,
             'dailyRate'         => DAILY_RATE,
@@ -137,7 +138,7 @@ class AttendanceController extends Controller
         \Illuminate\Support\defer(fn () => $hrisService->pushLeave($leaveRequest));
 
         $statusLabel = $request->status === 'approved' ? 'disetujui' : 'ditolak';
-        return back()->with('success', "Pengajuan izin {$leaveRequest->user->name} berhasil {$statusLabel}.");
+        return back()->with('success', "Pengajuan {$leaveRequest->label} {$leaveRequest->user->name} berhasil {$statusLabel}.");
     }
 
     /**
@@ -156,7 +157,8 @@ class AttendanceController extends Controller
             'admin_note' => $request->admin_note,
         ]);
 
-        $statusLabel = $request->status === 'approved' ? 'disetujui' : 'ditolak';
+        // Not approving overtime means the crew simply works normal hours, so it is not called "ditolak".
+        $statusLabel = $request->status === 'approved' ? 'disetujui' : 'ditetapkan jam normal';
         return back()->with('success', "Permohonan lembur {$overtimeRequest->user->name} berhasil {$statusLabel}.");
     }
 }

@@ -327,7 +327,8 @@ class HrisService
                 'date'          => $leave->date->toDateString(),
                 'type'          => $leave->type,
                 'status'        => $leave->status,
-                'reason'        => $leave->reason,
+                // HRIS has no jenis-izin field; it rides along in the note (HRIS caps reason at 1000).
+                'reason'        => Str::limit($leave->category ? "[{$leave->label}] {$leave->reason}" : $leave->reason, 1000, ''),
                 'proof_url'     => $leave->proof_image ? Storage::disk('public')->url($leave->proof_image) : null,
             ]);
 
