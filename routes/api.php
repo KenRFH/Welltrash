@@ -106,6 +106,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:' . implode(',', User:
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:' . implode(',', User::OPS_ROLES)])->group(function () {
     Route::get('/dashboard', [AdminApiController::class, 'dashboard'])->name('api.admin.dashboard');
     Route::get('/approvals', [AdminApiController::class, 'approvals'])->name('api.admin.approvals');
+    Route::get('/priorities', [\App\Http\Controllers\Admin\VehiclePriorityController::class, 'apiIndex'])->name('api.admin.priorities');
+    Route::put('/priorities', [\App\Http\Controllers\Admin\VehiclePriorityController::class, 'apiUpdate'])->name('api.admin.priorities.update');
     Route::post('/attendance/overtime/{overtimeRequest}/review', [AdminApiController::class, 'reviewOvertime'])->name('api.admin.overtime.review');
     Route::post('/attendance/leave/{leaveRequest}/review', [AdminApiController::class, 'reviewLeave'])->name('api.admin.leave.review');
     Route::post('/target', [AdminApiController::class, 'setMonthlyTarget'])->middleware('role:' . implode(',', User::ACCOUNT_ROLES))->name('api.admin.target');

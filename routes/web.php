@@ -246,6 +246,10 @@ Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admi
         Route::get('/attendance', [AdminAttendanceController::class, 'index'])->name('attendance.index');
         Route::patch('/attendance/leave/{leaveRequest}/review', [AdminAttendanceController::class, 'reviewLeave'])->name('attendance.leave.review');
         Route::patch('/attendance/overtime/{overtimeRequest}/review', [AdminAttendanceController::class, 'reviewOvertime'])->name('attendance.overtime.review');
+
+        // Plan Prioritas Mitra per kendaraan per tanggal
+        Route::get('/priorities', [\App\Http\Controllers\Admin\VehiclePriorityController::class, 'index'])->name('priorities.index');
+        Route::put('/priorities', [\App\Http\Controllers\Admin\VehiclePriorityController::class, 'update'])->name('priorities.update');
       });
 
     });

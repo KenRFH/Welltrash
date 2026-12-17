@@ -18,9 +18,10 @@ import {
     Globe,
     Recycle,
     ListChecks,
+    ListOrdered,
 } from 'lucide-react';
 
-export type AdminActiveTab = 'dashboard' | 'companies' | 'pending' | 'cancellations' | 'accounts' | 'attendance' | 'invoices' | 'map' | 'vehicles' | 'website' | 'mdu' | 'mdu-master';
+export type AdminActiveTab = 'dashboard' | 'companies' | 'pending' | 'cancellations' | 'accounts' | 'attendance' | 'invoices' | 'map' | 'vehicles' | 'priorities' | 'website' | 'mdu' | 'mdu-master';
 
 interface Props {
     active: AdminActiveTab;
@@ -134,6 +135,7 @@ export default function AdminSidebar({ active, isMobileOpen = false, onClose }: 
                             <div className="space-y-1">
                                 {navItem('map', route('admin.monitoring.map'), 'Monitor Operasional', MapPin)}
                                 {ops && navItem('vehicles', route('admin.vehicles.index'), 'Inventaris Armada', CarFront)}
+                                {ops && navItem('priorities', route('admin.priorities.index'), 'Prioritas Mitra', ListOrdered)}
                                 {ops && navItem('attendance', route('admin.attendance.index'), 'Absensi CleanUP', CalendarCheck2)}
                             </div>
                         </div>
