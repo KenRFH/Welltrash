@@ -299,13 +299,15 @@ class Pickup extends Model
     }
 
     /**
-     * Add everyone now on the pickup's vehicle to its crew. Called on OTW, failed and completion and
+     * Add everyone on shift in the pickup's vehicle to its crew. Called on OTW, failed and completion and
      * only ever adds, so a crew seen at OTW stays even if the upload syncs after they clocked out.
      */
     public function recordCrew(): void
     {
         if ($this->vehicle_id) {
-            $this->crew()->syncWithoutDetaching(User::where('vehicle_id', $this->vehicle_id)->pluck('id')->all());
+            // Only those on shift: someone who picked the vehicle before clocking in is not on this trip.
+            $inVehicle = User::where('vehicle_id', $this->vehicle_id)->pluck('id')->all();
+            $this->crew()->syncWithoutDetaching(Attendance::onShiftUserIds($inVehicle));
         }
     }
 

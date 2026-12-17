@@ -63,6 +63,26 @@ class Attendance extends Model
             ->first();
     }
 
+    /**
+     * Of $userIds, those working right now: clocked in within OPEN_SHIFT_HOURS and not yet clocked out
+     * (or still in overtime). Picking a vehicle before the shift does not make someone crew.
+     *
+     * @return int[]
+     */
+    public static function onShiftUserIds(array $userIds): array
+    {
+        if (!$userIds) {
+            return [];
+        }
+        return static::whereIn('user_id', $userIds)
+            ->where('clock_in_at', '>=', now()->subHours(self::OPEN_SHIFT_HOURS))
+            ->where(fn ($q) => $q->whereNull('clock_out_at')
+                ->orWhere(fn ($q) => $q->whereNotNull('overtime_clock_in_at')->whereNull('overtime_clock_out_at')))
+            ->distinct()
+            ->pluck('user_id')
+            ->all();
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
