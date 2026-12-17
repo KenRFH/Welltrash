@@ -299,6 +299,10 @@ class OperatorApiTest extends TestCase
         $b->update(['vehicle_id' => $truck->id]);
         $c->update(['vehicle_id' => $other->id]);
         foreach ([$a, $b, $c] as $u) $this->clockIn($u);
+        // D picked the same truck before the shift and never clocked in; E clocked in and out already today.
+        $d = $this->createOperator(['email' => 'd@welltrash.test', 'name' => 'D', 'vehicle_id' => $truck->id]);
+        $e = $this->createOperator(['email' => 'e@welltrash.test', 'name' => 'E', 'vehicle_id' => $truck->id]);
+        \App\Models\Attendance::create(['user_id' => $e->id, 'date' => Carbon::today(), 'clock_in_at' => now()->subHours(9), 'clock_out_at' => now()->subHour(), 'status' => 'present']);
 
         $company = Company::create(['user_id' => User::create(['name' => 'PT X', 'email' => 'x@co.test', 'password' => 'x', 'role' => 'client'])->id,
             'company_name' => 'PT X', 'pic_name' => 'X', 'phone' => '0812', 'address' => 'Jl. X', 'subscription_status' => 'active']);
@@ -315,7 +319,7 @@ class OperatorApiTest extends TestCase
 
         $pickup->refresh();
         $this->assertSame($b->id, $pickup->cleanup_id);
-        $this->assertEqualsCanonicalizing([$a->id, $b->id], $pickup->crew()->pluck('users.id')->all());
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $pickup->crew()->pluck('users.id')->all(), 'only crew on shift; D and E are not on this trip');
 
         // A's history and the admin per-person count include it even though B uploaded.
         $as($a)->getJson('/api/operator/pickups/history')->assertOk()->assertJsonPath('pickups.data.0.id', $pickup->id);
