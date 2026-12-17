@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Search, Star } from 'lucide-react';
+import { Search, Star, Truck } from 'lucide-react';
 
 interface Vehicle { id: number; name: string; license_plate: string }
 interface Company { id: number; company_name: string; address: string | null }
@@ -124,6 +124,8 @@ export default function PrioritiesIndex({ date, vehicles, priorities, companies,
                         <ul className="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto">
                             {shown.map(c => {
                                 const on = selected.has(c.id);
+                                // Saved plans of the other vehicles that date, so one mitra isn't sent two trucks by accident.
+                                const plannedElsewhere = vehicles.filter(v => v.id !== vehicleId && priorities[v.id]?.includes(c.id)).map(v => v.license_plate);
                                 return (
                                     <li key={c.id}>
                                         <label className={`flex items-center gap-3 px-5 py-2.5 cursor-pointer transition-colors ${on ? 'bg-amber-50' : 'hover:bg-slate-50'}`}>
@@ -134,6 +136,12 @@ export default function PrioritiesIndex({ date, vehicles, priorities, companies,
                                                     {c.company_name}
                                                 </span>
                                                 {c.address && <span className="block text-xs text-slate-500 truncate">{c.address}</span>}
+                                                {plannedElsewhere.length > 0 && (
+                                                    <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-sky-700">
+                                                        <Truck className="w-3.5 h-3.5" aria-hidden />
+                                                        Sudah diplan untuk {plannedElsewhere.join(', ')}
+                                                    </span>
+                                                )}
                                             </span>
                                             {scheduled.has(c.id)
                                                 ? <span className="shrink-0 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">Ada jadwal</span>
