@@ -303,6 +303,10 @@ class OperatorApiController extends Controller
             ->whereDate('pickup_date', $targetDate)
             ->get();
 
+        // Mitra prioritas of the vehicle this crew is in, for that date; other vehicles' plans don't apply.
+        $priorityIds = \App\Models\VehiclePriority::companyIdsFor($request->user()->vehicle_id, $targetDate);
+        $pickups->each(fn ($p) => $p->setAttribute('is_priority', in_array($p->company_id, $priorityIds)));
+
         return response()->json([
             'success'  => true,
             'date'     => $targetDate,
