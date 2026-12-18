@@ -248,22 +248,23 @@ export default function MonitoringMap() {
         const list: MapMarker[] = [];
         // Crew GPS is live only: on a past date it would show where they are now, not where they were.
         if (isToday) {
-            // One marker per vehicle (crew without a vehicle get their own), crew listed in the popup.
+            // One marker per vehicle with its online crew in the popup; crew offline or without a vehicle stay off the map.
             const groups = new Map<string, Driver[]>();
             drivers.forEach((d) => {
-                const key = d.vehicle ? `vehicle-${d.vehicle.id}` : `driver-${d.id}`;
+                if (!d.vehicle || !d.is_online) return;
+                const key = `vehicle-${d.vehicle.id}`;
                 groups.set(key, [...(groups.get(key) || []), d]);
             });
             groups.forEach((crew, key) => {
                 const located = crew.filter((d) => typeof d.current_lat === 'number' && typeof d.current_lng === 'number');
-                const pos = located.find((d) => d.is_online) || located[0];
+                const pos = located[0];
                 if (!pos) return;
-                const v = crew[0].vehicle;
+                const v = crew[0].vehicle!;
                 const task = crew.find((d) => d.active_task?.status === 'on_the_way')?.active_task || crew.find((d) => d.active_task)?.active_task;
                 const crewRows = crew
                     .map((d) => `
                         <div style="display: flex; align-items: center; gap: 6px; padding: 3px 0;">
-                            <span style="width: 7px; height: 7px; border-radius: 9999px; background: ${d.is_online ? '#10b981' : '#cbd5e1'}; flex-shrink: 0;"></span>
+                            <span style="width: 7px; height: 7px; border-radius: 9999px; background: #10b981; flex-shrink: 0;"></span>
                             <span style="font-weight: 600; color: #10271d;">${esc(d.name)}</span>
                             <span style="margin-left: auto; color: #94a3b8; font-size: 10px;">${esc(d.last_location_at || '-')}</span>
                         </div>`)
@@ -272,13 +273,13 @@ export default function MonitoringMap() {
                     id: key,
                     lat: pos.current_lat as number,
                     lng: pos.current_lng as number,
-                    title: v ? `${v.name} (${v.license_plate})` : crew[0].name,
+                    title: `${v.name} (${v.license_plate})`,
                     type: 'truck',
-                    isOnline: crew.some((d) => d.is_online),
+                    isOnline: true,
                     popupHtml: `
                         <div style="font-family: inherit; font-size: 12px; min-width: 220px; max-width: 290px; padding: 2px;">
-                            <div style="font-weight: 700; font-size: 13px; color: #10271d;">${v ? esc(v.name) : 'Tanpa Kendaraan'}</div>
-                            ${v ? `<div style="font-size: 11px; color: #5f756a; margin-bottom: 6px;">${esc(v.license_plate)}</div>` : ''}
+                            <div style="font-weight: 700; font-size: 13px; color: #10271d;">${esc(v.name)}</div>
+                            <div style="font-size: 11px; color: #5f756a; margin-bottom: 6px;">${esc(v.license_plate)}</div>
                             ${task ? `<div style="background: #fffbeb; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 11px; color: #92400e;"><strong>${task.status === 'on_the_way' ? 'OTW' : 'Tugas berikutnya'}:</strong> ${esc(task.company_name || '-')}</div>` : ''}
                             <div style="font-size: 11px; color: #5f756a; margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 6px;">Kru (${crew.length})</div>
                             <div style="font-size: 11px;">${crewRows}</div>
