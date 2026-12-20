@@ -333,19 +333,31 @@ class OperatorApiController extends Controller
 
         // Completion only through submitPickup (weights + photo), never as a bare status.
         $request->validate([
-            'status'              => 'required|in:on_the_way,failed',
+            'status'              => 'required|in:on_the_way,failed,scheduled',
             'cancellation_reason' => 'required_if:status,failed|nullable|string|max:1000',
             'lat'                 => 'nullable|numeric|between:-90,90',
             'lng'                 => 'nullable|numeric|between:-180,180',
         ]);
 
-        $pickup->update([
-            'cleanup_id'          => $request->user()->id,
-            'vehicle_id'          => $request->user()->vehicle_id,
-            'status'              => $request->status,
-            'cancellation_reason' => $request->status === 'failed' ? $request->cancellation_reason : null,
-        ]);
-        $pickup->recordCrew();
+        // "Batalkan OTW": an ongoing trip goes back to the queue, free for any crew to take.
+        if ($request->status === 'scheduled') {
+            if ($pickup->status !== 'on_the_way') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya penjemputan yang sedang menuju lokasi yang bisa dibatalkan OTW-nya.',
+                ], 422);
+            }
+            $pickup->update(['status' => 'scheduled', 'cleanup_id' => null, 'vehicle_id' => null]);
+            $pickup->crew()->detach();
+        } else {
+            $pickup->update([
+                'cleanup_id'          => $request->user()->id,
+                'vehicle_id'          => $request->user()->vehicle_id,
+                'status'              => $request->status,
+                'cancellation_reason' => $request->status === 'failed' ? $request->cancellation_reason : null,
+            ]);
+            $pickup->recordCrew();
+        }
 
         if ($request->filled('lat') && $request->filled('lng')) {
             $request->user()->update([
