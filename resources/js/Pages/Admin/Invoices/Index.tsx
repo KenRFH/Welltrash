@@ -186,7 +186,7 @@ export default function InvoicesIndex({ invoices, companies, filters }: Props) {
         >
             <div className="space-y-6">
                 {/* 1. Infographic Metric Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <StatCard index={0} tone="brand" icon={Receipt} label="Total tagihan" value={formatRupiah(totalRevenueSum)}
                         note={<span>Dari {invoices.total} total invoice</span>} />
                     <StatCard index={1} tone="ok" icon={CheckCircle2} label="Tagihan lunas" value={formatRupiah(paidSum)}
@@ -537,11 +537,11 @@ export default function InvoicesIndex({ invoices, companies, filters }: Props) {
 
                             {/* Pagination */}
                             {invoices.last_page > 1 && (
-                                <div className="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between">
+                                <div className="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                                     <p className="text-xs text-slate-400 font-medium">
                                         Halaman {invoices.current_page} dari {invoices.last_page}
                                     </p>
-                                    <div className="flex gap-1">
+                                    <div className="flex flex-wrap gap-1">
                                         {invoices.links.map((link, i) => (
                                             link.url ? (
                                                 <Link

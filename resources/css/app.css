@@ -83,17 +83,17 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 /* ── Admin panel: one set of stat cards, buttons and segmented filters (see Components/Admin) ── */
 @layer components {
     .adm-stat {
-        @apply relative block rounded-md border border-slate-200/80 bg-white p-5 transition-[border-color,box-shadow,transform] duration-200;
+        @apply relative block min-w-0 rounded-md border border-slate-200/80 bg-white p-3.5 sm:p-5 transition-[border-color,box-shadow,transform] duration-200;
         animation: adm-rise 420ms cubic-bezier(.16, 1, .3, 1) both;
         animation-delay: calc(var(--i, 0) * 60ms);
     }
     a.adm-stat:hover { @apply border-green-deep/30 shadow-[0_8px_20px_-12px_rgba(12,51,37,.35)]; }
     a.adm-stat:active { transform: scale(.985); }
-    .adm-stat-label { @apply text-[13px] font-medium leading-snug text-slate-500; }
-    .adm-stat-value { @apply mt-2 text-[28px] font-semibold leading-none tracking-tight text-ink tabular-nums; }
-    .adm-stat-unit { @apply ml-1.5 text-sm font-medium tracking-normal text-slate-400; }
-    .adm-stat-note { @apply mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500; }
-    .adm-stat-icon { @apply grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-transform duration-200; }
+    .adm-stat-label { @apply text-xs sm:text-[13px] font-medium leading-snug text-slate-500; }
+    .adm-stat-value { @apply mt-2 break-words text-xl sm:text-[28px] font-semibold leading-none tracking-tight text-ink tabular-nums; }
+    .adm-stat-unit { @apply ml-1 sm:ml-1.5 text-xs sm:text-sm font-medium tracking-normal text-slate-400; }
+    .adm-stat-note { @apply mt-2 sm:mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-500; }
+    .adm-stat-icon { @apply grid h-8 w-8 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-xl transition-transform duration-200; }
     a.adm-stat:hover .adm-stat-icon { transform: translateY(-2px); }
     .tone-neutral { @apply bg-slate-100 text-slate-600; }
     .tone-ok { @apply bg-emerald-50 text-emerald-700; }

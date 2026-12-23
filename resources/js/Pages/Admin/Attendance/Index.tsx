@@ -262,7 +262,7 @@ export default function AttendanceIndex({
                 )}
 
                 {/* 1. Infographic Metric Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <StatCard index={0} tone="brand" icon={UserCheck} label="Kehadiran tercatat" value={totalPresent} unit="driver"
                         note={<span>Tanggal {formatDate(selectedDate)}</span>} />
                     <StatCard index={1} tone="ok" icon={Clock} label="Memenuhi standar" value={qualifiedCount} unit="driver"

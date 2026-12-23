@@ -205,7 +205,7 @@ export default function Dashboard({ trashStats, totals }: Props) {
             activeTab="dashboard"
             headerAction={
                 canReport ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <label htmlFor="report-month" className="sr-only">
                             Bulan laporan
                         </label>
@@ -289,7 +289,7 @@ export default function Dashboard({ trashStats, totals }: Props) {
                     </div>
                 </motion.div>
                 {/* 2. Primary KPI Metrics Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <KpiCard
                         index={0}
                         icon={Building2}

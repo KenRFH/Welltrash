@@ -114,7 +114,7 @@ export default function Downloads({ apk }: { apk: ApkInfo | null }) {
                             <button
                                 type="button"
                                 onClick={() => setSelectedCategory("all")}
-                                className={`px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
+                                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
                                     selectedCategory === "all"
                                         ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-xs"
                                         : "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white"
@@ -125,7 +125,7 @@ export default function Downloads({ apk }: { apk: ApkInfo | null }) {
                             <button
                                 type="button"
                                 onClick={() => setSelectedCategory("mobile")}
-                                className={`px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
+                                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
                                     selectedCategory === "mobile"
                                         ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-xs"
                                         : "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white"
@@ -136,7 +136,7 @@ export default function Downloads({ apk }: { apk: ApkInfo | null }) {
                             <button
                                 type="button"
                                 onClick={() => setSelectedCategory("web")}
-                                className={`px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
+                                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
                                     selectedCategory === "web"
                                         ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-xs"
                                         : "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white"
@@ -147,7 +147,7 @@ export default function Downloads({ apk }: { apk: ApkInfo | null }) {
                             <button
                                 type="button"
                                 onClick={() => setSelectedCategory("doc")}
-                                className={`px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
+                                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-wider font-semibold transition-all cursor-pointer ${
                                     selectedCategory === "doc"
                                         ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-xs"
                                         : "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white"
