@@ -118,7 +118,8 @@ Route::get('/katalog', function () {
     ])->withViewData(['meta' => $meta]);
 })->name('katalog');
 
-Route::get('/downloads', function () {
+// /downloads is taken on prod by the public_html/downloads APK folder, so the page lives at /unduh.
+Route::get('/unduh', function () {
     $meta = [
         'title'       => 'Unduh Aplikasi & Dokumen Resmi | WellTrash',
         'description' => 'Unduh APK resmi WellTrash CleanUP Operator, akses Partner Portal mitra, dan dokumen legalitas operasional pengelolaan sampah di Kabupaten Jember.',
