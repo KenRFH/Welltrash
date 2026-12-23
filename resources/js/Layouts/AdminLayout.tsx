@@ -45,12 +45,12 @@ export default function AdminLayout({ children, title, activeTab, subtitle, head
 
             <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
                 {/* Header */}
-                <header className={`min-h-[68px] py-2.5 flex items-center justify-between gap-3 px-4 sm:px-8 sticky top-0 z-30 transition-[background-color,border-color,box-shadow] duration-200 ${
+                <header className={`min-h-[68px] py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 sm:px-8 sticky top-0 z-30 transition-[background-color,border-color,box-shadow] duration-200 ${
                     isScrolled
                         ? 'bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs'
                         : 'bg-white/90 backdrop-blur-sm border-b border-slate-200/70'
                 }`}>
-                    <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
                         <button 
                             onClick={() => setIsSidebarOpen(true)} 
                             className="p-2 -ml-2 text-slate-600 hover:text-green-deep hover:bg-paper rounded-xl md:hidden transition-all active:scale-95"
@@ -58,9 +58,9 @@ export default function AdminLayout({ children, title, activeTab, subtitle, head
                         >
                             <Menu className="w-5 h-5" />
                         </button>
-                        <div>
+                        <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                                <h1 className="text-lg sm:text-xl font-bold text-ink tracking-tight">{title}</h1>
+                                <h1 className="text-base sm:text-xl leading-tight font-bold text-ink tracking-tight">{title}</h1>
                                 <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                     Online
@@ -70,15 +70,17 @@ export default function AdminLayout({ children, title, activeTab, subtitle, head
                         </div>
                     </div>
                     
-                    <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="contents sm:flex items-center gap-2 sm:gap-3">
                         <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-100/80 border border-slate-200/60 text-xs font-semibold text-slate-600 whitespace-nowrap">
                             <Calendar className="w-3.5 h-3.5 text-slate-400" />
                             <span>{currentDateStr}</span>
                         </div>
 
-                        {headerAction}
+                        {headerAction && (
+                            <div className="order-last w-full sm:order-none sm:w-auto flex flex-wrap items-center gap-2 [&:empty]:hidden">{headerAction}</div>
+                        )}
 
-                        <div className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-200">
+                        <div className="shrink-0 flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-200">
                             <div className="w-8 h-8 rounded-lg bg-green-deep text-lime font-bold text-xs flex items-center justify-center">
                                 <ShieldCheck className="w-4 h-4" />
                             </div>

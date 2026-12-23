@@ -342,7 +342,7 @@ export default function Index({ cleanups, webAdmins, companies, unregistered, in
         >
             <div className="space-y-6">
                 {/* 1. Infographic Metric Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <StatCard index={0} tone="brand" icon={Users} label="Total akun" value={totalAccounts} unit="pengguna"
                         note={<span>Terdaftar pada sistem terpusat</span>} />
                     <StatCard index={1} tone="ok" icon={Truck} label="CleanUP driver" value={totalCleanups} unit="personel"

@@ -211,11 +211,11 @@ export default function Activities({ auth, company, activities, plan }: Props) {
 
             {/* 3. PAGINATION */}
             {activities.last_page > 1 && (
-                <div className="flex items-center justify-between mt-4 bg-white p-4 rounded-lg border border-slate-200/80 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 mt-4 bg-white p-4 rounded-lg border border-slate-200/80 shadow-2xs">
                     <span className="text-xs text-slate-500 font-medium">
                         Halaman <strong>{activities.current_page}</strong> dari <strong>{activities.last_page}</strong>
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                         {activities.links.map((link, i) => {
                             const isPrev = link.label.includes('Previous') || link.label.includes('&laquo;');
                             const isNext = link.label.includes('Next') || link.label.includes('&raquo;');

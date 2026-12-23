@@ -184,9 +184,9 @@ export default function Index({ materials, buyers, totals, movements, filters, c
                         </table>
                     </div>
                     {movements.last_page > 1 && (
-                        <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between">
+                        <div className="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                             <p className="text-xs text-slate-400 font-medium">Halaman {movements.current_page} dari {movements.last_page}</p>
-                            <div className="flex gap-1">
+                            <div className="flex flex-wrap gap-1">
                                 {movements.links.map((link, i) => link.url ? (
                                     <Link key={i} href={link.url} preserveScroll className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${link.active ? 'bg-green-deep text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`} dangerouslySetInnerHTML={{ __html: link.label }} />
                                 ) : (
