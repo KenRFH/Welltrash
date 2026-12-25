@@ -19,7 +19,7 @@ import {
     X,
 } from 'lucide-react';
 
-// The app sends a position every 20 seconds: older than this means the phone stopped sending.
+// The app sends a position at least every 30 seconds: older than this means the phone stopped sending.
 const GPS_STALE_MS = 5 * 60 * 1000;
 
 interface Driver {
@@ -237,8 +237,18 @@ export default function MonitoringMap() {
 
     useEffect(() => {
         fetchData();
+        // Everything every 20 seconds; crew positions every 5, the pace moving phones send at.
         const timer = setInterval(fetchData, 20000);
-        return () => clearInterval(timer);
+        const crewTimer = setInterval(() => {
+            if (document.hidden) return;
+            axios.get(route('admin.cleanups.liveLocations'), { params: { date, crew_only: 1 } })
+                .then((res) => setDrivers(res.data.cleanups || []))
+                .catch(() => {});
+        }, 5000);
+        return () => {
+            clearInterval(timer);
+            clearInterval(crewTimer);
+        };
     }, [date]);
 
     const filteredCompanies = useMemo(() => {

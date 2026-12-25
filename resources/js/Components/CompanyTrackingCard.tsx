@@ -40,7 +40,7 @@ export default function CompanyTrackingCard() {
         };
 
         fetchTracking();
-        const interval = setInterval(fetchTracking, 20000);
+        const interval = setInterval(() => { if (!document.hidden) fetchTracking(); }, 5000);
         return () => {
             isMounted = false;
             clearInterval(interval);
