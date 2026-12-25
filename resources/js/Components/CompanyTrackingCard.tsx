@@ -60,6 +60,7 @@ export default function CompanyTrackingCard() {
             subtitle: `Update: ${data.driver.last_updated || 'baru saja'}`,
             type: 'truck',
             isOnline: data.driver.is_recent,
+            staleLabel: data.driver.is_recent ? undefined : data.driver.last_updated || undefined,
         }];
 
         if (data.destination?.lat && data.destination?.lng) {
@@ -93,7 +94,7 @@ export default function CompanyTrackingCard() {
                                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                             </span>
                             <span className="text-[11px] font-semibold text-emerald-700">
-                                Live GPS Driver
+                                {data.driver.is_recent ? 'Live GPS Driver' : 'Posisi terakhir (GPS terputus)'}
                             </span>
                             <span className="text-slate-300">•</span>
                             <span className="text-xs text-slate-500 flex items-center gap-1">

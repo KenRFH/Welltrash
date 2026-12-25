@@ -10,6 +10,8 @@ export interface MapMarker {
     subtitle?: string;
     type: 'truck' | 'building' | 'company';
     isOnline?: boolean;
+    /** Set when the position is old: greys the truck and shows this text (e.g. "3 jam yang lalu") beside it. */
+    staleLabel?: string;
     status?: 'completed' | 'on_the_way' | 'scheduled' | 'failed' | 'missed' | 'none';
     popupHtml?: string;
 }
@@ -54,13 +56,13 @@ const createCompanyIcon = (status: string = 'none') => {
 };
 
 // Web-hosted icon for truck fleet (via jsDelivr web CDN)
-const createTruckIcon = (isOnline: boolean = true) => {
+const createTruckIcon = (isOnline: boolean = true, isStale: boolean = false) => {
     return L.divIcon({
         className: 'custom-map-icon',
         html: `
             <div style="position: relative; display: flex; align-items: center; justify-content: center;">
                 ${isOnline ? '<span style="position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; background-color: #10b981; border: 2px solid white; border-radius: 9999px;"></span>' : ''}
-                <div style="width: 38px; height: 38px; border-radius: 9999px; background-color: #059669; border: 2.5px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; padding: 7px;">
+                <div style="width: 38px; height: 38px; border-radius: 9999px; background-color: ${isStale ? '#64748b' : '#059669'}; border: 2.5px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; padding: 7px;">
                     <img src="https://cdn.jsdelivr.net/npm/lucide-static@latest/icons/truck.svg" style="width: 22px; height: 22px; filter: brightness(0) invert(1);" alt="Truck" />
                 </div>
             </div>
@@ -86,6 +88,18 @@ const createBuildingIcon = () => {
     });
 };
 
+/** Move a marker smoothly. The transition is on only during the move, so it never lags behind map zooming. */
+const glideTo = (marker: L.Marker, lat: number, lng: number) => {
+    const from = marker.getLatLng();
+    if (from.lat === lat && from.lng === lng) return;
+    const el = marker.getElement();
+    if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.style.transition = 'transform 1.5s ease-in-out';
+        setTimeout(() => { el.style.transition = ''; }, 1500);
+    }
+    marker.setLatLng([lat, lng]);
+};
+
 export default function LiveTrackingMap({
     markers,
     height = '320px',
@@ -97,6 +111,8 @@ export default function LiveTrackingMap({
     const mapRef = useRef<HTMLDivElement | null>(null);
     const mapInstance = useRef<L.Map | null>(null);
     const layerGroup = useRef<L.LayerGroup | null>(null);
+    const drawn = useRef(new Map<string, { marker: L.Marker; iconKey: string }>());
+    const fittedIds = useRef('');
 
     useEffect(() => {
         if (!mapInstance.current || !focusCoordinate) return;
@@ -120,6 +136,8 @@ export default function LiveTrackingMap({
         return () => {
             map.remove();
             mapInstance.current = null;
+            drawn.current.clear();
+            fittedIds.current = '';
         };
     }, []);
 
@@ -127,41 +145,51 @@ export default function LiveTrackingMap({
         if (!mapInstance.current || !layerGroup.current) return;
 
         const group = layerGroup.current;
-        group.clearLayers();
-
         const validMarkers = markers.filter((m) => typeof m.lat === 'number' && typeof m.lng === 'number');
+        const ids = new Set(validMarkers.map((m) => String(m.id)));
 
-        if (validMarkers.length === 0) return;
+        drawn.current.forEach(({ marker }, id) => {
+            if (ids.has(id)) return;
+            group.removeLayer(marker);
+            drawn.current.delete(id);
+        });
 
-        const bounds = L.latLngBounds([]);
-
+        // Markers are kept between refreshes, so a truck glides to its new position and an open popup stays open.
         validMarkers.forEach((m) => {
-            let icon;
-            if (m.type === 'truck') {
-                icon = createTruckIcon(m.isOnline);
-            } else if (m.type === 'company') {
-                icon = createCompanyIcon(m.status);
-            } else {
-                icon = createBuildingIcon();
-            }
-
-            const marker = L.marker([m.lat, m.lng], { icon });
-
+            const id = String(m.id);
+            const iconKey = [m.type, m.status, m.isOnline, !!m.staleLabel].join('|');
+            const buildIcon = () =>
+                m.type === 'truck' ? createTruckIcon(m.isOnline, !!m.staleLabel) : m.type === 'company' ? createCompanyIcon(m.status) : createBuildingIcon();
             const popupContent = m.popupHtml || `
                 <div class="text-xs p-1">
                     <div class="font-bold text-slate-800">${m.title}</div>
                     ${m.subtitle ? `<div class="text-slate-500 mt-0.5">${m.subtitle}</div>` : ''}
                 </div>
             `;
-            marker.bindPopup(popupContent, { maxWidth: 320, minWidth: 220 });
-            group.addLayer(marker);
-            bounds.extend([m.lat, m.lng]);
+
+            const existing = drawn.current.get(id);
+            const marker = existing?.marker ?? L.marker([m.lat, m.lng], { icon: buildIcon() }).bindPopup(popupContent, { maxWidth: 320, minWidth: 220 });
+            if (existing) {
+                if (existing.iconKey !== iconKey) marker.setIcon(buildIcon());
+                marker.setPopupContent(popupContent);
+                glideTo(marker, m.lat, m.lng);
+            } else {
+                group.addLayer(marker);
+            }
+            drawn.current.set(id, { marker, iconKey });
+
+            marker.unbindTooltip();
+            if (m.staleLabel) marker.bindTooltip(document.createTextNode(m.staleLabel) as any, { permanent: true, direction: 'right', offset: [18, 0] });
         });
 
+        // Frame everything only when the set of markers changes, never on a plain position update: it would undo the user's zoom.
+        const idKey = [...ids].sort().join(',');
+        if (validMarkers.length === 0 || idKey === fittedIds.current) return;
+        fittedIds.current = idKey;
         if (validMarkers.length === 1) {
             mapInstance.current.setView([validMarkers[0].lat, validMarkers[0].lng], 15);
         } else {
-            mapInstance.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+            mapInstance.current.fitBounds(L.latLngBounds(validMarkers.map((m) => [m.lat, m.lng])), { padding: [40, 40], maxZoom: 16 });
         }
     }, [markers]);
 

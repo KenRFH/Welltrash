@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Inertia\Inertia;
 use App\Models\Company;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
@@ -589,6 +590,16 @@ class CompanyController extends Controller
         $cleanup = $activePickup->cleanup;
         $assignedVehicle = $activePickup->vehicle ?? $cleanup->vehicle;
 
+        // The truck is where its freshest phone is: any crew member on shift in the same vehicle, not only whoever pressed OTW.
+        $located = ! $assignedVehicle ? $cleanup : (User::where('role', 'CleanUP')
+            ->where('vehicle_id', $assignedVehicle->id)
+            ->whereNotNull('current_lat')
+            ->whereNotNull('last_location_at')
+            ->where(fn ($q) => $q->whereKey($cleanup->id)->orWhereHas('attendances', fn ($a) => $a
+                ->whereDate('date', $today)->whereNotNull('clock_in_at')->whereNull('clock_out_at')))
+            ->orderByDesc('last_location_at')
+            ->first() ?? $cleanup);
+
         return response()->json([
             'tracking_active' => true,
             'pickup' => [
@@ -598,10 +609,10 @@ class CompanyController extends Controller
             ],
             'driver' => [
                 'name'             => $cleanup->name,
-                'lat'              => $cleanup->current_lat,
-                'lng'              => $cleanup->current_lng,
-                'last_updated'     => $cleanup->last_location_at?->diffForHumans(),
-                'is_recent'        => $cleanup->last_location_at && $cleanup->last_location_at->gt(Carbon::now()->subMinutes(15)),
+                'lat'              => $located->current_lat,
+                'lng'              => $located->current_lng,
+                'last_updated'     => $located->last_location_at?->locale('id')->diffForHumans(),
+                'is_recent'        => $located->last_location_at && $located->last_location_at->gt(Carbon::now()->subMinutes(5)),
             ],
             'vehicle' => $assignedVehicle ? [
                 'name'          => $assignedVehicle->name,
