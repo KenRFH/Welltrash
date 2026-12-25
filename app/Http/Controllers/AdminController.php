@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Models\Company;
 use App\Models\User;
@@ -137,6 +139,67 @@ class AdminController extends Controller
         return $error
             ? back()->with('error', 'Email laporan gagal dikirim: ' . $error)
             : back()->with('success', 'Email laporan berhasil dikirim ulang ke ' . $pickup->company->user->email . '.');
+    }
+
+    /** Edit every company detail from the mitra list or detail page. Status has its own reviewed actions. */
+    public function updateCompany(Request $request, Company $company)
+    {
+        $canEditLogin = $request->user()->hasRole(User::ACCOUNT_ROLES); // same limit as Kelola Akun
+
+        $validated = $request->validate([
+            'company_name'         => 'required|string|max:255',
+            'legal_name'           => 'nullable|string|max:255',
+            'representative_name'  => 'nullable|string|max:255',
+            'representative_title' => 'nullable|string|max:255',
+            'pic_name'             => 'required|string|max:255',
+            'phone'                => 'required|string|max:20',
+            'business_category'    => 'nullable|string|max:255',
+            'address'              => 'required|string|max:255',
+            'latitude'             => 'nullable|required_with:longitude|numeric|between:-90,90',
+            'longitude'            => 'nullable|required_with:latitude|numeric|between:-180,180',
+            'subscription_plan'    => 'required|string|in:Rumah Tangga (> 10km),Reguler,Prime,Premium+',
+            'pickup_schedule'      => ['nullable', 'array', function ($attribute, $value, $fail) use ($request) {
+                $max = in_array($request->subscription_plan, ['Prime', 'Premium+'], true) ? 7 : 5;
+                if (count($value) > $max) {
+                    $fail("Paket {$request->subscription_plan} maksimal {$max} hari penjemputan.");
+                }
+            }],
+            'pickup_schedule.*'    => 'string|distinct|in:Senin,Selasa,Rabu,Kamis,Jumat,Sabtu,Minggu',
+            'signed_mou'           => 'nullable|file|mimes:pdf,jpeg,png,jpg|max:10240',
+            'logo'                 => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ] + ($canEditLogin ? ['email' => 'required|string|email|max:255|unique:users,email,' . $company->user_id] : []));
+
+        $fields = collect($validated)->except(['signed_mou', 'logo', 'email'])->all();
+        $fields['pickup_schedule'] = $validated['pickup_schedule'] ?? [];
+
+        $oldSchedule = $company->pickup_schedule ?? [];
+        $scheduleChanged = array_diff($oldSchedule, $fields['pickup_schedule']) || array_diff($fields['pickup_schedule'], $oldSchedule);
+
+        $company->fill($fields);
+        if ($company->isDirty(['latitude', 'longitude'])) {
+            $company->coordinates_source = $company->latitude === null ? null : 'manual';
+        }
+
+        $replaced = [];
+        foreach (['signed_mou' => ['signed_mou_path', 'documents/mous'], 'logo' => ['logo_path', 'company-logos']] as $input => [$column, $folder]) {
+            if ($request->hasFile($input)) {
+                $replaced[] = $company->$column;
+                $company->$column = $request->file($input)->store($folder, 'public');
+            }
+        }
+
+        DB::transaction(function () use ($company, $validated, $scheduleChanged) {
+            $company->save();
+            if (isset($validated['email'])) {
+                $company->user->update(['email' => $validated['email']]);
+            }
+            if ($scheduleChanged) {
+                $company->regenerateUpcomingPickups();
+            }
+        });
+        Storage::disk('public')->delete(array_filter($replaced));
+
+        return back()->with('success', "Data {$company->company_name} berhasil diperbarui.");
     }
 
     public function updateCoordinates(Request $request, Company $company)

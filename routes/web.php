@@ -195,6 +195,7 @@ Route::middleware(['auth', 'role:' . implode(',', [...User::OPS_ROLES, 'web_admi
         Route::delete('/companies/{company}/cancellations/approve', [AdminController::class, 'approveCancellation'])->name('companies.cancellations.approve');
 
         Route::get('/companies/{company}', [AdminController::class, 'showCompany'])->name('companies.show');
+        Route::post('/companies/{company}', [AdminController::class, 'updateCompany'])->name('companies.update'); // POST: carries file uploads
         Route::patch('/companies/{company}/coordinates', [AdminController::class, 'updateCoordinates'])->name('companies.updateCoordinates');
         Route::post('/companies/{company}/points', [\App\Http\Controllers\Admin\PickupPointController::class, 'store'])->name('companies.points.store');
         Route::patch('/companies/{company}/points/{point}', [\App\Http\Controllers\Admin\PickupPointController::class, 'update'])->name('companies.points.update');

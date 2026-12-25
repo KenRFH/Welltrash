@@ -11,6 +11,7 @@ import {
     Mail,
     MapPin,
     MessageSquare,
+    Pencil,
     PhoneCall,
     PlusCircle,
     Receipt,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import CompanyLocationPickerModal from '@/Components/CompanyLocationPickerModal';
 import PickupPointsCard, { PickupPoint } from '@/Components/Admin/PickupPointsCard';
+import CompanyEditModal, { EditableCompany } from '@/Components/Admin/CompanyEditModal';
 import Modal from '@/Components/Modal';
 import { compressImage } from '@/utils/compressImage';
 
@@ -46,20 +48,9 @@ interface PickupItem {
     } | null;
 }
 
-interface Company {
-    id: number;
-    company_name: string;
-    pic_name: string;
-    address: string;
-    latitude?: number | null;
-    longitude?: number | null;
-    phone: string;
-    business_category: string | null;
-    subscription_plan: string;
+interface Company extends EditableCompany {
     subscription_status: string;
     payment_evidence_path: string | null;
-    signed_mou_path: string | null;
-    pickup_schedule: string[] | null;
     user: {
         name: string;
         email: string;
@@ -256,6 +247,7 @@ function CreateBackupModal({ pickup, operators, onClose }: { pickup: PickupItem;
 }
 
 export default function Show({ company, operators }: Props) {
+    const [isEditing, setIsEditing] = useState(false);
     const [isPickerOpen, setIsPickerOpen] = useState(false);
     const [reportMonth, setReportMonth] = useState(() => {
         const d = new Date();
@@ -358,6 +350,10 @@ export default function Show({ company, operators }: Props) {
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span className="hidden sm:inline">Semua Mitra</span>
                     </Link>
+                    <button type="button" onClick={() => setIsEditing(true)} className="adm-btn adm-btn-outline adm-btn-sm">
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Edit</span>
+                    </button>
                     <input
                         type="month"
                         aria-label="Bulan laporan (kosong = semua riwayat)"
@@ -784,6 +780,7 @@ export default function Show({ company, operators }: Props) {
                     router.reload({ only: ['company'] });
                 }}
             />
+            {isEditing && <CompanyEditModal company={company} onClose={() => setIsEditing(false)} />}
             {completing && <CompletePickupModal pickup={completing} operators={operators} onClose={() => setCompleting(null)} />}
             {backingUp && <CreateBackupModal pickup={backingUp} operators={operators} onClose={() => setBackingUp(null)} />}
         </AdminLayout>
