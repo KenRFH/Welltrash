@@ -2,9 +2,15 @@
     use App\Models\Invoice;
     use App\Support\Terbilang;
     use Carbon\Carbon;
+    use Illuminate\Support\Facades\Storage;
 
     $logoPath = resource_path('js/assets/img/logowelltrash.png');
     $logoSrc = file_exists($logoPath) ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath)) : null;
+
+    // Director's signature: private file, never in git (this repo is public). A preview (unsaved invoice) stays unsigned.
+    $signature = $invoice->exists && Storage::disk('local')->exists('director-signature.png')
+        ? 'data:image/png;base64,' . base64_encode(Storage::disk('local')->get('director-signature.png'))
+        : null;
 
     $ps = Carbon::parse($invoice->period_start)->locale('id');
     $pe = Carbon::parse($invoice->period_end)->locale('id');
@@ -158,7 +164,7 @@
             </table>
             <div class="center" style="margin-top:20px">
                 {{ $co['city'] }}, {{ $issued->isoFormat('D MMMM YYYY') }}<br>{{ $co['name'] }}
-                <div style="height:62px"></div>
+                <div style="height:62px">@if($signature)<img src="{{ $signature }}" style="height:62px">@endif</div>
                 <span class="bold">{{ $co['director'] }}</span><br>{{ $co['director_title'] }}
             </div>
         </td>
@@ -201,7 +207,7 @@
         <td style="width:50%"><b>PIHAK KEDUA</b><br><b>{{ $co['name'] }}</b></td>
         <td><b>PIHAK PERTAMA</b><br><b>{{ strtoupper($customer) }}</b></td>
     </tr>
-    <tr><td class="space"></td><td class="space"></td></tr>
+    <tr><td class="space">@if($signature)<img src="{{ $signature }}" style="height:62px">@endif</td><td class="space"></td></tr>
     <tr>
         <td><span class="who">{{ $co['director'] }}</span><br>Vendor/Pelaksana Kerja</td>
         <td><span class="who">{{ $company->representative_name ?: '……………………………' }}</span><br>{{ $company->representative_title }}</td>
@@ -242,7 +248,7 @@
 <p class="para" style="margin-top:14px">Demikian berita acara ini kami buat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
 <table class="sign"><tr><td style="width:50%"></td><td>
     {{ $co['city'] }}, {{ $pe->isoFormat('D MMMM YYYY') }}<br>Dibuat oleh,<br>{{ $co['name'] }}
-    <div style="height:62px"></div>
+    <div style="height:62px">@if($signature)<img src="{{ $signature }}" style="height:62px">@endif</div>
     <span class="who">{{ $co['director'] }}</span><br>{{ $co['director_title'] }}
 </td></tr></table>
 <div class="page-break"></div>
@@ -289,7 +295,7 @@
 @endif
 <table class="sign" style="margin-top:8px"><tr><td style="width:50%"></td><td>
     {{ $co['city'] }}, {{ $pe->isoFormat('D MMMM YYYY') }}<br>{{ $co['name'] }}
-    <div style="height:44px"></div>
+    <div style="height:44px">@if($signature)<img src="{{ $signature }}" style="height:44px">@endif</div>
     <span class="who">{{ $co['director'] }}</span><br>{{ $co['director_title'] }}
 </td></tr></table>
 
