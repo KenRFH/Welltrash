@@ -393,6 +393,9 @@ class OperatorApiController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Lokasi operator berhasil diperbarui.',
+            // The app's shift GPS runs on its own (also with the app closed) and stops when this turns false.
+            'tracking' => (($shift = Attendance::currentFor($request->user()->id)) && $shift->clock_in_at && ! $shift->clock_out_at)
+                || $request->user()->pickups()->whereDate('pickup_date', Carbon::today())->where('status', 'on_the_way')->exists(),
         ]);
     }
 

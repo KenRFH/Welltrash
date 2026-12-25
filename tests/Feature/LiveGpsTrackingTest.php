@@ -61,6 +61,25 @@ class LiveGpsTrackingTest extends TestCase
         $this->assertNotNull($operator->last_location_at);
     }
 
+    public function test_location_reply_tells_the_app_whether_to_keep_tracking(): void
+    {
+        $operator = User::factory()->create(['role' => 'CleanUP']);
+        $send = fn () => $this->actingAs($operator, 'sanctum')->postJson(route('api.operator.location'), ['lat' => -8.18, 'lng' => 113.72])->assertOk()->json('tracking');
+
+        $this->assertFalse($send());
+        $shift = \App\Models\Attendance::create(['user_id' => $operator->id, 'date' => Carbon::today()->toDateString(), 'clock_in_at' => now()]);
+        $this->assertTrue($send());
+        $shift->update(['clock_out_at' => now()]);
+        $this->assertFalse($send());
+    }
+
+    public function test_crew_only_leaves_out_the_heavy_lists(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'director']))
+            ->getJson(route('admin.cleanups.liveLocations', ['crew_only' => 1]))
+            ->assertOk()->assertJsonStructure(['cleanups'])->assertJsonMissingPath('companies');
+    }
+
     public function test_admin_can_retrieve_live_fleet_locations(): void
     {
         $admin = User::factory()->create(['role' => 'director']);

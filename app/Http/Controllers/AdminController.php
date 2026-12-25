@@ -432,6 +432,10 @@ class AdminController extends Controller
                 ];
             });
 
+        if ($request->boolean('crew_only')) { // polled every 5 seconds: only what moves
+            return response()->json(['cleanups' => $cleanups]);
+        }
+
         // Mitra / Companies (koordinat kosong dikirim null; isi via picker admin atau `php artisan companies:geocode`)
         $companies = Company::whereNotNull('address')
             ->where('address', '!=', '')
