@@ -3,10 +3,10 @@ import axios from 'axios';
 import AdminLayout from '@/Layouts/AdminLayout';
 import LiveTrackingMap, { MapMarker } from '@/Components/LiveTrackingMap';
 import MonitoringCompanyDetailModal from './MonitoringCompanyDetailModal';
+import StatCard from '@/Components/Admin/StatCard';
+import { CHART, Donut } from '@/Components/Admin/Charts';
 import {
-    AlertCircle,
     ArrowUpRight,
-    Check,
     CheckCircle2,
     Clock,
     Download,
@@ -15,7 +15,7 @@ import {
     Radio,
     RefreshCw,
     Search,
-    Truck,
+    Users,
     X,
 } from 'lucide-react';
 
@@ -80,13 +80,39 @@ interface PickupRow {
     updated_time: string | null;
 }
 
-const PICKUP_STATUS: Record<PickupRow['status'], { label: string; cls: string }> = {
-    on_the_way: { label: 'OTW', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-    scheduled: { label: 'Terjadwal', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
-    completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-    failed: { label: 'Gagal', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
-    missed: { label: 'Terlewat', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+interface PlanRow {
+    vehicle_id: number;
+    name: string | null;
+    plate: string | null;
+    company_ids: number[];
+}
+
+// One status vocabulary for the mitra list and the pickup table: a dot plus a word, no tinted pills.
+const STATUS: Record<CompanyLocation['status'], { label: string; dot: string }> = {
+    completed: { label: 'Selesai', dot: 'bg-emerald-600' },
+    on_the_way: { label: 'OTW', dot: 'bg-amber-500' },
+    scheduled: { label: 'Terjadwal', dot: 'bg-sky-500' },
+    failed: { label: 'Gagal', dot: 'bg-rose-500' },
+    missed: { label: 'Terlewat', dot: 'bg-slate-400' },
+    none: { label: 'Tanpa jadwal', dot: 'bg-slate-300' },
 };
+
+const StatusTag = ({ status }: { status: CompanyLocation['status'] }) => {
+    const st = STATUS[status] ?? STATUS.none;
+    return (
+        <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-700">
+            <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden="true" />
+            {st.label}
+        </span>
+    );
+};
+
+// Plan ring segments; whatever is left of the plan is the grey track ("Belum").
+const PLAN_PARTS = [
+    { key: 'done', label: 'Selesai', color: CHART.green },
+    { key: 'otw', label: 'OTW', color: CHART.amber },
+    { key: 'failed', label: 'Gagal / terlewat', color: CHART.red },
+] as const;
 
 // Local (WIB) date, not UTC: toISOString() would roll back a day before 07:00.
 const localToday = () => {
@@ -146,7 +172,7 @@ const buildPopupHtml = (c: CompanyLocation) => {
 
     return `
         <div style="font-family: inherit; font-size: 12px; min-width: 230px; max-width: 290px; padding: 2px;">
-            <div style="font-weight: 700; font-size: 13px; color: #10271d; line-height: 1.25; margin-bottom: 4px;">${esc(c.company_name)}</div>
+            <div style="font-weight: 600; font-size: 13px; color: #10271d; line-height: 1.25; margin-bottom: 4px;">${esc(c.company_name)}</div>
             <div style="margin-bottom: 6px;">
                 <span style="display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder};">
                     ${badgeText}
@@ -157,8 +183,8 @@ const buildPopupHtml = (c: CompanyLocation) => {
             </div>
             ${detailRows}
             <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between;">
-                <button onclick="window.__openMonitoringCompanyDetail && window.__openMonitoringCompanyDetail(${c.id})" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #0c3325; background: none; border: none; padding: 0; cursor: pointer;">
-                    Lihat Data Penjemputan &rarr;
+                <button onclick="window.__openMonitoringCompanyDetail && window.__openMonitoringCompanyDetail(${c.id})" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #0c3325; background: none; border: none; padding: 0; cursor: pointer;">
+                    Lihat penjemputan &rarr;
                 </button>
             </div>
         </div>
@@ -169,6 +195,7 @@ export default function MonitoringMap() {
     const [companies, setCompanies] = useState<CompanyLocation[]>([]);
     const [drivers, setDrivers] = useState<Driver[]>([]);
     const [pickups, setPickups] = useState<PickupRow[]>([]);
+    const [plans, setPlans] = useState<PlanRow[]>([]);
     const [date, setDate] = useState(localToday);
     const isToday = date === localToday();
     const [loading, setLoading] = useState(false);
@@ -198,6 +225,7 @@ export default function MonitoringMap() {
                 setCompanies(res.data.companies || []);
                 setDrivers(res.data.cleanups || []);
                 setPickups(res.data.pickups || []);
+                setPlans(res.data.plans || []);
             })
             .catch(() => {})
             .finally(() => setLoading(false));
@@ -278,7 +306,7 @@ export default function MonitoringMap() {
                     isOnline: true,
                     popupHtml: `
                         <div style="font-family: inherit; font-size: 12px; min-width: 220px; max-width: 290px; padding: 2px;">
-                            <div style="font-weight: 700; font-size: 13px; color: #10271d;">${esc(v.name)}</div>
+                            <div style="font-weight: 600; font-size: 13px; color: #10271d;">${esc(v.name)}</div>
                             <div style="font-size: 11px; color: #5f756a; margin-bottom: 6px;">${esc(v.license_plate)}</div>
                             ${task ? `<div style="background: #fffbeb; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 11px; color: #92400e;"><strong>${task.status === 'on_the_way' ? 'OTW' : 'Tugas berikutnya'}:</strong> ${esc(task.company_name || '-')}</div>` : ''}
                             <div style="font-size: 11px; color: #5f756a; margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 6px;">Kru (${crew.length})</div>
@@ -311,6 +339,24 @@ export default function MonitoringMap() {
     const scheduledCount = companies.filter((c) => c.status === 'scheduled').length;
     const activeDrivers = drivers.filter((d) => d.is_online).length;
     const evidenceCount = pickups.filter((p) => p.evidence_url).length;
+    const scheduledTotal = companies.filter((c) => c.status !== 'none').length;
+
+    // A planned mitra counts as done once its pickup that day is completed, whichever vehicle took it.
+    const planProgress = useMemo(() => {
+        const statusOf = new Map(companies.map((c) => [c.id, c.status]));
+        return plans.map((plan) => {
+            const n = { done: 0, otw: 0, failed: 0 };
+            plan.company_ids.forEach((id) => {
+                const st = statusOf.get(id);
+                if (st === 'completed') n.done++;
+                else if (st === 'on_the_way') n.otw++;
+                else if (st === 'failed' || st === 'missed') n.failed++;
+            });
+            return { ...plan, ...n, total: plan.company_ids.length };
+        });
+    }, [plans, companies]);
+    const planTotal = planProgress.reduce((a, p) => a + p.total, 0);
+    const planDone = planProgress.reduce((a, p) => a + p.done, 0);
     const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
         weekday: 'long',
         day: 'numeric',
@@ -340,74 +386,92 @@ export default function MonitoringMap() {
                         className="adm-btn adm-btn-outline adm-btn-sm"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-deep' : ''}`} aria-hidden="true" />
-                        <span>Perbarui Data</span>
+                        <span>Perbarui</span>
                     </button>
                 </div>
             }
         >
             <div className="space-y-6">
-                {/* 1. Metric Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
-                        <div className="text-xs font-medium text-slate-500">Total Mitra</div>
-                        <div className="text-2xl font-bold text-ink tabular-nums mt-1">{companies.length}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">Titik lokasi</div>
-                    </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Selesai</span>
-                        </div>
-                        <div className="text-2xl font-bold text-emerald-800 tabular-nums mt-1">{completedCount}</div>
-                        <div className="text-xs text-emerald-700 mt-0.5">Sudah diambil</div>
-                    </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
-                            <Radio className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>OTW</span>
-                        </div>
-                        <div className="text-2xl font-bold text-amber-800 tabular-nums mt-1">{otwCount}</div>
-                        <div className="text-xs text-amber-700 mt-0.5">Menuju lokasi</div>
-                    </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-sky-700">
-                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Terjadwal</span>
-                        </div>
-                        <div className="text-2xl font-bold text-sky-800 tabular-nums mt-1">{scheduledCount}</div>
-                        <div className="text-xs text-sky-700 mt-0.5">{isToday ? 'Hari ini' : dateLabel}</div>
-                    </div>
-                    <div className="bg-white rounded-md p-4 border border-slate-200/80 col-span-2 sm:col-span-1">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                            <Truck className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Armada Online</span>
-                        </div>
-                        <div className="text-2xl font-bold text-ink tabular-nums mt-1">{activeDrivers} Driver</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{isToday ? 'GPS terhubung' : 'Posisi kru hari ini'}</div>
-                    </div>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                    <StatCard index={0} tone="brand" icon={CheckCircle2} label="Selesai" value={completedCount}
+                        note={<span className="tabular-nums">dari {scheduledTotal} mitra terjadwal</span>} />
+                    <StatCard index={1} tone="warn" icon={Radio} label="OTW" value={otwCount} note="Menuju lokasi" />
+                    <StatCard index={2} tone="info" icon={Clock} label="Belum diambil" value={scheduledCount}
+                        note={isToday ? 'Hari ini' : dateLabel} />
+                    <StatCard index={3} icon={MapPin} label="Total mitra" value={companies.length} note="Titik lokasi di peta" />
+                    <StatCard index={4} icon={Users} label="Kru online" value={activeDrivers} unit="orang"
+                        note={isToday ? 'GPS terhubung' : 'Posisi kru hari ini'} />
                 </div>
 
-                {/* 2. Map Search & Filter Bar */}
-                <search className="bg-white rounded-md p-4 border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div className="relative flex-1 max-w-md">
+                <section className="rounded-md border border-slate-200/80 bg-white" aria-labelledby="plan-heading">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-slate-100 px-5 py-4">
+                        <h2 id="plan-heading" className="text-sm font-semibold text-ink">Realisasi plan per kendaraan</h2>
+                        {planTotal > 0 && (
+                            <p className="text-xs text-slate-500 tabular-nums">
+                                {planDone} dari {planTotal} mitra plan sudah dijemput · {Math.round((planDone / planTotal) * 100)}%
+                            </p>
+                        )}
+                    </div>
+                    {planProgress.length === 0 ? (
+                        <p className="px-5 py-8 text-center text-sm text-slate-500">Belum ada plan prioritas kendaraan untuk {isToday ? 'hari ini' : dateLabel}</p>
+                    ) : (
+                        <ul className="grid gap-px bg-slate-100 sm:grid-cols-2 xl:grid-cols-4">
+                            {planProgress.map((v) => {
+                                const pct = v.total > 0 ? Math.round((v.done / v.total) * 100) : 0;
+                                const rest = v.total - v.done - v.otw - v.failed;
+                                return (
+                                    <li key={v.vehicle_id} className="flex items-center gap-5 bg-white px-5 py-4">
+                                        <Donut
+                                            total={v.total}
+                                            parts={PLAN_PARTS.map((p) => ({ label: p.label, value: v[p.key], color: p.color }))}
+                                            label={`${v.name ?? v.plate}: ${v.done} dari ${v.total} mitra plan selesai`}
+                                            center={
+                                                <span className="leading-none">
+                                                    <span className="block text-lg font-semibold text-ink tabular-nums">{pct}%</span>
+                                                    <span className="mt-1 block text-[11px] text-slate-500 tabular-nums">{v.done}/{v.total}</span>
+                                                </span>
+                                            }
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-semibold text-ink">{v.name ?? 'Kendaraan'}</p>
+                                            <p className="truncate font-mono text-xs text-slate-500">{v.plate ?? '—'}</p>
+                                            <dl className="mt-3 space-y-1 text-xs">
+                                                {[...PLAN_PARTS.map((p) => [p.label, v[p.key], p.color] as const), ['Belum', rest, '#e8ece6'] as const].map(([label, n, color]) => (
+                                                    <div key={label} className="flex items-center gap-2">
+                                                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                                                        <dt className="text-slate-600">{label}</dt>
+                                                        <dd className="ml-auto font-medium text-ink tabular-nums">{n}</dd>
+                                                    </div>
+                                                ))}
+                                            </dl>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
+
+                <search className="flex flex-col justify-between gap-3 rounded-md border border-slate-200/80 bg-white p-4 lg:flex-row lg:items-center">
+                    <div className="relative max-w-md flex-1">
                         <label htmlFor="map-company-search" className="sr-only">Cari mitra di peta</label>
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                         <input
                             id="map-company-search"
                             type="search"
-                            placeholder="Cari nama mitra, PIC, atau alamat di peta..."
+                            placeholder="Cari mitra, PIC, atau alamat"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-slate-200 bg-slate-50 text-ink placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep transition-colors"
+                            className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-9 text-sm text-ink placeholder-slate-400 transition-colors focus:border-green-deep focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime/60"
                         />
                         {searchQuery && (
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery('')}
                                 aria-label="Hapus pencarian peta"
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-ink rounded"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-ink"
                             >
-                                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                         )}
                     </div>
@@ -415,11 +479,11 @@ export default function MonitoringMap() {
                         {(
                             [
                                 ['all', 'Semua', companies.length],
-                                ['today', 'Berjadwal', companies.filter((c) => c.status !== 'none').length],
+                                ['today', 'Berjadwal', scheduledTotal],
                                 ['completed', 'Selesai', completedCount],
                                 ['on_the_way', 'OTW', otwCount],
                                 ['scheduled', 'Belum', scheduledCount],
-                                ['none', 'Tanpa Jadwal', companies.filter((c) => c.status === 'none').length],
+                                ['none', 'Tanpa jadwal', companies.length - scheduledTotal],
                             ] as const
                         ).map(([key, label, count]) => (
                             <button
@@ -435,67 +499,34 @@ export default function MonitoringMap() {
                     </div>
                 </search>
 
-                {/* 3. Map & Partner List Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div className="lg:col-span-8 bg-white rounded-md p-4 border border-slate-200/80 space-y-3">
-                        <div className="flex items-center justify-between px-1">
-                            <span className="text-sm font-semibold text-ink flex items-center gap-2">
-                                <MapPin className="w-4 h-4 text-green-deep" aria-hidden="true" />
-                                <span>Peta Kru &amp; Mitra Kabupaten Jember</span>
-                            </span>
-                            <span className="text-xs text-slate-500">Klik titik untuk detail penjemputan</span>
+                <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+                    <section className="space-y-3 rounded-md border border-slate-200/80 bg-white p-4 lg:col-span-8" aria-labelledby="map-heading">
+                        <div className="flex items-baseline justify-between gap-3 px-1">
+                            <h2 id="map-heading" className="text-sm font-semibold text-ink">Peta kru dan mitra, Kabupaten Jember</h2>
+                            <span className="hidden text-xs text-slate-500 sm:inline">Klik titik untuk detail penjemputan</span>
                         </div>
-                        <div className="rounded-md overflow-hidden border border-slate-200">
+                        <div className="overflow-hidden rounded-md border border-slate-200">
                             <LiveTrackingMap markers={markers} height="540px" focusCoordinate={focusCoordinate} />
                         </div>
-                    </div>
+                    </section>
 
-                    <div className="lg:col-span-4 bg-white rounded-md p-5 border border-slate-200/80 space-y-3">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <span className="text-sm font-semibold text-ink">Daftar Titik Mitra</span>
-                            <span className="px-2 py-0.5 rounded-md bg-paper border border-slate-200/70 text-ink text-xs font-semibold tabular-nums">
-                                {filteredCompanies.length}
-                            </span>
+                    <section className="flex flex-col rounded-md border border-slate-200/80 bg-white lg:col-span-4" aria-labelledby="list-heading">
+                        <div className="flex items-baseline justify-between border-b border-slate-100 px-4 py-3">
+                            <h2 id="list-heading" className="text-sm font-semibold text-ink">Titik mitra</h2>
+                            <span className="font-mono text-xs text-slate-500 tabular-nums">{filteredCompanies.length}</span>
                         </div>
-                        <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
-                            {filteredCompanies.length > 0 ? (
-                                filteredCompanies.map((c) => (
-                                    <div
-                                        key={c.id}
-                                        className="p-3 rounded-md border border-slate-200/70 bg-paper/50 hover:bg-paper text-xs space-y-2 transition-colors"
-                                    >
-                                        <div className="flex items-start justify-between gap-2">
+                        {filteredCompanies.length > 0 ? (
+                            <ul className="max-h-[560px] flex-1 divide-y divide-slate-100 overflow-y-auto">
+                                {filteredCompanies.map((c) => (
+                                    <li key={c.id} className="px-4 py-3 transition-colors hover:bg-paper/60">
+                                        <div className="flex items-start justify-between gap-3">
                                             <div className="min-w-0">
-                                                <div className="font-semibold text-ink truncate">{c.company_name}</div>
-                                                <div className="text-xs text-slate-500 truncate flex items-center gap-1 mt-0.5">
-                                                    <MapPin className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
-                                                    <span className="truncate">{c.address}</span>
-                                                </div>
+                                                <p className="truncate text-sm font-semibold text-ink">{c.company_name}</p>
+                                                <p className="mt-0.5 truncate text-xs text-slate-500">{c.address}</p>
                                             </div>
-                                            <span
-                                                className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md border ${
-                                                    c.status === 'completed'
-                                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                                        : c.status === 'on_the_way'
-                                                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                                        : c.status === 'scheduled'
-                                                        ? 'bg-sky-50 text-sky-800 border-sky-200'
-                                                        : 'bg-slate-100 text-slate-600 border-slate-200'
-                                                }`}
-                                            >
-                                                {c.status === 'completed' && <Check className="w-3 h-3" aria-hidden="true" />}
-                                                <span>
-                                                    {c.status === 'completed'
-                                                        ? 'Selesai'
-                                                        : c.status === 'on_the_way'
-                                                        ? 'OTW'
-                                                        : c.status === 'scheduled'
-                                                        ? 'Terjadwal'
-                                                        : 'Tanpa Jadwal'}
-                                                </span>
-                                            </span>
+                                            <StatusTag status={c.status} />
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60">
+                                        <div className="mt-2 flex items-center gap-4 text-xs">
                                             {typeof c.latitude === 'number' && typeof c.longitude === 'number' && c.latitude !== 0 ? (
                                                 <button
                                                     type="button"
@@ -503,57 +534,49 @@ export default function MonitoringMap() {
                                                         setFocusCoordinate({ lat: c.latitude!, lng: c.longitude! });
                                                         window.scrollTo({ top: 140, behavior: 'smooth' });
                                                     }}
-                                                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-green-deep"
+                                                    className="inline-flex items-center gap-1 font-medium text-slate-600 transition-colors hover:text-green-deep"
                                                 >
-                                                    <Navigation className="w-3.5 h-3.5 text-green-deep" aria-hidden="true" />
-                                                    <span>Fokus di Peta</span>
+                                                    <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    <span>Fokus di peta</span>
                                                 </button>
                                             ) : (
-                                                <span className="text-xs text-amber-700 font-medium">GPS Belum Diatur</span>
+                                                <span className="text-amber-700">GPS belum diatur</span>
                                             )}
                                             <button
                                                 type="button"
                                                 onClick={() => setSelectedCompany(c)}
-                                                className="inline-flex items-center gap-1 text-xs font-semibold text-green-deep hover:underline"
+                                                className="ml-auto inline-flex items-center gap-1 font-medium text-green-deep hover:underline"
                                             >
-                                                <span>Detail Data</span>
-                                                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>Detail</span>
+                                                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                                             </button>
                                         </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="p-6 text-center text-xs text-slate-500 bg-paper rounded-md border border-slate-200/70">
-                                    Tidak ada mitra ditemukan
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="px-4 py-10 text-center text-sm text-slate-500">Tidak ada mitra yang cocok</p>
+                        )}
+                    </section>
                 </div>
 
-                {/* 4. Pickups on the chosen date — with search & status filter */}
                 <section className="bg-white rounded-md border border-slate-200/80 overflow-hidden">
                     <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-sm font-semibold text-ink">Penjemputan {dateLabel}</h2>
                             <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                                Menampilkan {filteredPickups.length} dari {pickups.length} penjemputan · {pickups.filter((p) => p.status === 'completed').length} selesai
+                                {filteredPickups.length} dari {pickups.length} penjemputan · {pickups.filter((p) => p.status === 'completed').length} selesai
                             </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            {evidenceCount > 0 && (
-                                <a
-                                    href={route('admin.monitoring.evidence', { date })}
-                                    className="adm-btn adm-btn-outline adm-btn-sm"
-                                >
-                                    <Download className="w-3.5 h-3.5 text-green-deep" aria-hidden="true" />
-                                    <span>Unduh Bukti ({evidenceCount})</span>
-                                </a>
-                            )}
-                        </div>
+                        {evidenceCount > 0 && (
+                            <a href={route('admin.monitoring.evidence', { date })} className="adm-btn adm-btn-outline adm-btn-sm">
+                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Unduh bukti</span>
+                                <span className="font-mono text-xs text-slate-500 tabular-nums">{evidenceCount}</span>
+                            </a>
+                        )}
                     </div>
 
-                    {/* Pickup Search & Status Filter Toolbar */}
                     {pickups.length > 0 && (
                         <div className="px-5 py-3 bg-paper/60 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                             <div className="relative flex-1 max-w-md">
@@ -562,7 +585,7 @@ export default function MonitoringMap() {
                                 <input
                                     id="pickup-search"
                                     type="search"
-                                    placeholder="Cari penjemputan (mitra, alamat, kru, plat nomor, catatan)..."
+                                    placeholder="Cari mitra, kru, plat, atau catatan"
                                     value={pickupSearch}
                                     onChange={(e) => setPickupSearch(e.target.value)}
                                     className="w-full h-9 pl-9 pr-9 text-xs sm:text-sm rounded-lg border border-slate-200 bg-white text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-lime/60 focus:border-green-deep transition-colors"
@@ -605,10 +628,10 @@ export default function MonitoringMap() {
                     )}
 
                     {pickups.length === 0 ? (
-                        <div className="p-10 text-center text-sm text-slate-500">Tidak ada penjemputan pada tanggal ini.</div>
+                        <p className="p-10 text-center text-sm text-slate-500">Tidak ada penjemputan pada tanggal ini</p>
                     ) : filteredPickups.length === 0 ? (
                         <div className="p-10 text-center space-y-2">
-                            <p className="text-sm font-medium text-ink">Tidak ada penjemputan yang cocok dengan pencarian.</p>
+                            <p className="text-sm font-medium text-ink">Tidak ada penjemputan yang cocok</p>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -617,7 +640,7 @@ export default function MonitoringMap() {
                                 }}
                                 className="adm-btn adm-btn-outline adm-btn-sm"
                             >
-                                Reset Filter Penjemputan
+                                Reset filter
                             </button>
                         </div>
                     ) : (
@@ -636,43 +659,36 @@ export default function MonitoringMap() {
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                     {filteredPickups.map((p) => {
-                                        const st = PICKUP_STATUS[p.status] ?? PICKUP_STATUS.missed;
                                         const company = companies.find((c) => c.id === p.company_id);
                                         return (
                                             <tr key={p.id} className="hover:bg-paper/50 transition-colors">
-                                                <td className="px-5 py-3.5 min-w-[200px]">
+                                                <td className="px-5 py-3 min-w-[200px]">
                                                     <div className="font-semibold text-ink">
                                                         {p.company_name ?? '—'}
-                                                        {p.is_backup && (
-                                                            <span className="ml-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
-                                                                Cadangan
-                                                            </span>
-                                                        )}
+                                                        {p.is_backup && <span className="ml-1.5 text-xs font-normal text-slate-500">· cadangan</span>}
                                                     </div>
                                                     <div className="text-xs text-slate-500 truncate max-w-[280px]">{p.address}</div>
                                                 </td>
-                                                <td className="px-5 py-3.5">
-                                                    <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-md border ${st.cls}`}>
-                                                        {st.label}
-                                                    </span>
+                                                <td className="px-5 py-3">
+                                                    <StatusTag status={p.status} />
                                                     {p.note && <div className="text-xs text-slate-500 mt-1 max-w-[220px]">{p.note}</div>}
                                                 </td>
-                                                <td className="px-5 py-3.5 min-w-[160px]">
+                                                <td className="px-5 py-3 min-w-[160px]">
                                                     <div className="font-medium text-ink">{p.crew.length ? p.crew.join(', ') : '—'}</div>
-                                                    {p.vehicle_plate && <div className="text-xs text-slate-500 tabular-nums">{p.vehicle_plate}</div>}
+                                                    {p.vehicle_plate && <div className="font-mono text-xs text-slate-500">{p.vehicle_plate}</div>}
                                                 </td>
-                                                <td className="px-5 py-3.5 text-right whitespace-nowrap font-semibold text-ink tabular-nums">
+                                                <td className="px-5 py-3 text-right whitespace-nowrap font-semibold text-ink tabular-nums">
                                                     {p.status === 'completed' ? `${p.total_weight} kg` : '—'}
                                                 </td>
-                                                <td className="px-5 py-3.5 whitespace-nowrap text-slate-600 tabular-nums">{p.updated_time ?? '—'}</td>
-                                                <td className="px-5 py-3.5">
+                                                <td className="px-5 py-3 whitespace-nowrap text-slate-600 tabular-nums">{p.updated_time ?? '—'}</td>
+                                                <td className="px-5 py-3">
                                                     {p.evidence_url ? (
                                                         <div className="flex items-center gap-2">
                                                             <a
                                                                 href={p.evidence_url}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
-                                                                className="block w-11 h-11 rounded-md overflow-hidden border border-slate-200 hover:ring-2 hover:ring-lime"
+                                                                className="block h-10 w-10 overflow-hidden rounded-md border border-slate-200 hover:ring-2 hover:ring-lime"
                                                                 aria-label={`Foto bukti penjemputan ${p.company_name ?? ''}`}
                                                             >
                                                                 <img src={p.evidence_url} alt="" loading="lazy" className="w-full h-full object-cover" />
@@ -680,7 +696,7 @@ export default function MonitoringMap() {
                                                             <a
                                                                 href={p.evidence_url}
                                                                 download
-                                                                className="inline-flex items-center gap-1 text-xs font-semibold text-green-deep hover:underline"
+                                                                className="inline-flex items-center gap-1 text-xs font-medium text-green-deep hover:underline"
                                                             >
                                                                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
                                                                 <span>Unduh</span>
@@ -690,7 +706,7 @@ export default function MonitoringMap() {
                                                         <span className="text-slate-400">—</span>
                                                     )}
                                                 </td>
-                                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                                <td className="px-5 py-3 text-right whitespace-nowrap">
                                                     {company && (
                                                         <button
                                                             type="button"

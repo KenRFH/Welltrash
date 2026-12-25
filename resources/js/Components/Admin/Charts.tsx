@@ -140,3 +140,36 @@ export function MeterList({ rows, total, unit, label }: { rows: MeterRow[]; tota
         </ul>
     );
 }
+
+/**
+ * Progress ring: coloured arcs for the parts, measured against `total` (whatever is left shows as the grey track).
+ * Pair it with a printed legend: the ring alone is not read out beyond its label.
+ */
+export function Donut({ parts, total, label, center, size = 96 }: {
+    parts: Part[];
+    total: number;
+    label: string;
+    center: React.ReactNode;
+    size?: number;
+}) {
+    const r = 42;
+    const c = 2 * Math.PI * r;
+    let start = 0;
+    return (
+        <figure role="img" aria-label={label} className="relative shrink-0" style={{ width: size, height: size }}>
+            <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+                <circle cx="50" cy="50" r={r} fill="none" stroke="#e8ece6" strokeWidth="10" />
+                {total > 0 && parts.map((p) => {
+                    const len = (Math.min(p.value, total) / total) * c;
+                    const arc = len > 0 && (
+                        <circle key={p.label} cx="50" cy="50" r={r} fill="none" stroke={p.color} strokeWidth="10"
+                            strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-start} />
+                    );
+                    start += len;
+                    return arc;
+                })}
+            </svg>
+            <figcaption className="absolute inset-0 grid place-items-center text-center">{center}</figcaption>
+        </figure>
+    );
+}

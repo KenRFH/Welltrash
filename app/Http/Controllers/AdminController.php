@@ -447,6 +447,19 @@ class AdminController extends Controller
             'cleanups'  => $cleanups,
             'companies' => $companies,
             'pickups'   => $pickups,
+            // Plan Prioritas per kendaraan on this date; the page matches company_ids to the mitra statuses above.
+            'plans'     => \App\Models\VehiclePriority::whereDate('date', $date)
+                ->with('vehicle:id,name,license_plate')
+                ->get(['vehicle_id', 'company_id'])
+                ->groupBy('vehicle_id')
+                ->map(fn ($rows) => [
+                    'vehicle_id'  => $rows->first()->vehicle_id,
+                    'name'        => $rows->first()->vehicle?->name,
+                    'plate'       => $rows->first()->vehicle?->license_plate,
+                    'company_ids' => $rows->pluck('company_id')->values(),
+                ])
+                ->sortBy('name')
+                ->values(),
         ]);
     }
 
