@@ -207,7 +207,8 @@ class InvoiceController extends Controller
             // Generate PDF & simpan — gunakan nama file aman (ganti / dengan -)
             $safeFilename = str_replace('/', '-', $invoiceNumber);
             $pdf = $this->generatePdf($invoice, $company);
-            $storagePath = 'invoices/' . $safeFilename . '.pdf';
+            // Served without login (the WhatsApp link): the random part keeps the signed PDF from being found by guessing numbers.
+            $storagePath = 'invoices/' . $safeFilename . '-' . \Illuminate\Support\Str::random(20) . '.pdf';
             
             // Pastikan direktori invoices ada di storage
             if (!Storage::disk('public')->exists('invoices')) {

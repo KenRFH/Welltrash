@@ -56,6 +56,7 @@ class InvoicePackageTest extends TestCase
         $this->assertEquals(['organic' => ['total' => 740, 'recycled' => 740], 'residue' => ['total' => 155, 'recycled' => 0]], $invoice->waste_categories);
         $this->assertSame('Arie Daruansya', $c->fresh()->representative_name);
         Storage::disk('public')->assertExists($invoice->pdf_path);
+        $this->assertMatchesRegularExpression('#^invoices/202-[A-Za-z0-9]{20}\.pdf$#', $invoice->pdf_path);
         $this->assertStringStartsWith('%PDF', Storage::disk('public')->get($invoice->pdf_path));
 
         // Same number twice, or recycled above total, is refused.
@@ -67,6 +68,24 @@ class InvoicePackageTest extends TestCase
             'waste' => ['plastic' => ['total' => 5, 'recycled' => 9]],
         ])->assertSessionHasErrors('waste.plastic.recycled');
         $this->assertSame(1, Invoice::count());
+    }
+
+    public function test_saved_invoice_carries_the_director_signature_and_a_preview_does_not(): void
+    {
+        Storage::fake('local');
+        $c = $this->company();
+        $data = ['company_id' => $c->id, 'invoice_number' => '202', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'due_date' => '2026-12-14', 'amount' => 1, 'status' => 'unpaid'];
+        $signature = 'data:image/png;base64,' . base64_encode('ttd');
+        $count = fn (Invoice $invoice) => substr_count(view('pdf.invoice-lengkap', [
+            'invoice' => $invoice, 'company' => $c, 'pickups' => collect(), 'photos' => collect(), 'co' => config('company'),
+        ])->render(), $signature);
+
+        $saved = Invoice::create($data);
+        $this->assertSame(0, $count($saved)); // no file installed: blank space, no error
+
+        Storage::disk('local')->put('director-signature.png', 'ttd');
+        $this->assertSame(4, $count($saved)); // invoice, BAPP, berita acara berat, logbook
+        $this->assertSame(0, $count(new Invoice($data)));
     }
 
     public function test_pr_can_fetch_pickup_summary_and_preview_pdf_without_saving(): void
