@@ -12,6 +12,11 @@ class VehiclePriority extends Model
 
     protected $casts = ['date' => 'date'];
 
+    public function vehicle()
+    {
+        return $this->belongsTo(Vehicle::class);
+    }
+
     /** @return int[] company ids prioritised for this vehicle on this date */
     public static function companyIdsFor(?int $vehicleId, string $date): array
     {
