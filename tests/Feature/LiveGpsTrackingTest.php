@@ -181,6 +181,30 @@ class LiveGpsTrackingTest extends TestCase
             ]);
     }
 
+    public function test_company_tracking_follows_the_freshest_phone_on_shift_in_the_vehicle(): void
+    {
+        $vehicle = \App\Models\Vehicle::create(['name' => 'Viar', 'license_plate' => 'P 1 AA', 'type' => 'Motor', 'status' => 'available']);
+        $companyUser = User::factory()->create(['role' => 'company']);
+        $company = Company::create([
+            'user_id' => $companyUser->id, 'company_name' => 'PT A', 'pic_name' => 'A', 'address' => 'Jl', 'phone' => '08', 'subscription_status' => 'active',
+        ]);
+        $crew = fn (float $lat, int $minutesAgo, bool $clockedOut) => tap(User::factory()->create([
+            'role' => 'CleanUP', 'vehicle_id' => $vehicle->id, 'current_lat' => $lat, 'current_lng' => 113.7, 'last_location_at' => now()->subMinutes($minutesAgo),
+        ]), fn (User $u) => \App\Models\Attendance::create([
+            'user_id' => $u->id, 'date' => Carbon::today()->toDateString(), 'clock_in_at' => now()->subHours(3), 'clock_out_at' => $clockedOut ? now() : null, 'status' => 'present',
+        ]));
+        $pressedOtw = $crew(-8.1, 180, false);
+        $crew(-8.2, 1, false);
+        $crew(-8.3, 0, true); // went home: must not drag the truck along
+        Pickup::create(['company_id' => $company->id, 'cleanup_id' => $pressedOtw->id, 'pickup_date' => Carbon::today()->toDateString(), 'status' => 'on_the_way']);
+
+        $this->actingAs($companyUser)->getJson(route('company.tracking.active'))
+            ->assertOk()
+            ->assertJsonPath('driver.name', $pressedOtw->name)
+            ->assertJsonPath('driver.lat', -8.2)
+            ->assertJsonPath('driver.is_recent', true);
+    }
+
     public function test_company_tracking_returns_false_when_no_active_pickup(): void
     {
         $companyUser = User::factory()->create(['role' => 'company']);

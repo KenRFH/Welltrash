@@ -19,12 +19,16 @@ import {
     X,
 } from 'lucide-react';
 
+// The app sends a position every 20 seconds: older than this means the phone stopped sending.
+const GPS_STALE_MS = 5 * 60 * 1000;
+
 interface Driver {
     id: number;
     name: string;
     current_lat: number | null;
     current_lng: number | null;
     last_location_at: string | null;
+    last_seen: string | null;
     is_online: boolean;
     vehicle?: {
         id: number;
@@ -285,14 +289,17 @@ export default function MonitoringMap() {
             });
             groups.forEach((crew, key) => {
                 const located = crew.filter((d) => typeof d.current_lat === 'number' && typeof d.current_lng === 'number');
-                const pos = located[0];
+                // The truck is where its freshest phone is; a crewmate's phone may have stopped sending hours ago.
+                const seen = (d: Driver) => (d.last_seen ? Date.parse(d.last_seen) : 0);
+                const pos = located.sort((a, b) => seen(b) - seen(a))[0];
                 if (!pos) return;
+                const isLive = Date.now() - seen(pos) < GPS_STALE_MS;
                 const v = crew[0].vehicle!;
                 const task = crew.find((d) => d.active_task?.status === 'on_the_way')?.active_task || crew.find((d) => d.active_task)?.active_task;
                 const crewRows = crew
                     .map((d) => `
                         <div style="display: flex; align-items: center; gap: 6px; padding: 3px 0;">
-                            <span style="width: 7px; height: 7px; border-radius: 9999px; background: #10b981; flex-shrink: 0;"></span>
+                            <span style="width: 7px; height: 7px; border-radius: 9999px; background: ${Date.now() - seen(d) < GPS_STALE_MS ? '#10b981' : '#94a3b8'}; flex-shrink: 0;"></span>
                             <span style="font-weight: 600; color: #10271d;">${esc(d.name)}</span>
                             <span style="margin-left: auto; color: #94a3b8; font-size: 10px;">${esc(d.last_location_at || '-')}</span>
                         </div>`)
@@ -303,11 +310,13 @@ export default function MonitoringMap() {
                     lng: pos.current_lng as number,
                     title: `${v.name} (${v.license_plate})`,
                     type: 'truck',
-                    isOnline: true,
+                    isOnline: isLive,
+                    staleLabel: isLive ? undefined : pos.last_location_at || undefined,
                     popupHtml: `
                         <div style="font-family: inherit; font-size: 12px; min-width: 220px; max-width: 290px; padding: 2px;">
                             <div style="font-weight: 600; font-size: 13px; color: #10271d;">${esc(v.name)}</div>
                             <div style="font-size: 11px; color: #5f756a; margin-bottom: 6px;">${esc(v.license_plate)}</div>
+                            ${isLive ? '' : `<div style="font-size: 11px; font-weight: 600; color: #b45309;">GPS terputus. Ini posisi terakhir, bukan live.</div>`}
                             ${task ? `<div style="background: #fffbeb; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 11px; color: #92400e;"><strong>${task.status === 'on_the_way' ? 'OTW' : 'Tugas berikutnya'}:</strong> ${esc(task.company_name || '-')}</div>` : ''}
                             <div style="font-size: 11px; color: #5f756a; margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 6px;">Kru (${crew.length})</div>
                             <div style="font-size: 11px;">${crewRows}</div>

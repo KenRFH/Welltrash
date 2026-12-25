@@ -411,7 +411,8 @@ class AdminController extends Controller
                     'name'             => $cleanup->name,
                     'current_lat'      => $lat,
                     'current_lng'      => $lng,
-                    'last_location_at' => $cleanup->last_location_at?->diffForHumans() ?? ($isOnline ? 'Hadir hari ini' : 'Belum aktif'),
+                    'last_seen'        => ($cleanup->last_location_at ?? $todayAttendance?->clock_in_at)?->toIso8601String(),
+                    'last_location_at' => $cleanup->last_location_at?->locale('id')->diffForHumans() ?? ($isOnline ? 'Hadir hari ini' : 'Belum aktif'),
                     'is_online'        => (bool) $isOnline,
                     'vehicle'          => $cleanup->vehicle ? [
                         'id'            => $cleanup->vehicle->id,
