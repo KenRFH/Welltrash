@@ -9,14 +9,14 @@ class LandingPageThemeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_landing_page_includes_dark_theme_initialization_script(): void
+    public function test_landing_page_is_light_only(): void
     {
         $response = $this->get('/');
 
         $response->assertStatus(200);
-        $response->assertSee('localStorage.getItem(\'theme\')', false);
-        $response->assertSee('prefers-color-scheme: dark', false);
-        $response->assertSee('dark:bg-zinc-950', false);
+        // Dark mode was removed (2026-12-08): nothing may switch the page to dark, not a saved choice nor the device setting.
+        $response->assertDontSee('localStorage.getItem(\'theme\')', false);
+        $response->assertDontSee('prefers-color-scheme: dark', false);
     }
 }
 

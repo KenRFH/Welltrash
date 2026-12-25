@@ -26,8 +26,8 @@ test('activity page ships link-preview tags in the raw HTML', function () {
 test('public pages get their own title and description in the raw HTML', function () {
     $this->get('/layanan')
         ->assertOk()
-        ->assertSee('<title inertia>Harga &amp; Paket Jasa Angkut Sampah Jember | WellTrash</title>', false)
-        ->assertSee('<meta name="description" content="Paket jasa angkut sampah', false)
+        ->assertSee('<title inertia>Layanan Penjemputan &amp; Pengelolaan Sampah Jember | WellTrash</title>', false)
+        ->assertSee('<meta name="description" content="Layanan WellTrash di Jember: penjemputan', false)
         ->assertSee('"@type":"LocalBusiness"', false);
 });
 
