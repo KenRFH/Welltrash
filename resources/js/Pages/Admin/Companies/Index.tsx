@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import StatCard from '@/Components/Admin/StatCard';
 import { MeterList, CHART } from '@/Components/Admin/Charts';
 import AdminLayout from '@/Layouts/AdminLayout';
+import CompanyEditModal, { EditableCompany } from '@/Components/Admin/CompanyEditModal';
 import { Link } from '@inertiajs/react';
 import {
     Building2,
@@ -12,6 +13,7 @@ import {
     PlusCircle,
     FileText,
     Power,
+    Pencil,
     PhoneCall,
     ArrowUpRight,
     X,
@@ -20,14 +22,9 @@ import {
 // Plans in their natural order (smallest service level first), not alphabetical.
 const PLAN_ORDER = ['Reguler', 'Prime', 'Premium+'];
 
-interface Company {
-    id: number;
-    company_name: string;
-    pic_name?: string;
-    subscription_plan: string;
+interface Company extends EditableCompany {
     subscription_status: string;
     remaining_days: number | null;
-    phone: string;
     user?: {
         name: string;
         email: string;
@@ -42,6 +39,7 @@ export default function Index({ companies }: Props) {
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('all');
     const [planFilter, setPlanFilter] = useState<string>('all');
+    const [editing, setEditing] = useState<Company | null>(null);
 
     const totalCompanies = companies.length;
     const activeCompanies = useMemo(() => companies.filter((c) => c.subscription_status === 'active').length, [companies]);
@@ -389,7 +387,7 @@ export default function Index({ companies }: Props) {
                                                                 {company.company_name}
                                                             </Link>
                                                             <div className="text-xs text-slate-500 mt-0.5 truncate">
-                                                                PIC: <span className="text-slate-700 font-medium">{company.user?.name || company.pic_name || '—'}</span>
+                                                                PIC: <span className="text-slate-700 font-medium">{company.pic_name || company.user?.name || '—'}</span>
                                                                 {company.user?.email ? ` · ${company.user.email}` : ''}
                                                             </div>
                                                         </div>
@@ -460,6 +458,11 @@ export default function Index({ companies }: Props) {
                                                             </Link>
                                                         )}
 
+                                                        <button type="button" onClick={() => setEditing(company)} className="adm-btn adm-btn-outline adm-btn-sm" aria-label={`Edit ${company.company_name}`}>
+                                                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                                            <span>Edit</span>
+                                                        </button>
+
                                                         <Link
                                                             href={route('admin.companies.show', company.id)}
                                                             className="adm-btn adm-btn-outline adm-btn-sm"
@@ -487,7 +490,7 @@ export default function Index({ companies }: Props) {
                                                 <div className="min-w-0">
                                                     <h3 className="font-semibold text-ink text-sm truncate">{company.company_name}</h3>
                                                     <p className="text-xs text-slate-500 truncate mt-0.5">
-                                                        PIC: {company.user?.name || company.pic_name || '—'}
+                                                        PIC: {company.pic_name || company.user?.name || '—'}
                                                     </p>
                                                 </div>
                                             </div>
@@ -513,6 +516,11 @@ export default function Index({ companies }: Props) {
                                                 <span>Lihat Detail Mitra</span>
                                                 <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                                             </Link>
+
+                                            <button type="button" onClick={() => setEditing(company)} className="adm-btn adm-btn-outline adm-btn-sm" aria-label={`Edit ${company.company_name}`}>
+                                                <Pencil className="w-4 h-4" aria-hidden="true" />
+                                                <span>Edit</span>
+                                            </button>
 
                                             {company.phone && (
                                                 <a
@@ -545,6 +553,7 @@ export default function Index({ companies }: Props) {
                     )}
                 </section>
             </div>
+            {editing && <CompanyEditModal company={editing} onClose={() => setEditing(null)} />}
         </AdminLayout>
     );
 }
