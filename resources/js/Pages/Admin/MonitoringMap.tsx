@@ -1,5 +1,8 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import axios from 'axios';
+import { Link, usePage } from '@inertiajs/react';
+import { PageProps } from '@/types';
+import { MITRA_ROLES } from '@/Components/AdminSidebar';
 import AdminLayout from '@/Layouts/AdminLayout';
 import LiveTrackingMap, { MapMarker } from '@/Components/LiveTrackingMap';
 import MonitoringCompanyDetailModal from './MonitoringCompanyDetailModal';
@@ -196,6 +199,8 @@ const buildPopupHtml = (c: CompanyLocation) => {
 };
 
 export default function MonitoringMap() {
+    // Coordinators can monitor, but the server refuses them the company page.
+    const canOpenCompany = MITRA_ROLES.includes(usePage<PageProps>().props.auth.user.role);
     const [companies, setCompanies] = useState<CompanyLocation[]>([]);
     const [drivers, setDrivers] = useState<Driver[]>([]);
     const [pickups, setPickups] = useState<PickupRow[]>([]);
@@ -683,7 +688,13 @@ export default function MonitoringMap() {
                                             <tr key={p.id} className="hover:bg-paper/50 transition-colors">
                                                 <td className="px-5 py-3 min-w-[200px]">
                                                     <div className="font-semibold text-ink">
-                                                        {p.company_name ?? '—'}
+                                                        {canOpenCompany && p.company_name ? (
+                                                            <Link href={route('admin.companies.show', p.company_id)} className="hover:text-green-deep hover:underline">
+                                                                {p.company_name}
+                                                            </Link>
+                                                        ) : (
+                                                            p.company_name ?? '—'
+                                                        )}
                                                         {p.is_backup && <span className="ml-1.5 text-xs font-normal text-slate-500">· cadangan</span>}
                                                     </div>
                                                     <div className="text-xs text-slate-500 truncate max-w-[280px]">{p.address}</div>
