@@ -31,7 +31,7 @@ interface Props {
 
 // Mirrors User::OPS_ROLES / MITRA_ROLES / ACCOUNT_ROLES / MDU_ROLES on the server, which is what actually enforces access.
 const OPS_ROLES = ['superadmin', 'director', 'manager', 'coordinator'];
-const MITRA_ROLES = ['superadmin', 'director', 'manager', 'web_admin'];
+export const MITRA_ROLES = ['superadmin', 'director', 'manager', 'web_admin'];
 const ACCOUNT_ROLES = ['superadmin', 'director'];
 const MDU_ROLES = ['superadmin', 'director', 'manager', 'mdu_coordinator'];
 
