@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+        ], prepend: [
+            \App\Http\Middleware\RedirectToCanonicalHost::class,
         ]);
 
         $middleware->alias([
