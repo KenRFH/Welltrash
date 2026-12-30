@@ -10,7 +10,7 @@
                 'title'       => 'Jasa Angkut Sampah Jember Terjadwal untuk Bisnis | WellTrash',
                 'description' => 'Jasa angkut & pengelolaan sampah terjadwal di Jember untuk bisnis, institusi, hotel, rumah sakit, dan perumahan. Armada resmi dan laporan tonase transparan.',
                 'image'       => asset('og-image.jpg'),
-                'url'         => url()->current(),
+                'url'         => rtrim(rtrim(config('app.url'), '/') . request()->getPathInfo(), '/'), // always APP_URL, never the host that was requested
                 'type'        => 'website',
             ];
             $localBusiness = [
